@@ -3,6 +3,7 @@
  * Blog list item — panel block (same as site/about citations).
  */
 
+use akiraz2\blog\traits\IActiveStatus;
 use yii\helpers\Html;
 
 ?>
@@ -19,6 +20,9 @@ use yii\helpers\Html;
         }
         ?>
         <div class="blog-card-cover-wrap">
+            <?php if ((int) $model->status === IActiveStatus::STATUS_INACTIVE) : ?>
+                <span class="blog-card-draft-ribbon"><?= Html::encode('Draft'); ?></span>
+            <?php endif; ?>
             <?php if (! empty($model->coverImageUrl)) : ?>
                 <?= Html::a(
                     Html::img(

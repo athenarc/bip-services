@@ -3,8 +3,9 @@
 namespace app\models;
 
 use akiraz2\blog\traits\IActiveStatus;
-use yii\db\Expression;
+use Yii;
 use yii\data\ActiveDataProvider;
+use yii\db\Expression;
 
 /**
  * Search model for {@see BlogPost} (no category join).
@@ -37,7 +38,20 @@ class BlogPostSearch extends BlogPost {
         $query->orderBy(['created_at' => SORT_DESC]);
 
         if ($this->scenario == self::SCENARIO_USER) {
-            $query->andWhere(['{{%blog_post}}.status' => IActiveStatus::STATUS_ACTIVE]);
+            if (Yii::$app->user->isGuest) {
+                $query->andWhere(['{{%blog_post}}.status' => IActiveStatus::STATUS_ACTIVE]);
+            } else {
+                $uid = (int) Yii::$app->user->id;
+                $query->andWhere([
+                    'or',
+                    ['{{%blog_post}}.status' => IActiveStatus::STATUS_ACTIVE],
+                    [
+                        'and',
+                        ['{{%blog_post}}.status' => IActiveStatus::STATUS_INACTIVE],
+                        ['{{%blog_post}}.user_id' => $uid],
+                    ],
+                ]);
+            }
         }
 
         $dataProvider = new ActiveDataProvider([

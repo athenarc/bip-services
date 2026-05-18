@@ -63,17 +63,30 @@ class BlogController extends Controller {
     }
 
     public function actionView($id, $slug = null) {
-        $post = BlogPost::find()->where(['status' => IActiveStatus::STATUS_ACTIVE, 'id' => $id])->one();
+        $post = BlogPost::find()->where(['id' => $id])->one();
 
         if ($post === null) {
             throw new NotFoundHttpException(Yii::t('yii', 'Page not found.'));
+        }
+
+        $isPublished = (int) $post->status === IActiveStatus::STATUS_ACTIVE;
+
+        if (! $isPublished) {
+            $isOwner = ! Yii::$app->user->isGuest
+                && (int) $post->user_id === (int) Yii::$app->user->id;
+
+            if (! $isOwner && ! AdminStats::hasAdminAccess()) {
+                throw new NotFoundHttpException(Yii::t('yii', 'Page not found.'));
+            }
         }
 
         if ($slug !== $post->slug) {
             return $this->redirect($post->getUrl(), 301);
         }
 
-        $post->updateCounters(['click' => 1]);
+        if ($isPublished) {
+            $post->updateCounters(['click' => 1]);
+        }
 
         $emptyComments = new ArrayDataProvider([
             'allModels' => [],
@@ -107,11 +120,7 @@ class BlogController extends Controller {
             if (! $model->hasErrors() && $model->save()) {
                 Yii::$app->session->setFlash('success', 'Blog post created.');
 
-                if ((int) $model->status === IActiveStatus::STATUS_ACTIVE) {
-                    return $this->redirect(['view', 'id' => $model->id, 'slug' => $model->slug]);
-                }
-
-                return $this->redirect(['update', 'id' => $model->id]);
+                return $this->redirect(['view', 'id' => $model->id, 'slug' => $model->slug]);
             }
         }
 
@@ -158,11 +167,7 @@ class BlogController extends Controller {
 
                 Yii::$app->session->setFlash('success', 'Blog post updated.');
 
-                if ((int) $model->status === IActiveStatus::STATUS_ACTIVE) {
-                    return $this->redirect(['view', 'id' => $model->id, 'slug' => $model->slug]);
-                }
-
-                return $this->redirect(['update', 'id' => $model->id]);
+                return $this->redirect(['view', 'id' => $model->id, 'slug' => $model->slug]);
             }
         }
 
