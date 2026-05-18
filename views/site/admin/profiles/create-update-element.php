@@ -1,5 +1,6 @@
 <?php
 
+use app\models\AdminAccess;
 use app\models\ElementNarratives;
 use app\models\Elements;
 use wbraganca\dynamicform\DynamicFormWidget;
@@ -14,6 +15,13 @@ use yii\widgets\ActiveForm;
 /* @var app\models\ElementIndicators $elementIndicatorsForMargins */
 /* @var app\models\Indicators $indicatorList */
 /* @var yii\widgets\ActiveForm $form */
+/* @var app\models\Templates $templateModel */
+
+$template_id = $templateModel->id;
+$templateReturnParams = AdminAccess::templateReturnParams(
+    AdminAccess::normalizeTemplateReturn(Yii::$app->request->get('return'))
+);
+$viewTemplateUrl = array_merge(['view-template', 'id' => $template_id], $templateReturnParams);
 
 $this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -29,15 +37,10 @@ $this->registerCssFile('@web/css/create-update-element.css', ['depends' => [\yii
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb breadcrumb-admin">
-            <li class="breadcrumb-item">...</li>
-            <li class="breadcrumb-item">...</li>
-            <li class="breadcrumb-item">Element</li>
-            <?php if ($elementModel->isNewRecord): ?>
-                <li class="breadcrumb-item">new</li> 
-            <?php else: ?>
-                <li class="breadcrumb-item"><?= Html::encode($elementModel->name) ?></li>
-                <li class="breadcrumb-item active">update</li>
-            <?php endif; ?>
+            <?= $this->render('_template_breadcrumb', [
+                'templateModel' => $templateModel,
+                'templateReturn' => Yii::$app->request->get('return'),
+            ]) ?>
         </ol>
     </nav>
 
@@ -51,7 +54,7 @@ $this->registerCssFile('@web/css/create-update-element.css', ['depends' => [\yii
         ]);?>
         
         <div style="margin-bottom:10px;">
-            <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', ['view-template', 'id' => $template_id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-default']) ?>
+            <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', $viewTemplateUrl, ['class' => 'btn btn-default']) ?>
             <?= Html::resetButton('<i class="fa-solid fa-rotate-left"></i> Reset', ['class' => 'btn btn-default pull-right']) ?>
         </div>
         
@@ -1097,7 +1100,7 @@ $this->registerCssFile('@web/css/create-update-element.css', ['depends' => [\yii
 
         <div class="form-group" style="margin-top: 10px;">
             <?= Html::submitButton('<i class="fa-solid fa-floppy-disk"></i> Save', ['class' => 'btn btn-success']) ?>
-            <?= Html::a('<i class="fa-solid fa-xmark"></i> Cancel', ['view-template', 'id' => $template_id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-danger']) ?>
+            <?= Html::a('<i class="fa-solid fa-xmark"></i> Cancel', $viewTemplateUrl, ['class' => 'btn btn-danger']) ?>
          </div>
 
         <?php ActiveForm::end(); ?>

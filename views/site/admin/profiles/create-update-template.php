@@ -1,10 +1,12 @@
 <?php
 
+use app\models\AdminAccess;
 use app\models\Elements;
 use kartik\select2\Select2;
 use Yii;
 use yii\grid\ActionColumn;
 use yii\grid\GridView;
+use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\web\View;
@@ -12,7 +14,13 @@ use yii\widgets\ActiveForm;
 use yii\widgets\Pjax;
 
 /* @var yii\web\View $this */
-/* @var app\models\Templates $model */
+/* @var app\models\Templates $templateModel */
+/* @var int|null $profile_template_category_id pre-selected category when creating */
+/* @var array|null $backUrl */
+/* @var string|null $templateReturn */
+
+$categoryId = $templateModel->profile_template_category_id ?? ($profile_template_category_id ?? null);
+$templateReturn = $templateReturn ?? null;
 
 $this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -20,9 +28,20 @@ $this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_E
 // Include jQuery UI for draggable functionality
 $this->registerJsFile('https://code.jquery.com/ui/1.12.1/jquery-ui.min.js', ['depends' => ['yii\web\JqueryAsset']]);
 
-$back_url = ($templateModel->isNewRecord)
-    ? ['view-template-category', 'id' => $profile_template_category_id]
-    : ['view-template', 'id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id];
+if (isset($backUrl)) {
+    $back_url = $backUrl;
+} elseif (AdminAccess::isTemplateEditorOnly()) {
+    $back_url = ['profiles'];
+} elseif ($templateModel->isNewRecord) {
+    $back_url = ['view-template-category', 'id' => $categoryId];
+} else {
+    $back_url = array_merge(
+        ['view-template', 'id' => $templateModel->id],
+        AdminAccess::templateReturnParams($templateReturn)
+    );
+}
+$showCategoryPicker = $templateModel->isNewRecord &&
+    (AdminAccess::isTemplateEditorOnly() || empty($categoryId));
 
 ?>
 
@@ -56,14 +75,12 @@ $back_url = ($templateModel->isNewRecord)
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb breadcrumb-admin">
-            <li class="breadcrumb-item">...</li>
-            <li class="breadcrumb-item">Template</li>
-            <?php if ($templateModel->isNewRecord): ?>
-                <li class="breadcrumb-item active">new</li>
-            <?php else: ?>
-                <li class="breadcrumb-item"><?= Html::encode($templateModel->name) ?></li>
-                <li class="breadcrumb-item active">update</li>
-            <?php endif; ?>
+            <?= $this->render('_template_breadcrumb', [
+                'templateModel' => $templateModel,
+                'categoryId' => $categoryId,
+                'pageAction' => $templateModel->isNewRecord ? 'new' : 'update',
+                'templateReturn' => $templateReturn,
+            ]) ?>
         </ol>
     </nav>
 
@@ -76,7 +93,14 @@ $back_url = ($templateModel->isNewRecord)
                 <?= Html::resetButton('<i class="fa-solid fa-rotate-left"></i> Reset', ['class' => 'btn btn-default pull-right']) ?>
             </div>
 
-            <?= $templateForm->field($templateModel, 'profile_template_category_id')->hiddenInput(['value' => $profile_template_category_id])->label(false)?>
+            <?php if ($showCategoryPicker && ! empty($templateCategories)) : ?>
+                <?= $templateForm->field($templateModel, 'profile_template_category_id')->dropDownList(
+                ArrayHelper::map($templateCategories, 'id', 'name'),
+                ['prompt' => 'Select category…']
+            ) ?>
+            <?php else : ?>
+                <?= $templateForm->field($templateModel, 'profile_template_category_id')->hiddenInput(['value' => $categoryId])->label(false) ?>
+            <?php endif ?>
             <?= $templateForm->field($templateModel, 'name')->textInput(['maxlength' => true]) ?>
             <?= $templateForm->field($templateModel, 'url_name')->textInput(['maxlength' => true]) ?>
             <?= $templateForm->field($templateModel, 'description')->textarea(['rows' => 6, 'class' => 'rich_text_area_admin']) ?>
@@ -95,13 +119,11 @@ $back_url = ($templateModel->isNewRecord)
             <!-- Hidden field to store elements data -->
             <?= Html::hiddenInput('elementsData', '', ['id' => 'elementsData']) ?>
 
-            <?php if (! $templateModel->isNewRecord): ?>
+            <?php if (! $templateModel->isNewRecord && (! isset($canEditTemplate) || $canEditTemplate)) : ?>
                 
                 <h2><?= Html::encode('Elements') ?>
                
-                <?php if (! $templateModel->isNewRecord): ?>
-                    <?= Html::a('<i class="fa-solid fa-plus"></i> Add Element', ['create-element', 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-success pull-right']) ?>
-                <?php endif ?>
+                    <?= Html::a('<i class="fa-solid fa-plus"></i> Add Element', ['create-element', 'template_id' => $templateModel->id], ['class' => 'btn btn-success pull-right']) ?>
             
             </h2>
 
@@ -120,6 +142,9 @@ $back_url = ($templateModel->isNewRecord)
                         [
                             'class' => ActionColumn::className(),
                             'header' => 'Actions',
+                            'headerOptions' => ['class' => 'text-right'],
+                            'contentOptions' => ['class' => 'text-right'],
+                            'template' => '{view} {update} {delete}',
                             'buttons' => [
                                 'view' => function ($url, $model, $key) {
                                     return Html::a(
@@ -137,21 +162,21 @@ $back_url = ($templateModel->isNewRecord)
                                 },
                                 'delete' => function ($url, $model, $key) {
                                     return Html::a(
-                                        '<i class="fas fa-trash"></i> Delete',
+                                        '<i class="fas fa-trash"></i>',
                                         $url,
                                         [
                                             'title' => 'Delete',
                                             'class' => 'btn btn-sm btn-danger',
                                             'data-confirm' => 'Are you sure you want to delete this item?',
-                                            'data-method' => 'post'
+                                            'data-method' => 'post',
                                         ]
                                     );
                                 },
                             ],
-                            'urlCreator' => function ($action, Elements $model, $key, $index, $column) use ($profile_template_category_id) {
+                            'urlCreator' => function ($action, Elements $model, $key, $index, $column) {
                                 $action .= '-element';
 
-                                return Url::toRoute([$action, 'id' => $model->id, 'template_id' => $model->template_id, 'profile_template_category_id' => $profile_template_category_id]);
+                                return Url::toRoute([$action, 'id' => $model->id, 'template_id' => $model->template_id]);
                             }
                         ],
                     ],

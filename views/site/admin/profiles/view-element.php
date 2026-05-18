@@ -1,5 +1,6 @@
 <?php
 
+use app\models\AdminAccess;
 use app\models\ElementNarratives;
 use app\models\Elements;
 use yii\helpers\Html;
@@ -10,6 +11,11 @@ use yii\widgets\DetailView;
 /* @var app\models\Elements $elementModel */
 
 $this->title = $elementModel->name;
+
+$templateReturnParams = AdminAccess::templateReturnParams(
+    AdminAccess::normalizeTemplateReturn(Yii::$app->request->get('return'))
+);
+$viewTemplateUrl = array_merge(['view-template', 'id' => $elementModel->template_id], $templateReturnParams);
 
 \yii\web\YiiAsset::register($this);
 
@@ -27,24 +33,31 @@ $heading_type_view = [
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb breadcrumb-admin">
-            <li class="breadcrumb-item">...</li>
-            <li class="breadcrumb-item">...</li>
-            <li class="breadcrumb-item">Element</li>
-            <li class="breadcrumb-item"><?= Html::encode($this->title) ?></li>
-            <li class="breadcrumb-item active">view</li>
+            <?= $this->render('_template_breadcrumb', [
+                'templateModel' => $templateModel,
+                'templateReturn' => Yii::$app->request->get('return'),
+            ]) ?>
         </ol>
     </nav>
 
     <p>
-        <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', ['view-template', 'id' => $elementModel->template_id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-default']) ?>
-        <?= Html::a('<i class="fa-solid fa-pen-to-square"></i> Update', ['update-element', 'id' => $elementModel->id, 'template_id' => $elementModel->template_id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-primary']) ?>
-        <?= Html::a('<i class="fa-solid fa-trash-can"></i> Delete', ['delete-element', 'id' => $elementModel->id, 'template_id' => $elementModel->template_id, 'profile_template_category_id' => $profile_template_category_id], [
-            'class' => 'btn btn-danger pull-right',
-            'data' => [
-                'confirm' => 'Are you sure you want to delete this item?',
-                'method' => 'post',
-            ],
-        ]) ?>
+        <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', $viewTemplateUrl, ['class' => 'btn btn-default']) ?>
+        <?php if (! empty($canEditTemplate)) : ?>
+            <?= Html::a('<i class="fa-solid fa-pen-to-square"></i> Update', array_merge(
+                ['update-element', 'id' => $elementModel->id, 'template_id' => $elementModel->template_id],
+                $templateReturnParams
+            ), ['class' => 'btn btn-primary']) ?>
+            <?= Html::a('<i class="fa-solid fa-trash-can"></i> Delete', array_merge(
+                ['delete-element', 'id' => $elementModel->id, 'template_id' => $elementModel->template_id],
+                $templateReturnParams
+            ), [
+                'class' => 'btn btn-danger pull-right',
+                'data' => [
+                    'confirm' => 'Are you sure you want to delete this item?',
+                    'method' => 'post',
+                ],
+            ]) ?>
+        <?php endif ?>
     </p>
 
     <?php

@@ -13,6 +13,8 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
 
     public const ROLE_SUPERADMIN = 'superadmin';
 
+    public const ROLE_TEMPLATE_EDITOR = 'template-editor';
+
     /*
     private $id;
     private $username;
@@ -35,12 +37,17 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         return [
             [['last_visited'], 'safe'],
             [['role'], 'default', 'value' => self::ROLE_USER],
-            [['role'], 'in', 'range' => [self::ROLE_USER, self::ROLE_ADMIN, self::ROLE_SUPERADMIN]],
+            [['role'], 'in', 'range' => self::roles()],
         ];
     }
 
     public static function roles(): array {
-        return [self::ROLE_USER, self::ROLE_ADMIN, self::ROLE_SUPERADMIN];
+        return [
+            self::ROLE_USER,
+            self::ROLE_ADMIN,
+            self::ROLE_SUPERADMIN,
+            self::ROLE_TEMPLATE_EDITOR,
+        ];
     }
 
     public static function roleLabels(): array {
@@ -48,6 +55,7 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
             self::ROLE_USER => 'User',
             self::ROLE_ADMIN => 'Admin',
             self::ROLE_SUPERADMIN => 'Superadmin',
+            self::ROLE_TEMPLATE_EDITOR => 'Template editor',
         ];
     }
 
@@ -59,8 +67,20 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         return $this->role === self::ROLE_ADMIN;
     }
 
+    public function isTemplateEditor(): bool {
+        return $this->role === self::ROLE_TEMPLATE_EDITOR;
+    }
+
     public function hasAdminPanelAccess(): bool {
         return $this->isSuperAdmin() || $this->isAdmin();
+    }
+
+    public function hasTemplateEditorPanelAccess(): bool {
+        return $this->isTemplateEditor();
+    }
+
+    public function canAccessAdminArea(): bool {
+        return $this->hasAdminPanelAccess() || $this->hasTemplateEditorPanelAccess();
     }
 
     public function hasRole(string $role): bool {

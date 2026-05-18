@@ -84,6 +84,14 @@ class AdminStats extends Model {
         return Yii::$app->user->identity->hasAdminPanelAccess();
     }
 
+    public static function hasTemplateEditorAccess(): bool {
+        if (Yii::$app->user->isGuest) {
+            return false;
+        }
+
+        return Yii::$app->user->identity->hasTemplateEditorPanelAccess();
+    }
+
     public static function getUserActivityData() {
         $now = new \DateTime();
         $activeDate = (clone $now)->modify('-7 days')->format('Y-m-d H:i:s');

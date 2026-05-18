@@ -1,5 +1,6 @@
 <?php
 
+use app\models\AdminAccess;
 use app\models\Elements;
 use yii\grid\ActionColumn;
 use yii\grid\GridView;
@@ -11,8 +12,14 @@ use yii\widgets\DetailView;
 /* @var app\models\Templates $model */
 /* @var app\models\ElementsSearch $searchModel */
 /* @var yii\data\ActiveDataProvider $dataProvider */
+/* @var array $backUrl */
+/* @var string|null $templateReturn */
 
 $this->title = $templateModel->name;
+
+$templateReturn = $templateReturn ?? null;
+$backUrl = $backUrl ?? AdminAccess::getTemplateBackUrl($templateModel, $templateReturn);
+$templateReturnParams = AdminAccess::templateReturnParams($templateReturn);
 
 \yii\web\YiiAsset::register($this);
 
@@ -24,34 +31,37 @@ $this->title = $templateModel->name;
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb breadcrumb-admin">
-            <li class="breadcrumb-item">...</li>
-            <li class="breadcrumb-item">Template</li>
-            <li class="breadcrumb-item">
-                <?php if ($templateUrl): ?>
-                    
-                        <?= Html::a(Html::encode($this->title) . ' <i class="fa fa-external-link-square" aria-hidden="true"></i>', $templateUrl, [
-                            'class' => 'main-green',
-                            'target' => '_blank', // Open in a new tab
-                        ]) ?>
-                    
-                <?php else:
-                    echo Html::encode($this->title);
-                endif; ?>
-            </li>
-            <li class="breadcrumb-item active">view</li>
+            <?= $this->render('_template_breadcrumb', [
+                'templateModel' => $templateModel,
+                'pageAction' => 'view',
+                'templateUrl' => $templateUrl,
+                'templateReturn' => $templateReturn,
+            ]) ?>
         </ol>
     </nav>
 
-    <p>
-        <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', ['view-template-category', 'id' => $profile_template_category_id], ['class' => 'btn btn-default']) ?>
-        <?= Html::a('<i class="fa-solid fa-pen-to-square"></i> Update', ['update-template', 'id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-primary']) ?>
-        <?= Html::a('<i class="fa-solid fa-trash-can"></i> Delete', ['delete-template', 'id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id], [
-            'class' => 'btn btn-danger pull-right',
-            'data' => [
-                'confirm' => 'Are you sure you want to delete this item?',
-                'method' => 'post',
-            ],
+    <div style="margin-bottom: 15px;">
+        <?= $this->render('_template_approval_banner', [
+            'templateModel' => $templateModel,
+            'canEditTemplate' => ! empty($canEditTemplate),
+            'canApproveTemplate' => ! empty($canApproveTemplate),
+            'canRequestTemplateApproval' => ! empty($canRequestTemplateApproval),
+            'templateReturn' => $templateReturn,
         ]) ?>
+    </div>
+
+    <p>
+        <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', $backUrl, ['class' => 'btn btn-default']) ?>
+        <?php if (! empty($canEditTemplate)) : ?>
+            <?= Html::a('<i class="fa-solid fa-pen-to-square"></i> Update', array_merge(['update-template', 'id' => $templateModel->id], $templateReturnParams), ['class' => 'btn btn-primary']) ?>
+            <?= Html::a('<i class="fa-solid fa-trash-can"></i> Delete', array_merge(['delete-template', 'id' => $templateModel->id], $templateReturnParams), [
+                'class' => 'btn btn-danger pull-right',
+                'data' => [
+                    'confirm' => 'Are you sure you want to delete this item?',
+                    'method' => 'post',
+                ],
+            ]) ?>
+        <?php endif ?>
     </p>
 
     <?= DetailView::widget([
@@ -59,6 +69,12 @@ $this->title = $templateModel->name;
         'attributes' => [
             'name',
             'url_name',
+            [
+                'label' => 'Owner',
+                'value' => function ($model) {
+                    return Html::encode($model->getOwnerUsername());
+                },
+            ],
             'description:html',
             [
                 'attribute' => 'language',
@@ -95,7 +111,9 @@ $this->title = $templateModel->name;
 
     <h2>
         Elements
-        <?= Html::a('<i class="fa-solid fa-plus"></i> New element', ['create-element', 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-success pull-right']) ?>
+        <?php if (! empty($canEditTemplate)) : ?>
+            <?= Html::a('<i class="fa-solid fa-plus"></i> New element', array_merge(['create-element', 'template_id' => $templateModel->id], $templateReturnParams), ['class' => 'btn btn-success pull-right']) ?>
+        <?php endif ?>
     </h2>
 
     <?= $elementsDataProvider->setSort([
@@ -126,6 +144,9 @@ $this->title = $templateModel->name;
             [
                 'class' => ActionColumn::className(),
                 'header' => 'Actions',
+                'headerOptions' => ['class' => 'text-right'],
+                'contentOptions' => ['class' => 'text-right'],
+                'template' => ! empty($canEditTemplate) ? '{view} {update} {delete}' : '{view}',
                 'buttons' => [
                     'view' => function ($url, $model, $key) {
                         return Html::a(
@@ -143,21 +164,24 @@ $this->title = $templateModel->name;
                     },
                     'delete' => function ($url, $model, $key) {
                         return Html::a(
-                            '<i class="fas fa-trash"></i> Delete',
+                            '<i class="fas fa-trash"></i>',
                             $url,
                             [
                                 'title' => 'Delete',
                                 'class' => 'btn btn-sm btn-danger',
                                 'data-confirm' => 'Are you sure you want to delete this item?',
-                                'data-method' => 'post'
+                                'data-method' => 'post',
                             ]
                         );
                     },
                 ],
-                'urlCreator' => function ($action, Elements $model, $key, $index, $column) use ($profile_template_category_id) {
+                'urlCreator' => function ($action, Elements $model, $key, $index, $column) use ($templateReturnParams) {
                     $action .= '-element';
 
-                    return Url::toRoute([$action, 'id' => $model->id, 'template_id' => $model->template_id, 'profile_template_category_id' => $profile_template_category_id]);
+                    return Url::toRoute(array_merge(
+                        [$action, 'id' => $model->id, 'template_id' => $model->template_id],
+                        $templateReturnParams
+                    ));
                 }
             ],
         ],
@@ -168,12 +192,6 @@ $this->title = $templateModel->name;
 
 <div class="template-feedback-index">
     <h2>Profile Feedback</h2>
-    <?php if (Yii::$app->session->hasFlash('success')): ?>
-        <div class="alert alert-success"><?= Yii::$app->session->getFlash('success') ?></div>
-    <?php endif; ?>
-    <?php if (Yii::$app->session->hasFlash('danger')): ?>
-        <div class="alert alert-danger"><?= Yii::$app->session->getFlash('danger') ?></div>
-    <?php endif; ?>
 
     <?php if (! empty($templateFeedback)): ?>
         <div class="table-responsive">
@@ -186,7 +204,9 @@ $this->title = $templateModel->name;
                         <th>Feedback</th>
                         <th>Status</th>
                         <th>Created</th>
+                        <?php if (! empty($canManageTemplateFeedback)) : ?>
                         <th style="min-width: 260px;">Admin Actions</th>
+                        <?php endif ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -208,9 +228,10 @@ $this->title = $templateModel->name;
                             </span>
                         </td>
                         <td><?= Html::encode($feedback->created_at) ?></td>
+                        <?php if (! empty($canManageTemplateFeedback)) : ?>
                         <td>
                             <?php if ($feedback->status === 'pending'): ?>
-                                <form method="post" action="<?= Url::to(['admin/update-template-feedback-status', 'id' => $feedback->id, 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id]) ?>">
+                                <form method="post" action="<?= Url::to(['update-template-feedback-status', 'id' => $feedback->id, 'template_id' => $templateModel->id]) ?>">
                                     <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->getCsrfToken()) ?>
                                     <div class="form-group" style="margin-bottom:8px;">
                                         <textarea class="form-control" name="admin_note" rows="2" maxlength="1000" placeholder="Optional note"></textarea>
@@ -231,7 +252,7 @@ $this->title = $templateModel->name;
                                     <div style="margin-top: 8px;">
                                         <?= Html::a(
         'Delete record',
-        ['admin/delete-template-feedback', 'id' => $feedback->id, 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id],
+        ['delete-template-feedback', 'id' => $feedback->id, 'template_id' => $templateModel->id],
         [
                                                 'class' => 'btn btn-xs btn-danger',
                                                 'data' => [
@@ -244,12 +265,13 @@ $this->title = $templateModel->name;
                                 <?php endif; ?>
                             <?php endif; ?>
                         </td>
+                        <?php endif ?>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
     <?php else: ?>
-        <div class="alert alert-info">No feedback submitted for this template yet.</div>
+        <p class="text-muted">No feedback submitted for this template yet.</p>
     <?php endif; ?>
 </div>

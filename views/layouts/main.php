@@ -92,9 +92,11 @@ AppAsset::register($this);
             ['label' => 'Help', 'url' => ['/site/help']],
             [
                 'label' => 'Admin',
-                'url' => ['/admin/overview'],
+                'url' => Yii::$app->user->isGuest || Yii::$app->user->identity->hasAdminPanelAccess()
+                    ? ['/admin/overview']
+                    : ['/admin/profiles'],
                 'active' => Yii::$app->controller->id === 'admin',
-                'visible' => Yii::$app->user->isGuest ? false : Yii::$app->user->identity->hasAdminPanelAccess(),
+                'visible' => ! Yii::$app->user->isGuest && Yii::$app->user->identity->canAccessAdminArea(),
             ]
         ];
 
