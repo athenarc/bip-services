@@ -6,7 +6,6 @@ use app\components\SummaryFormatter;
 use app\models\AdminOptions;
 use app\models\AdminStats;
 use app\models\Article;
-use app\models\PmcPaperPids;
 use app\models\AuthorPaperFetcher;
 use app\models\ChangePasswordForm;
 use app\models\Concepts;
@@ -40,6 +39,7 @@ use app\models\LoginForm;
 use app\models\OpenaireArticle;
 use app\models\Orcid;
 use app\models\PassresetForm;
+use app\models\PmcPaperPids;
 use app\models\PreviousUrlChecker;
 use app\models\ProfileTemplateCategories;
 use app\models\ProfileTemplateCategoriesSearch;
@@ -58,6 +58,7 @@ use app\models\TagsToPapers;
 use app\models\Templates;
 use app\models\TemplatesSearch;
 use app\models\User;
+use app\models\UserSearch;
 use app\models\UsersLikes;
 use Yii;
 use yii\base\Model;
@@ -1363,13 +1364,12 @@ class SiteController extends BaseController {
         return Article::getPDFLink($doi);
     }
 
-    public function actionGetPaperPdf()
-    {
+    public function actionGetPaperPdf() {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
 
         $internal_id = Yii::$app->request->get('internal_id');
 
-        if (!$internal_id) {
+        if (! $internal_id) {
             return [
                 'success' => false,
                 'message' => 'Missing internal_id'
@@ -1393,13 +1393,11 @@ class SiteController extends BaseController {
 
         // try each DOI until a working PDF is found
         foreach ($doi_entries as $entry) {
-
             $doi = $entry->doi;
 
             $pdf_link = Article::getPDFLink($doi);
 
-            if (!empty($pdf_link) && Article::validatePDFLink($pdf_link)) {
-
+            if (! empty($pdf_link) && Article::validatePDFLink($pdf_link)) {
                 return [
                     'success' => true,
                     'pdf_url' => $pdf_link,
@@ -1482,7 +1480,7 @@ class SiteController extends BaseController {
         // When making changes to database tables the yii db cache should be flushed,
         // in order to immediately propagate those changes to active directory models
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -1494,7 +1492,7 @@ class SiteController extends BaseController {
     public function actionAdminOverview() {
         $section = 'overview';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -1509,10 +1507,77 @@ class SiteController extends BaseController {
         ]);
     }
 
+    public function actionAdminUsers() {
+        $section = 'users';
+
+        if (! AdminStats::hasSuperAdminAccess()) {
+            throw new \yii\web\NotFoundHttpException('Page not Found');
+        }
+
+        $searchModel = new UserSearch();
+        $dataProvider = $searchModel->search($this->request->queryParams);
+
+        return $this->render('admin/main', [
+            'section' => $section,
+            'users_data' => [
+                'searchModel' => $searchModel,
+                'dataProvider' => $dataProvider,
+            ],
+        ]);
+    }
+
+    public function actionAdminUpdateUserRole($id) {
+        if (! AdminStats::hasSuperAdminAccess()) {
+            throw new \yii\web\NotFoundHttpException('Page not Found');
+        }
+
+        if (! Yii::$app->request->isPost) {
+            throw new \yii\web\MethodNotAllowedHttpException();
+        }
+
+        $user = User::findOne((int) $id);
+
+        if ($user === null) {
+            throw new \yii\web\NotFoundHttpException('User not found.');
+        }
+
+        $role = Yii::$app->request->post('role');
+
+        if (! in_array($role, User::roles(), true)) {
+            throw new \yii\web\BadRequestHttpException('Invalid role.');
+        }
+
+        if ((int) $user->id === (int) Yii::$app->user->id) {
+            Yii::$app->session->setFlash('error', 'You cannot change your own role from this page.');
+
+            return $this->redirect(['admin-users']);
+        }
+
+        if ($user->isSuperAdmin() && $role !== User::ROLE_SUPERADMIN) {
+            $superadminCount = (int) User::find()->where(['role' => User::ROLE_SUPERADMIN])->count();
+
+            if ($superadminCount <= 1) {
+                Yii::$app->session->setFlash('error', 'Cannot change the role of the last superadmin.');
+
+                return $this->redirect(['admin-users']);
+            }
+        }
+
+        $user->role = $role;
+
+        if ($user->save(false, ['role'])) {
+            Yii::$app->session->setFlash('success', 'User role updated.');
+        } else {
+            Yii::$app->session->setFlash('error', 'Failed to update user role.');
+        }
+
+        return $this->redirect(array_merge(['admin-users'], $this->request->get()));
+    }
+
     public function actionAdminSpaces() {
         $section = 'spaces';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -1538,7 +1603,7 @@ class SiteController extends BaseController {
     public function actionAdminSaveSpaces() {
         $section = 'spaces';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -1670,7 +1735,7 @@ class SiteController extends BaseController {
     }
 
     public function actionAdminDeleteSpaces() {
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -1967,7 +2032,7 @@ class SiteController extends BaseController {
     public function actionAdminOptions() {
         $section = 'thresholds';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2017,6 +2082,10 @@ class SiteController extends BaseController {
     public function actionAdminProfiles() {
         $section = 'profiles';
 
+        if (! AdminStats::hasSuperAdminAccess()) {
+            throw new \yii\web\NotFoundHttpException('Page not Found');
+        }
+
         $searchTemplateCategoryModel = new ProfileTemplateCategoriesSearch();
         $templateCategoryDataProvider = $searchTemplateCategoryModel->search($this->request->queryParams);
 
@@ -2031,7 +2100,7 @@ class SiteController extends BaseController {
     public function actionAdminIndicators() {
         $section = 'indicators';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2055,7 +2124,7 @@ class SiteController extends BaseController {
     public function actionViewIndicator($id) {
         $section = 'indicators';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2073,7 +2142,7 @@ class SiteController extends BaseController {
     public function actionCreateIndicator() {
         $section = 'indicators';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2103,7 +2172,7 @@ class SiteController extends BaseController {
     public function actionUpdateIndicator($id) {
         $section = 'indicators';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2129,7 +2198,7 @@ class SiteController extends BaseController {
     public function actionDeleteIndicator($id) {
         $section = 'indicators';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2166,7 +2235,7 @@ class SiteController extends BaseController {
     public function actionCreateTemplateCategory() {
         $section = 'profiles';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2196,7 +2265,7 @@ class SiteController extends BaseController {
     public function actionUpdateTemplateCategory($id) {
         $section = 'profiles';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2220,7 +2289,7 @@ class SiteController extends BaseController {
      * @throws NotFoundHttpException if the model cannot be found
      */
     public function actionDeleteTemplateCategory($id) {
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2239,7 +2308,7 @@ class SiteController extends BaseController {
     public function actionViewTemplate($id, $profile_template_category_id) {
         $section = 'profiles';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2278,7 +2347,7 @@ class SiteController extends BaseController {
     }
 
     public function actionUpdateTemplateFeedbackStatus($id, $template_id, $profile_template_category_id) {
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2308,7 +2377,7 @@ class SiteController extends BaseController {
     }
 
     public function actionDeleteTemplateFeedback($id, $template_id, $profile_template_category_id) {
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2337,7 +2406,7 @@ class SiteController extends BaseController {
     public function actionCreateTemplate($profile_template_category_id) {
         $section = 'profiles';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2371,7 +2440,7 @@ class SiteController extends BaseController {
     public function actionUpdateTemplate($id, $profile_template_category_id) {
         $section = 'profiles';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2403,7 +2472,7 @@ class SiteController extends BaseController {
      * @throws NotFoundHttpException if the model cannot be found
      */
     public function actionDeleteTemplate($id, $profile_template_category_id) {
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2422,7 +2491,7 @@ class SiteController extends BaseController {
     public function actionViewElement($id, $template_id, $profile_template_category_id) {
         $section = 'profiles';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2487,7 +2556,7 @@ class SiteController extends BaseController {
     public function actionCreateElement($template_id, $profile_template_category_id) {
         $section = 'profiles';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -2810,7 +2879,7 @@ class SiteController extends BaseController {
     public function actionUpdateElement($id, $template_id, $profile_template_category_id) {
         $section = 'profiles';
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -3198,7 +3267,7 @@ class SiteController extends BaseController {
     public function actionDeleteElement($id, $template_id, $profile_template_category_id) {
         $elementModel = $this->findElementModel($id, $template_id);
 
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 
@@ -3492,7 +3561,7 @@ class SiteController extends BaseController {
      * @throws NotFoundHttpException if the model cannot be found
      */
     protected function findTemplateCategoryModel($id) {
-        if (! AdminStats::hasAdminAccess()) {
+        if (! AdminStats::hasSuperAdminAccess()) {
             throw new \yii\web\NotFoundHttpException('Page not Found');
         }
 

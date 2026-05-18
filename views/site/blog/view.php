@@ -71,7 +71,7 @@ $createdIso = $createdTimestamp ? date(DATE_ATOM, $createdTimestamp) : '';
                         </span>
                     <?php endif; ?>
                 </div>
-                <?php if (! Yii::$app->user->isGuest && Yii::$app->user->identity->is_admin) : ?>
+                <?php if (! Yii::$app->user->isGuest && Yii::$app->user->identity->isSuperAdmin()) : ?>
                     <div>
                         <?= Html::a(
     '<i class="fa-solid fa-pen"></i> Edit post',
@@ -79,16 +79,16 @@ $createdIso = $createdTimestamp ? date(DATE_ATOM, $createdTimestamp) : '';
     ['class' => 'btn btn-default btn-sm']
 ) ?>
                         <?= Html::a(
-                            '<i class="fa-solid fa-trash"></i> Delete post',
-                            ['/blog/default/delete', 'id' => $post->id],
-                            [
+    '<i class="fa-solid fa-trash"></i> Delete post',
+    ['/blog/default/delete', 'id' => $post->id],
+    [
                                 'class' => 'btn btn-danger btn-sm',
                                 'data' => [
                                     'method' => 'post',
                                     'confirm' => 'Delete this post permanently?',
                                 ],
                             ]
-                        ) ?>
+) ?>
                     </div>
                 <?php endif; ?>
             </div>

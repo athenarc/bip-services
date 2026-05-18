@@ -19,7 +19,7 @@ class SummaryUsage extends ActiveRecord {
     }
 
     public static function logAndCheckQuota($userId) {
-        if (self::isAdmin($userId)) {
+        if (User::isSuperAdminUserId((int) $userId)) {
             return true;
         }
 
@@ -53,7 +53,7 @@ class SummaryUsage extends ActiveRecord {
     }
 
     public static function isQuotaReached($userId) {
-        if (self::isAdmin($userId)) {
+        if (User::isSuperAdminUserId((int) $userId)) {
             return false;
         }
 
@@ -74,12 +74,6 @@ class SummaryUsage extends ActiveRecord {
             'limit' => $threshold,
             'quotaReached' => $count >= $threshold,
         ];
-    }
-
-    public static function isAdmin($userId) {
-        return (bool) Yii::$app->db->createCommand('SELECT is_admin FROM users WHERE id = :id')
-            ->bindValue(':id', $userId)
-            ->queryScalar();
     }
 
     public static function isAiAssistantEnabledForCurrentUser(): bool {

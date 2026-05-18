@@ -92,8 +92,8 @@ AppAsset::register($this);
             ['label' => 'Help', 'url' => ['/site/help']],
             [
                 'label' => 'Admin', 'url' => ['/site/admin-overview'],
-                'active' => in_array(Yii::$app->controller->action->getUniqueId(), ['site/admin-overview', 'site/admin-spaces']),
-                'visible' => Yii::$app->user->isGuest ? false : Yii::$app->user->identity->is_admin
+                'active' => strpos(Yii::$app->controller->action->getUniqueId(), 'site/admin') === 0,
+                'visible' => Yii::$app->user->isGuest ? false : Yii::$app->user->identity->isSuperAdmin()
             ]
         ];
 

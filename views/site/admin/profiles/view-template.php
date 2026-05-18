@@ -16,30 +16,11 @@ $this->title = $templateModel->name;
 
 \yii\web\YiiAsset::register($this);
 
-$section_overview = ($section === 'overview');
-$section_spaces = ($section === 'spaces');
-$section_scholar = ($section === 'scholar');
-$section_indicators = ($section === 'indicators');
-$section_profiles = ($section === 'profiles');
-
 ?>
 
 <div class="templates-view">
     
-    <ul class="nav nav-tabs green-nav-tabs" style = "margin-bottom: 30px;">
-        <li class="<?= $section_overview == 'overview' ? 'active' : ''?>">
-        <a class="" <?= ! $section_overview ? 'href=' . Url::to(['site/admin-overview']) : '' ?>>Overview</a>
-        </li>
-        <li class="<?= $section_spaces ? 'active' : ''?>">
-        <a class="" <?= ! $section_spaces ? 'href=' . Url::to(['site/admin-spaces']) : '' ?>>Spaces</a>
-        </li>
-        <li class="<?= $section_indicators ? 'active' : ''?>">
-        <a class="" <?= ! $section_indicators ? 'href=' . Url::to(['site/admin-indicators']) : '' ?>>Indicators</a>
-        </li>
-        <li class="<?= $section_profiles ? 'active' : ''?>">
-        <a class="" <?= ! $section_profiles ? 'href=' . Url::to(['site/admin-profiles']) : '' ?>>Profile Templates</a>
-        </li>
-    </ul>
+    <?= $this->render('../_admin_nav_tabs', ['section' => $section]) ?>
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb breadcrumb-admin">
@@ -249,16 +230,16 @@ $section_profiles = ($section === 'profiles');
                                 <?php if ($feedback->status !== 'pending'): ?>
                                     <div style="margin-top: 8px;">
                                         <?= Html::a(
-                                            'Delete record',
-                                            ['site/delete-template-feedback', 'id' => $feedback->id, 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id],
-                                            [
+        'Delete record',
+        ['site/delete-template-feedback', 'id' => $feedback->id, 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id],
+        [
                                                 'class' => 'btn btn-xs btn-danger',
                                                 'data' => [
                                                     'confirm' => 'Remove this answered feedback record from the database?',
                                                     'method' => 'post',
                                                 ],
                                             ]
-                                        ) ?>
+    ) ?>
                                     </div>
                                 <?php endif; ?>
                             <?php endif; ?>

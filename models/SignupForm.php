@@ -117,6 +117,7 @@ class SignupForm extends Model {
         $user->email = $this->email;
         $user->auth_provider = $this->auth_provider;
         $user->auth_id = $this->auth_id;
+        $user->role = User::ROLE_USER;
         $user->setPassword($this->password);
 
         // Save the user

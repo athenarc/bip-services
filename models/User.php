@@ -7,6 +7,12 @@ use yii\db\ActiveRecord;
 use yii\web\IdentityInterface;
 
 class User extends ActiveRecord implements \yii\web\IdentityInterface {
+    public const ROLE_USER = 'user';
+
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_SUPERADMIN = 'superadmin';
+
     /*
     private $id;
     private $username;
@@ -28,7 +34,39 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
     public function rules() {
         return [
             [['last_visited'], 'safe'],
+            [['role'], 'default', 'value' => self::ROLE_USER],
+            [['role'], 'in', 'range' => [self::ROLE_USER, self::ROLE_ADMIN, self::ROLE_SUPERADMIN]],
         ];
+    }
+
+    public static function roles(): array {
+        return [self::ROLE_USER, self::ROLE_ADMIN, self::ROLE_SUPERADMIN];
+    }
+
+    public static function roleLabels(): array {
+        return [
+            self::ROLE_USER => 'User',
+            self::ROLE_ADMIN => 'Admin',
+            self::ROLE_SUPERADMIN => 'Superadmin',
+        ];
+    }
+
+    public function isSuperAdmin(): bool {
+        return $this->role === self::ROLE_SUPERADMIN;
+    }
+
+    public function isAdmin(): bool {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function hasRole(string $role): bool {
+        return $this->role === $role;
+    }
+
+    public static function isSuperAdminUserId(int $userId): bool {
+        return static::find()
+            ->where(['id' => $userId, 'role' => self::ROLE_SUPERADMIN])
+            ->exists();
     }
 
     /**

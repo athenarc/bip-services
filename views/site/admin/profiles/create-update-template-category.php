@@ -12,32 +12,13 @@ use yii\widgets\ActiveForm;
 $this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
-$section_overview = ($section === 'overview');
-$section_spaces = ($section === 'spaces');
-$section_scholar = ($section === 'scholar');
-$section_indicators = ($section === 'indicators');
-$section_profiles = ($section === 'profiles');
-
 $back_url = ($templateCategoryModel->isNewRecord) ? ['admin-profiles'] : ['view-template-category', 'id' => $templateCategoryModel->id];
 
 ?>
 
 <div class="profile-template-categories-create-update">
 
-    <ul class="nav nav-tabs green-nav-tabs" style = "margin-bottom: 30px;">
-        <li class="<?= $section_overview == 'overview' ? 'active' : ''?>">
-        <a class="" <?= ! $section_overview ? 'href=' . Url::to(['site/admin-overview']) : '' ?>>Overview</a>
-        </li>
-        <li class="<?= $section_spaces ? 'active' : ''?>">
-        <a class="" <?= ! $section_spaces ? 'href=' . Url::to(['site/admin-spaces']) : '' ?>>Spaces</a>
-        </li>
-        <li class="<?= $section_indicators ? 'active' : ''?>">
-        <a class="" <?= ! $section_indicators ? 'href=' . Url::to(['site/admin-indicators']) : '' ?>>Indicators</a>
-        </li>
-        <li class="<?= $section_profiles ? 'active' : ''?>">
-        <a class="" <?= ! $section_profiles ? 'href=' . Url::to(['site/admin-profiles']) : '' ?>>Profile Templates</a>
-        </li>
-    </ul>
+    <?= $this->render('../_admin_nav_tabs', ['section' => $section]) ?>
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb breadcrumb-admin">
