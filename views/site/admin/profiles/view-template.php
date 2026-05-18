@@ -210,7 +210,7 @@ $this->title = $templateModel->name;
                         <td><?= Html::encode($feedback->created_at) ?></td>
                         <td>
                             <?php if ($feedback->status === 'pending'): ?>
-                                <form method="post" action="<?= Url::to(['site/update-template-feedback-status', 'id' => $feedback->id, 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id]) ?>">
+                                <form method="post" action="<?= Url::to(['admin/update-template-feedback-status', 'id' => $feedback->id, 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id]) ?>">
                                     <?= Html::hiddenInput(Yii::$app->request->csrfParam, Yii::$app->request->getCsrfToken()) ?>
                                     <div class="form-group" style="margin-bottom:8px;">
                                         <textarea class="form-control" name="admin_note" rows="2" maxlength="1000" placeholder="Optional note"></textarea>
@@ -231,7 +231,7 @@ $this->title = $templateModel->name;
                                     <div style="margin-top: 8px;">
                                         <?= Html::a(
         'Delete record',
-        ['site/delete-template-feedback', 'id' => $feedback->id, 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id],
+        ['admin/delete-template-feedback', 'id' => $feedback->id, 'template_id' => $templateModel->id, 'profile_template_category_id' => $profile_template_category_id],
         [
                                                 'class' => 'btn btn-xs btn-danger',
                                                 'data' => [

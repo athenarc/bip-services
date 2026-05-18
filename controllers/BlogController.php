@@ -22,7 +22,7 @@ class BlogController extends Controller {
     use ModuleTrait;
 
     public function beforeAction($action) {
-        if (in_array($action->id, ['create', 'update', 'delete'], true) && ! AdminStats::hasSuperAdminAccess()) {
+        if (in_array($action->id, ['create', 'update', 'delete'], true) && ! AdminStats::hasAdminAccess()) {
             throw new NotFoundHttpException(Yii::t('yii', 'Page not found.'));
         }
 

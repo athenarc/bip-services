@@ -37,7 +37,7 @@ if (Yii::$app->get('opengraph', false)) {
             <div class="col-md-8 col-sm-7 col-xs-12">
                 <h1><?= Html::encode($headerTitle); ?></h1>
             </div>
-            <?php if (! Yii::$app->user->isGuest && Yii::$app->user->identity->isSuperAdmin()) : ?>
+            <?php if (! Yii::$app->user->isGuest && Yii::$app->user->identity->hasAdminPanelAccess()) : ?>
             <div class="col-md-4 col-sm-5 col-xs-12 blog-index-actions-col">
                 <div class="text-right">
                     <?= Html::a(

@@ -59,6 +59,10 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         return $this->role === self::ROLE_ADMIN;
     }
 
+    public function hasAdminPanelAccess(): bool {
+        return $this->isSuperAdmin() || $this->isAdmin();
+    }
+
     public function hasRole(string $role): bool {
         return $this->role === $role;
     }

@@ -12,7 +12,7 @@ use yii\widgets\ActiveForm;
 $this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
-$back_url = ($templateCategoryModel->isNewRecord) ? ['admin-profiles'] : ['view-template-category', 'id' => $templateCategoryModel->id];
+$back_url = ($templateCategoryModel->isNewRecord) ? ['profiles'] : ['view-template-category', 'id' => $templateCategoryModel->id];
 
 ?>
 
@@ -22,7 +22,7 @@ $back_url = ($templateCategoryModel->isNewRecord) ? ['admin-profiles'] : ['view-
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb breadcrumb-admin">
-            <li class="breadcrumb-item"><?= Html::a('Template categories', Url::to(['site/admin-profiles'])) ?></li>
+            <li class="breadcrumb-item"><?= Html::a('Template categories', Url::to(['admin/profiles'])) ?></li>
             <?php if ($templateCategoryModel->isNewRecord): ?>
                 <li class="breadcrumb-item active">new</li>
             <?php else: ?>

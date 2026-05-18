@@ -91,9 +91,10 @@ AppAsset::register($this);
             ['label' => 'Indicators', 'url' => ['/site/indicators']],
             ['label' => 'Help', 'url' => ['/site/help']],
             [
-                'label' => 'Admin', 'url' => ['/site/admin-overview'],
-                'active' => strpos(Yii::$app->controller->action->getUniqueId(), 'site/admin') === 0,
-                'visible' => Yii::$app->user->isGuest ? false : Yii::$app->user->identity->isSuperAdmin()
+                'label' => 'Admin',
+                'url' => ['/admin/overview'],
+                'active' => Yii::$app->controller->id === 'admin',
+                'visible' => Yii::$app->user->isGuest ? false : Yii::$app->user->identity->hasAdminPanelAccess(),
             ]
         ];
 

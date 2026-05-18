@@ -15,7 +15,7 @@ $this->title = 'Profile Template Categories';
 
     <nav aria-label="breadcrumb" style="position: relative;">
         <ol class="breadcrumb breadcrumb-admin mb-0">
-            <li class="breadcrumb-item"><?= Html::a('Template categories', Url::to(['site/admin-profiles'])) ?></li>
+            <li class="breadcrumb-item"><?= Html::a('Template categories', Url::to(['admin/profiles'])) ?></li>
         </ol>
         <?= Html::a('<i class="fa-solid fa-plus"></i> New', ['create-template-category'], ['class' => 'btn btn-success', 'style' => 'position: absolute; right: 0; top: 50%; transform: translateY(-50%);']) ?>
     </nav>
@@ -33,7 +33,7 @@ $this->title = 'Profile Template Categories';
                 'value' => function ($model) {
                     return Html::a(
                         $model->name . ' <i class="fa-solid fa-arrow-right-to-bracket"></i>',
-                        ['site/view-template-category', 'id' => $model->id]
+                        ['admin/view-template-category', 'id' => $model->id]
                     );
                 },
             ],

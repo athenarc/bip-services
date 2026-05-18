@@ -46,7 +46,7 @@ $currentUserId = (int) Yii::$app->user->id;
                     }
 
                     return Html::beginForm(
-                        ['site/admin-update-user-role', 'id' => $model->id],
+                        ['admin/update-user-role', 'id' => $model->id],
                         'post',
                         ['class' => 'admin-user-role-form']
                     )

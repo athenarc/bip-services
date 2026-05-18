@@ -67,9 +67,6 @@ class AdminStats extends Model {
         ];
     }
 
-    /**
-     * Full admin panel access (profiles, spaces, indicators, blog management, etc.).
-     */
     public static function hasSuperAdminAccess(): bool {
         if (Yii::$app->user->isGuest) {
             return false;
@@ -78,9 +75,13 @@ class AdminStats extends Model {
         return Yii::$app->user->identity->isSuperAdmin();
     }
 
-    /** @deprecated Use hasSuperAdminAccess() */
+    /** Admin panel access for admin and superadmin roles. */
     public static function hasAdminAccess(): bool {
-        return self::hasSuperAdminAccess();
+        if (Yii::$app->user->isGuest) {
+            return false;
+        }
+
+        return Yii::$app->user->identity->hasAdminPanelAccess();
     }
 
     public static function getUserActivityData() {

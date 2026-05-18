@@ -31,7 +31,7 @@ $this->title = $frameworkModel->name;
                 'method' => 'post',
             ],
         ]) ?>
-        <?= Html::a('Back', ['admin-scholar'], ['class' => 'btn btn-default']) ?>
+        <?= Html::a('Back', ['overview'], ['class' => 'btn btn-default']) ?>
     </p>
 
     <?= DetailView::widget([

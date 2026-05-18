@@ -71,7 +71,7 @@ $createdIso = $createdTimestamp ? date(DATE_ATOM, $createdTimestamp) : '';
                         </span>
                     <?php endif; ?>
                 </div>
-                <?php if (! Yii::$app->user->isGuest && Yii::$app->user->identity->isSuperAdmin()) : ?>
+                <?php if (! Yii::$app->user->isGuest && Yii::$app->user->identity->hasAdminPanelAccess()) : ?>
                     <div>
                         <?= Html::a(
     '<i class="fa-solid fa-pen"></i> Edit post',

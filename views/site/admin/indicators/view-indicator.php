@@ -23,7 +23,7 @@ $this->title = $indicatorModel->name;
     </nav>
 
     <p>
-        <?= Html::a('<i class="fa fa-arrow-left"></i> Back', ['admin-indicators'], ['class' => 'btn btn-default']) ?>
+        <?= Html::a('<i class="fa fa-arrow-left"></i> Back', ['indicators'], ['class' => 'btn btn-default']) ?>
         <?= Html::a('<i class="fa-solid fa-pen-to-square"></i> Update', ['update-indicator', 'id' => $indicatorModel->id], ['class' => 'btn btn-primary']) ?>
         <?= Html::a('<i class="fa-solid fa-trash-can"></i> Delete', ['delete-indicator', 'id' => $indicatorModel->id], [
             'class' => 'btn btn-danger pull-right',
