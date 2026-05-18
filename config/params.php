@@ -41,16 +41,16 @@ $params = [
     ],
     'involvement_fields' => [
         'default' => [
-            '0'  => 'Conceptualization',
-            '1'  => 'Data curation',
-            '2'  => 'Formal Analysis',
-            '3'  => 'Funding acquisition',
-            '4'  => 'Investigation',
-            '5'  => 'Methodology',
-            '6'  => 'Project administration',
-            '7'  => 'Resources',
-            '8'  => 'Software',
-            '9'  => 'Supervision',
+            '0' => 'Conceptualization',
+            '1' => 'Data curation',
+            '2' => 'Formal Analysis',
+            '3' => 'Funding acquisition',
+            '4' => 'Investigation',
+            '5' => 'Methodology',
+            '6' => 'Project administration',
+            '7' => 'Resources',
+            '8' => 'Software',
+            '9' => 'Supervision',
             '10' => 'Validation',
             '11' => 'Visualization',
             '12' => 'Writing - original draft',
@@ -71,7 +71,7 @@ $params = [
     'work_type_involvement_map' => [
         0 => 'default', // Publication
         1 => 'default', // Dataset
-        2 => 'software',// Software
+        2 => 'software', // Software
         3 => 'default', // Other
     ],
     'pubmed_types_fields' => [
@@ -168,7 +168,7 @@ $params = [
             'icon_class' => 'fa-lock',
             'badge_class' => 'badge-warning'
         ],
-        '' =>  [
+        '' => [
             'name' => 'Unknown Access',
             'icon_class' => 'fa-question',
             'badge_class' => 'badge-light'
@@ -219,32 +219,34 @@ $params = [
     ],
     'openaireGraphVersion' => 'v6.0.0',
     'defaultTemplateUrlName' => 'Inclusive_Profile',
+    'defaultTemplatePreviewOrcid' => '0000-0003-1714-5225',
     'defaultElementHeadingType' => 'h3',
     'spaceSolrNames' => [
         'neuroscience-pilot' => [
-            [ 'value' => 'neuroscience-pilot', 'label' => 'OpenAIRE Graph (Neuroscience Pilot)'],
-            [ 'value' => 'neuroscience-pilot_ebrains', 'label' => 'EBRAINS'],
+            ['value' => 'neuroscience-pilot', 'label' => 'OpenAIRE Graph (Neuroscience Pilot)'],
+            ['value' => 'neuroscience-pilot_ebrains', 'label' => 'EBRAINS'],
         ],
         'transport-ccam-pilot' => [
-            [ 'value' => 'transport-ccam-pilot', 'label' => 'OpenAIRE Graph (Transport CCAM Pilot)'],
+            ['value' => 'transport-ccam-pilot', 'label' => 'OpenAIRE Graph (Transport CCAM Pilot)'],
         ],
         'transport-maritime-pilot' => [
-            [ 'value' => 'transport-maritime-pilot', 'label' => 'OpenAIRE Graph (Transport Maritime Pilot)'],
+            ['value' => 'transport-maritime-pilot', 'label' => 'OpenAIRE Graph (Transport Maritime Pilot)'],
         ],
         'cancer-pilot' => [
-            [ 'value' => 'cancer-pilot', 'label' => 'OpenAIRE Graph (Cancer Pilot)'],
+            ['value' => 'cancer-pilot', 'label' => 'OpenAIRE Graph (Cancer Pilot)'],
         ],
         'energy-pilot' => [
-            [ 'value' => 'energy-pilot', 'label' => 'OpenAIRE Graph (Energy Pilot)'],
+            ['value' => 'energy-pilot', 'label' => 'OpenAIRE Graph (Energy Pilot)'],
         ],
         'flowcytogen-labs' => [
-           [ 'value' => 'cancer-pilot', 'label' => 'Clinical Knowledge Graph'],
+           ['value' => 'cancer-pilot', 'label' => 'Clinical Knowledge Graph'],
         ]
     ],
 ];
 
 // Merge with local configuration if it exists
 $localParamsFile = __DIR__ . '/params-local.php';
+
 if (file_exists($localParamsFile)) {
     $localParams = require($localParamsFile);
     $params = array_merge($params, $localParams);

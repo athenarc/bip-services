@@ -596,14 +596,13 @@ class AdminController extends BaseController {
             ->orderBy(['created_at' => SORT_DESC])
             ->all();
 
-        // Generate the template URL if a researcher record is found
-        $templateUrl = null;
+        $previewOrcid = ($researcher !== null && $researcher->orcid !== null && $researcher->orcid !== '')
+            ? $researcher->orcid
+            : Yii::$app->params['defaultTemplatePreviewOrcid'];
 
-        if ($researcher && $researcher->orcid && $templateModel) {
-            $templateUrl = Yii::$app->urlManager->createAbsoluteUrl([
-                'scholar/profile/' . $researcher->orcid . '/' . $templateModel->url_name,
-            ]);
-        }
+        $templateUrl = Yii::$app->urlManager->createAbsoluteUrl([
+            'scholar/profile/' . $previewOrcid . '/' . $templateModel->url_name,
+        ]);
 
         return $this->render('admin/profiles/view-template', [
             'section' => $section,

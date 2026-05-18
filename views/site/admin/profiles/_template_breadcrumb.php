@@ -29,7 +29,7 @@ if ($categoryName === null && $categoryId) {
     $categoryName = $category !== null ? $category->name : '';
 }
 
-if ($categoryId && $categoryName !== '') : ?>
+if ($categoryId && $categoryName !== '' && ! AdminAccess::isTemplateEditorOnly()) : ?>
     <li class="breadcrumb-item">
         <?= Html::a(Html::encode($categoryName), ['view-template-category', 'id' => $categoryId]) ?>
     </li>
@@ -47,9 +47,9 @@ if ($categoryId && $categoryName !== '') : ?>
             <?= Html::encode($templateModel->name) ?>
         <?php else : ?>
             <?= Html::a(
-                Html::encode($templateModel->name),
-                array_merge(['view-template', 'id' => $templateModel->id], $templateReturnParams)
-            ) ?>
+    Html::encode($templateModel->name),
+    array_merge(['view-template', 'id' => $templateModel->id], $templateReturnParams)
+) ?>
         <?php endif ?>
     </li>
 <?php endif ?>
