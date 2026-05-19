@@ -63,7 +63,7 @@ class SearchForm extends Model {
         parent::__construct();
         $this->ordering = $ordering;
         $this->keywords = $keywords;
-        $this->relevance = $relevance;
+        $this->relevance = self::normalizeRelevanceMode($relevance);
         $this->start_year = intval($start_year);
         $this->end_year = intval($end_year);
 
@@ -114,6 +114,28 @@ class SearchForm extends Model {
     }
 
     /**
+     * Normalize legacy relevance mode values for sorting.
+     *
+     * @param string|null $relevance
+     * @return string|null
+     */
+    public static function normalizeRelevanceMode($relevance) {
+        if ($relevance === 'low') {
+            return 'impact';
+        }
+
+        if ($relevance === 'high') {
+            return 'combined';
+        }
+
+        if ($relevance === null || $relevance === '') {
+            return 'combined';
+        }
+
+        return $relevance;
+    }
+
+    /**
      * Serialize search parameters into a query string for storing in like_dislike_records.
      * This creates a consistent string representation of the search query.
      * Currently matches the format sent by JavaScript (just keywords) for backward compatibility,
@@ -140,7 +162,7 @@ class SearchForm extends Model {
            ['ordering', 'default', 'value' => 'popularity'],
            //If both checkboxes were empty, set them both as selected
            ['location', 'default', 'value' => ['title', 'abstract']],
-           ['relevance', 'default', 'value' => 'high'],
+           ['relevance', 'default', 'value' => 'combined'],
 
            // filters default values
            ['influence', 'default', 'value' => 'all'],
@@ -466,13 +488,15 @@ class SearchForm extends Model {
             }
         }
 
-        // do not consider keyword relevance when:
-        // * relevance is set to 'low'
-        // * ordering is set to 'year'
-        if ($this->relevance == 'low' || $this->ordering == 'year') {
+        // sort by impact / year only
+        if ($this->ordering == 'year' || $this->relevance == 'impact') {
             $query->addSort($this->ordering, $query::SORT_DESC);
 
-        // keyword relevance specified, sort by min-max relevance & impact scores
+        // sort by keyword relevance only
+        } elseif ($this->relevance == 'keywords') {
+            $query->addSort('score', $query::SORT_DESC);
+
+        // combined keyword relevance & impact scores
         } else {
             $max_scores_query = clone $query;
 

@@ -107,8 +107,8 @@ $this->registerCssFile('@web/css/on-off-my-switch.css');
                             ]);?>
 
     <?= $form->field($model, 'relevance')->dropdownList([
-                            'high' => 'Yes',
-                            'low' => 'No'
+                            'combined' => 'Yes',
+                            'impact' => 'No',
                             ]);?>
 
     <h3>Filtering presets</h3>

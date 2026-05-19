@@ -29,7 +29,7 @@ class Spaces extends \yii\db\ActiveRecord {
             ['url_suffix', 'unique', 'message' => 'This url name already exists.'],
 
             ['ordering', 'in', 'range' => ['popularity', 'influence', 'citation_count', 'impulse', 'year']],
-            ['relevance', 'in', 'range' => ['high', 'low']],
+            ['relevance', 'in', 'range' => ['combined', 'impact', 'keywords']],
             [['popularity', 'influence', 'cc', 'impulse'], 'in', 'range' => ['all', 'top001', 'top01', 'top1', 'top10']],
 
             [['start_year'], 'integer', 'min' => 1400, 'max' => date('Y') + 1],

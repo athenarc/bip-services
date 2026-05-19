@@ -15,6 +15,15 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
 
     public const ROLE_TEMPLATE_EDITOR = 'template-editor';
 
+    /** @var int Sort by impact indicator only (no keyword relevance). */
+    public const KEYWORD_RELEVANCE_IMPACT_ONLY = 0;
+
+    /** @var int Combined impact and keyword relevance (default). */
+    public const KEYWORD_RELEVANCE_COMBINED = 1;
+
+    /** @var int Sort by keyword relevance only. */
+    public const KEYWORD_RELEVANCE_KEYWORDS_ONLY = 2;
+
     /*
     private $id;
     private $username;
@@ -38,6 +47,8 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
             [['last_visited'], 'safe'],
             [['role'], 'default', 'value' => self::ROLE_USER],
             [['role'], 'in', 'range' => self::roles()],
+            [['keyword_relevance'], 'default', 'value' => self::KEYWORD_RELEVANCE_COMBINED],
+            [['keyword_relevance'], 'in', 'range' => array_keys(self::keywordRelevanceModes())],
         ];
     }
 
@@ -140,12 +151,34 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         return $this->authKey;
     }
 
+    /**
+     * Finder ranking mode labels for settings (stored value => label).
+     */
+    public static function keywordRelevanceModes(): array {
+        return [
+            self::KEYWORD_RELEVANCE_COMBINED => 'Combined (impact & keywords)',
+            self::KEYWORD_RELEVANCE_IMPACT_ONLY => 'Impact only',
+            self::KEYWORD_RELEVANCE_KEYWORDS_ONLY => 'Keywords only',
+        ];
+    }
+
+    /**
+     * Solr/search relevance mode used by SearchForm.
+     *
+     * @return string 'combined', 'impact', or 'keywords'
+     */
     public function getKeywordRelevance() {
-        if ($this->keyword_relevance == 0) {
-            return 'low';
+        $mode = (int) ($this->keyword_relevance ?? self::KEYWORD_RELEVANCE_COMBINED);
+
+        if ($mode === self::KEYWORD_RELEVANCE_IMPACT_ONLY) {
+            return 'impact';
         }
 
-        return 'high';
+        if ($mode === self::KEYWORD_RELEVANCE_KEYWORDS_ONLY) {
+            return 'keywords';
+        }
+
+        return 'combined';
     }
 
     public function validateAuthKey($authKey) {

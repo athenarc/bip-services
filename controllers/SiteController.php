@@ -98,11 +98,11 @@ class SiteController extends BaseController {
             // Determine the relevance setting:
             // - If a space is selected ($space_url_suffix), use the space's relevance
             // - Otherwise, if a user is logged in, use the user's keyword relevance
-            // - If neither, default to 'high'
-            $relevance = ($space_url_suffix) ? $space_model->relevance : (($user) ? $user->getKeywordRelevance() : 'high');
+            // - If neither, default to combined ranking
+            $relevance = ($space_url_suffix) ? $space_model->relevance : (($user) ? $user->getKeywordRelevance() : 'combined');
 
             if ($ordering == 'year') {
-                $relevance = 'low';
+                $relevance = 'impact';
             }
 
             $post_data_all = Yii::$app->request->post();
