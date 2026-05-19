@@ -235,6 +235,7 @@ return [
     ],
     'openaireGraphVersion' => 'v6.0.0',
     'defaultTemplateUrlName' => 'Inclusive_Profile',
+    'aboutRelevantPublicationsReadingListId' => 44,
     'solrHost' => '[solr_host]'
     'pdfExportService' => '[pdf_export_service_url]',
     'summarizeService' => '[summarization_service_url]',

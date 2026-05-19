@@ -139,37 +139,14 @@ $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\Jquer
     </div>
 
 
-    <h3>        
-        <a href="#other-relevant-publications" data-toggle="collapse" class="custom-collapse text-decoration-none" 
-        aria-expanded="false">
-            <span class="green-text">Other relevant publications</span>
-            <i id="custom_expand_icon" class="fa fa-chevron-down grey-link" style="font-size:0.8em;"></i>
-        </a>
+    <h3>
+        <?= Html::a(
+                                        'Other relevant publications <i class="fa fa-external-link-square" aria-hidden="true"></i>',
+                                        ['readings/list/' . (int) Yii::$app->params['aboutRelevantPublicationsReadingListId']],
+                                        ['class' => 'main-green', 'target' => '_blank', 'encode' => false]
+                                    ) ?>
     </h3>
 
-    <div id="other-relevant-publications" class="collapse help-text" role="tabpanel">
-
-        <p>Please also consider citing the following papers:</p>
-
-        <div class="panel panel-default">
-
-            <div class="panel-body">
-            
-                <p>I. Kanellos, T. Vergoulis, D. Sacharidis, T. Dalamagas, Y. Vassiliou: <b>Impact-Based Ranking of Scientific Publications: A Survey and Experimental Evaluation.</b> <i>IEEE Transactions on Knowledge and Data Engineering (TKDE)</i>, 2019 <small><?= Html::a('(BibTeX)', '@web/files/survey.bib', ['class' => 'grey-link']) ?></small></p>
-
-                <p>I. Kanellos, T. Vergoulis, D. Sacharidis, T. Dalamagas, Y. Vassiliou: <b>Ranking papers by their short-term scientific impact.</b> <i>International Conference on Data Engineering (ICDE)</i>, 2021 <small><?= Html::a('(BibTeX)', '@web/files/attrank.bib', ['class' => 'grey-link']) ?></small></p>
-
-                <p>S. Chatzopoulos, T. Vergoulis, I. Kanellos, T. Dalamagas, C. Tryfonopoulos: <b>ArtSim: Improved estimation of current impact for recent articles.</b> <i>International Workshop on Assessing Impact and Merit in Science (AimInScience) @ TPDL</i>, 2020 <small><?= Html::a('(BibTeX)', '@web/files/artsim.bib', ['class' => 'grey-link']) ?></small></p>
-
-                <p>S. Chatzopoulos, T. Vergoulis, I. Kanellos, T. Dalamagas, C. Tryfonopoulos: <b>Further Improvements on Estimating the Popularity of Recently Published Papers.</b> <i>Quantitative Science Studies (QSS)</i>, 2021 <small><?= Html::a('(BibTeX)', '@web/files/artsimplus.bib', ['class' => 'grey-link']) ?></small></p>
-
-                <p>S. Chatzopoulos, K. Vichos, I. Kanellos, T. Vergoulis: <b>Piloting topic-aware research impact assessment features in BIP! Services.</b> <i>Extended Semantic Web Conference (ESWC)</i>, 2023 <small><?= Html::a('(BibTeX)', '@web/files/topic-aware.bib', ['class' => 'grey-link']) ?></small></p>
-            </div>
-        </div>
-        
-    </div>
-
-    
 
     <h3>Contact us</h3>
     <div class="help-text-left">

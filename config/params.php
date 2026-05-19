@@ -220,6 +220,8 @@ $params = [
     'openaireGraphVersion' => 'v6.0.0',
     'defaultTemplateUrlName' => 'Inclusive_Profile',
     'defaultTemplatePreviewOrcid' => '0000-0003-1714-5225',
+    /* Reading list ID linked from the About page (“Other relevant publications”). */
+    'aboutRelevantPublicationsReadingListId' => 44,
     'defaultElementHeadingType' => 'h3',
     'spaceSolrNames' => [
         'neuroscience-pilot' => [
