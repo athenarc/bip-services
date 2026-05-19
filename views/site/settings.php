@@ -2,6 +2,7 @@
 
 /* @var $this yii\web\View */
 
+use app\models\User;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\web\View;
@@ -24,18 +25,21 @@ $this->registerJsFile('@web/js/settings.js', ['depends' => [\yii\web\JqueryAsset
                     <div class="list-group-item">
                         <div class="flex-wrap items-center justify-between">
                             <div>
-                                <span class="grey-text"><b>Keyword relevance</b></span>
-                                <div class="text-muted-settings">Choose whether to consider keyword relevance when ranking results.</div>
+                                <span class="grey-text"><b>Result ranking</b></span>
+                                <div class="text-muted-settings">Choose how Finder orders results when you search with keywords.</div>
                             </div>
-                            <div class="my-switch">
-                                <input 
-                                    id="keyword-relevance-toggle"
-                                    type="checkbox" 
-                                    class="my-switch-input" 
-                                    <?= ($user->keyword_relevance) ? 'checked' : '' ?> 
-                                    onchange="toggleSwitch(this, 'keyword_relevance', '<?= Url::to(['/user/update-setting']) ?>')"
-                                >
-                                <label for="keyword-relevance-toggle" class="my-switch-slider"></label>
+                            <div>
+                                <?= Html::dropDownList(
+                                    'keyword_relevance',
+                                    (int) ($user->keyword_relevance ?? User::KEYWORD_RELEVANCE_COMBINED),
+                                    User::keywordRelevanceModes(),
+                                    [
+                                        'id' => 'keyword-relevance-select',
+                                        'class' => 'form-control',
+                                        'style' => 'min-width: 220px;',
+                                        'onchange' => "updateSettingSelect(this, 'keyword_relevance', '" . Url::to(['/user/update-setting']) . "')",
+                                    ]
+                                ) ?>
                             </div>
                         </div>
                     </div>

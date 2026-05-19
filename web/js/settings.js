@@ -73,6 +73,32 @@ $(document).ready(() => {
     }
 });
 
+function updateSettingSelect(select, settingName, url) {
+    const previousValue = select.dataset.lastValue ?? select.value;
+    select.dataset.lastValue = select.value;
+
+    $.ajax({
+        url,
+        type: 'POST',
+        data: {
+            settingName,
+            settingValue: select.value,
+            _csrf: yii.getCsrfToken(),
+        },
+        success(response) {
+            if (! response || ! response.success) {
+                select.value = previousValue;
+                alert(response?.error || 'Failed to update setting');
+            }
+        },
+        error(xhr, status, error) {
+            select.value = previousValue;
+            console.error('Failed to update setting', error);
+            alert('Failed to update setting');
+        },
+    });
+}
+
 function toggleSwitch(checkbox, settingName, url) {
     const isChecked = checkbox.checked;
     $.ajax({

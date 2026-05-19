@@ -28,6 +28,13 @@ class UserController extends Controller {
         $user = User::findOne(Yii::$app->user->id);
 
         if ($user) {
+            if ($setting_name === 'keyword_relevance') {
+                $setting_value = (int) $setting_value;
+                if (! array_key_exists($setting_value, User::keywordRelevanceModes())) {
+                    return ['success' => false, 'error' => 'Invalid keyword relevance value.'];
+                }
+            }
+
             $user[$setting_name] = $setting_value;
 
             if ($user->save()) {

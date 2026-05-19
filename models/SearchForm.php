@@ -466,13 +466,15 @@ class SearchForm extends Model {
             }
         }
 
-        // do not consider keyword relevance when:
-        // * relevance is set to 'low'
-        // * ordering is set to 'year'
-        if ($this->relevance == 'low' || $this->ordering == 'year') {
+        // sort by impact / year only
+        if ($this->ordering == 'year' || $this->relevance == 'low') {
             $query->addSort($this->ordering, $query::SORT_DESC);
 
-        // keyword relevance specified, sort by min-max relevance & impact scores
+        // sort by keyword relevance only
+        } elseif ($this->relevance == 'keywords') {
+            $query->addSort('score', $query::SORT_DESC);
+
+        // combined keyword relevance & impact scores
         } else {
             $max_scores_query = clone $query;
 
