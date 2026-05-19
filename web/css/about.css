@@ -111,11 +111,18 @@
 
 /* About page — citation panels */
 
+/* Allow BIP embed hover tooltip to extend outside the panel (global .panel uses overflow: hidden). */
+.citation-section .panel,
+.citation-section .panel-body {
+    overflow: visible;
+}
+
 .about-citation-panel-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 15px;
+    overflow: visible;
 }
 
 .about-citation-panel-text {
@@ -125,4 +132,10 @@
 
 .citation-section .bip-embed {
     flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+}
+
+.citation-section .bip-embed:hover {
+    z-index: 20;
 }
