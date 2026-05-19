@@ -45,7 +45,7 @@ class Templates extends \yii\db\ActiveRecord {
     public function attributeLabels() {
         return [
             'id' => 'ID',
-            'profile_template_category_id' => 'Profile Template Category ID',
+            'profile_template_category_id' => 'Profile Template Category',
             'owner_user_id' => 'Owner',
             'approved_at' => 'Listed at',
             'approved_by_user_id' => 'Listed by',

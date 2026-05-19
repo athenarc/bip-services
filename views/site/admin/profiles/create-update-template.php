@@ -40,8 +40,9 @@ if (isset($backUrl)) {
         AdminAccess::templateReturnParams($templateReturn)
     );
 }
-$showCategoryPicker = $templateModel->isNewRecord &&
-    (AdminAccess::isTemplateEditorOnly() || empty($categoryId));
+$showCategoryPicker = ! $templateModel->isNewRecord ||
+    AdminAccess::isTemplateEditorOnly() ||
+    empty($categoryId);
 
 ?>
 
@@ -93,6 +94,8 @@ $showCategoryPicker = $templateModel->isNewRecord &&
                 <?= Html::resetButton('<i class="fa-solid fa-rotate-left"></i> Reset', ['class' => 'btn btn-default pull-right']) ?>
             </div>
 
+            <?= $templateForm->field($templateModel, 'name')->textInput(['maxlength' => true]) ?>
+            <?= $templateForm->field($templateModel, 'url_name')->textInput(['maxlength' => true]) ?>
             <?php if ($showCategoryPicker && ! empty($templateCategories)) : ?>
                 <?= $templateForm->field($templateModel, 'profile_template_category_id')->dropDownList(
                 ArrayHelper::map($templateCategories, 'id', 'name'),
@@ -101,8 +104,6 @@ $showCategoryPicker = $templateModel->isNewRecord &&
             <?php else : ?>
                 <?= $templateForm->field($templateModel, 'profile_template_category_id')->hiddenInput(['value' => $categoryId])->label(false) ?>
             <?php endif ?>
-            <?= $templateForm->field($templateModel, 'name')->textInput(['maxlength' => true]) ?>
-            <?= $templateForm->field($templateModel, 'url_name')->textInput(['maxlength' => true]) ?>
             <?= $templateForm->field($templateModel, 'description')->textarea(['rows' => 6, 'class' => 'rich_text_area_admin']) ?>
 
             <?= $templateForm->field($templateModel, 'language')->widget(Select2::classname(), [

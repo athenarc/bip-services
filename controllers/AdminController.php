@@ -799,6 +799,9 @@ class AdminController extends BaseController {
             'section' => $section,
             'elementsDataProvider' => $elementsDataProvider,
             'templateModel' => $templateModel,
+            'templateCategories' => ProfileTemplateCategories::find()
+                ->orderBy(ProfileTemplateCategories::adminListOrder())
+                ->all(),
             'canEditTemplate' => AdminAccess::canEditTemplate($templateModel),
             'backUrl' => AdminAccess::getTemplateBackUrl($templateModel, $templateReturn),
             'templateReturn' => $templateReturn,
