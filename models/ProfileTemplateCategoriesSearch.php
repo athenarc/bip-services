@@ -35,6 +35,10 @@ class ProfileTemplateCategoriesSearch extends ProfileTemplateCategories {
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'sort' => [
+                'defaultOrder' => ProfileTemplateCategories::adminListOrder(),
+                'attributes' => ['id', 'name', 'visible'],
+            ],
         ]);
 
         $this->load($params);

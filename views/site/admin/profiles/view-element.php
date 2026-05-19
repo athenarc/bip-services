@@ -1,9 +1,9 @@
 <?php
 
+use app\models\AdminAccess;
 use app\models\ElementNarratives;
 use app\models\Elements;
 use yii\helpers\Html;
-use yii\helpers\Url;
 use yii\widgets\DetailView;
 
 /* @var yii\web\View $this */
@@ -12,13 +12,12 @@ use yii\widgets\DetailView;
 
 $this->title = $elementModel->name;
 
-\yii\web\YiiAsset::register($this);
+$templateReturnParams = AdminAccess::templateReturnParams(
+    AdminAccess::normalizeTemplateReturn(Yii::$app->request->get('return'))
+);
+$viewTemplateUrl = array_merge(['view-template', 'id' => $elementModel->template_id], $templateReturnParams);
 
-$section_overview = ($section === 'overview');
-$section_spaces = ($section === 'spaces');
-$section_scholar = ($section === 'scholar');
-$section_indicators = ($section === 'indicators');
-$section_profiles = ($section === 'profiles');
+\yii\web\YiiAsset::register($this);
 
 $heading_type_view = [
     'attribute' => 'heading_type',
@@ -30,41 +29,35 @@ $heading_type_view = [
 ?>
 <div class="elements-view">
 
-    <ul class="nav nav-tabs green-nav-tabs" style = "margin-bottom: 30px;">
-        <li class="<?= $section_overview == 'overview' ? 'active' : ''?>">
-        <a class="" <?= ! $section_overview ? 'href=' . Url::to(['site/admin-overview']) : '' ?>>Overview</a>
-        </li>
-        <li class="<?= $section_spaces ? 'active' : ''?>">
-        <a class="" <?= ! $section_spaces ? 'href=' . Url::to(['site/admin-spaces']) : '' ?>>Spaces</a>
-        </li>
-        <li class="<?= $section_indicators ? 'active' : ''?>">
-        <a class="" <?= ! $section_indicators ? 'href=' . Url::to(['site/admin-indicators']) : '' ?>>Indicators</a>
-        </li>
-        <li class="<?= $section_profiles ? 'active' : ''?>">
-        <a class="" <?= ! $section_profiles ? 'href=' . Url::to(['site/admin-profiles']) : '' ?>>Profile Templates</a>
-        </li>
-    </ul>
+    <?= $this->render('../_admin_nav_tabs', ['section' => $section]) ?>
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb breadcrumb-admin">
-            <li class="breadcrumb-item">...</li>
-            <li class="breadcrumb-item">...</li>
-            <li class="breadcrumb-item">Element</li>
-            <li class="breadcrumb-item"><?= Html::encode($this->title) ?></li>
-            <li class="breadcrumb-item active">view</li>
+            <?= $this->render('_template_breadcrumb', [
+                'templateModel' => $templateModel,
+                'templateReturn' => Yii::$app->request->get('return'),
+            ]) ?>
         </ol>
     </nav>
 
     <p>
-        <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', ['view-template', 'id' => $elementModel->template_id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-default']) ?>
-        <?= Html::a('<i class="fa-solid fa-pen-to-square"></i> Update', ['update-element', 'id' => $elementModel->id, 'template_id' => $elementModel->template_id, 'profile_template_category_id' => $profile_template_category_id], ['class' => 'btn btn-primary']) ?>
-        <?= Html::a('<i class="fa-solid fa-trash-can"></i> Delete', ['delete-element', 'id' => $elementModel->id, 'template_id' => $elementModel->template_id, 'profile_template_category_id' => $profile_template_category_id], [
-            'class' => 'btn btn-danger pull-right',
-            'data' => [
-                'confirm' => 'Are you sure you want to delete this item?',
-                'method' => 'post',
-            ],
-        ]) ?>
+        <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', $viewTemplateUrl, ['class' => 'btn btn-default']) ?>
+        <?php if (! empty($canEditTemplate)) : ?>
+            <?= Html::a('<i class="fa-solid fa-pen-to-square"></i> Update', array_merge(
+                ['update-element', 'id' => $elementModel->id, 'template_id' => $elementModel->template_id],
+                $templateReturnParams
+            ), ['class' => 'btn btn-primary']) ?>
+            <?= Html::a('<i class="fa-solid fa-trash-can"></i> Delete', array_merge(
+                ['delete-element', 'id' => $elementModel->id, 'template_id' => $elementModel->template_id],
+                $templateReturnParams
+            ), [
+                'class' => 'btn btn-danger pull-right',
+                'data' => [
+                    'confirm' => 'Are you sure you want to delete this item?',
+                    'method' => 'post',
+                ],
+            ]) ?>
+        <?php endif ?>
     </p>
 
     <?php

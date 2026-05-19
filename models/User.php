@@ -7,6 +7,14 @@ use yii\db\ActiveRecord;
 use yii\web\IdentityInterface;
 
 class User extends ActiveRecord implements \yii\web\IdentityInterface {
+    public const ROLE_USER = 'user';
+
+    public const ROLE_ADMIN = 'admin';
+
+    public const ROLE_SUPERADMIN = 'superadmin';
+
+    public const ROLE_TEMPLATE_EDITOR = 'template-editor';
+
     /*
     private $id;
     private $username;
@@ -28,7 +36,61 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
     public function rules() {
         return [
             [['last_visited'], 'safe'],
+            [['role'], 'default', 'value' => self::ROLE_USER],
+            [['role'], 'in', 'range' => self::roles()],
         ];
+    }
+
+    public static function roles(): array {
+        return [
+            self::ROLE_USER,
+            self::ROLE_ADMIN,
+            self::ROLE_SUPERADMIN,
+            self::ROLE_TEMPLATE_EDITOR,
+        ];
+    }
+
+    public static function roleLabels(): array {
+        return [
+            self::ROLE_USER => 'User',
+            self::ROLE_ADMIN => 'Admin',
+            self::ROLE_SUPERADMIN => 'Superadmin',
+            self::ROLE_TEMPLATE_EDITOR => 'Template editor',
+        ];
+    }
+
+    public function isSuperAdmin(): bool {
+        return $this->role === self::ROLE_SUPERADMIN;
+    }
+
+    public function isAdmin(): bool {
+        return $this->role === self::ROLE_ADMIN;
+    }
+
+    public function isTemplateEditor(): bool {
+        return $this->role === self::ROLE_TEMPLATE_EDITOR;
+    }
+
+    public function hasAdminPanelAccess(): bool {
+        return $this->isSuperAdmin() || $this->isAdmin();
+    }
+
+    public function hasTemplateEditorPanelAccess(): bool {
+        return $this->isTemplateEditor();
+    }
+
+    public function canAccessAdminArea(): bool {
+        return $this->hasAdminPanelAccess() || $this->hasTemplateEditorPanelAccess();
+    }
+
+    public function hasRole(string $role): bool {
+        return $this->role === $role;
+    }
+
+    public static function isSuperAdminUserId(int $userId): bool {
+        return static::find()
+            ->where(['id' => $userId, 'role' => self::ROLE_SUPERADMIN])
+            ->exists();
     }
 
     /**

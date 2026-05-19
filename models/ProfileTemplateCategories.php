@@ -37,10 +37,19 @@ class ProfileTemplateCategories extends \yii\db\ActiveRecord {
         return $this->hasMany(Templates::class, ['profile_template_category_id' => 'id']);
     }
 
-    public function getTemplateDropdownData() {
+    /** @return array<string, int> */
+    public static function adminListOrder(): array {
+        return ['id' => SORT_ASC];
+    }
+
+    public static function getTemplateDropdownData(): array {
         return self::find(['id', 'name', 'visible'])
+            ->where(['visible' => true])
+            ->orderBy(self::adminListOrder())
             ->with(['templates' => function ($query) {
-                $query->andWhere(['visible' => true]);
-            }])->all();
+                $query->andWhere(['not', ['approved_at' => null]])
+                    ->orderBy(self::adminListOrder());
+            }])
+            ->all();
     }
 }

@@ -15,7 +15,7 @@ $this->title = 'Options';
     <nav aria-label="breadcrumb" style="position: relative;">
         <ol class="breadcrumb breadcrumb-admin mb-0">
             <li class="breadcrumb-item">
-                <?= Html::a('Options', Url::to(['site/admin-options'])) ?>
+                <?= Html::a('Options', Url::to(['admin/options'])) ?>
             </li>
         </ol>
     </nav>
@@ -26,7 +26,7 @@ $this->title = 'Options';
             <p class="grey-text">This value determines how many times a user can click the "Summarize" button.</p>
 
             <?php $form = ActiveForm::begin([
-                'action' => Url::to(['site/admin-options']),
+                'action' => Url::to(['admin/options']),
                 'method' => 'post',
             ]); ?>
 

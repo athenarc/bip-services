@@ -575,6 +575,12 @@ h3{
     color: var(--main-color);
 }
 
+.admin-table th.col-fit,
+.admin-table td.col-fit {
+    width: 1%;
+    white-space: nowrap;
+}
+
 table.element-table > thead {
     background-image: url(../../img/crossword.png);
 }

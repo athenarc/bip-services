@@ -29,7 +29,7 @@ $this->registerCssFile('@web/css/on-off-my-switch.css');
 
     <?php $form = ActiveForm::begin([
         'method' => 'post',
-        'action' => ['site/admin-spaces'],
+        'action' => ['admin/spaces'],
         ]);?>
 
 
@@ -63,7 +63,7 @@ $this->registerCssFile('@web/css/on-off-my-switch.css');
     <?php $form = ActiveForm::begin([
         'id' => 'space-form',
         'method' => 'post',
-        'action' => ['site/admin-save-spaces'],
+        'action' => ['admin/save-spaces'],
         'options' => ['enctype' => 'multipart/form-data'],
         ]);?>
 
@@ -586,7 +586,7 @@ $this->registerCssFile('@web/css/on-off-my-switch.css');
             <?= Html::submitButton('Create', ['class' => 'btn btn-custom-color']) ?>
         <?php else: ?>
             <?= Html::submitButton('Update', ['class' => 'btn btn-success']) ?>
-            <?= Html::a('Delete', ['site/admin-delete-spaces', 'space_id' => $model->id], ['class' => 'btn btn-danger']) ?>
+            <?= Html::a('Delete', ['admin/delete-spaces', 'space_id' => $model->id], ['class' => 'btn btn-danger']) ?>
         <?php endif ?>
 
 

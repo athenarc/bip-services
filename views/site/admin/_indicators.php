@@ -16,7 +16,7 @@ $this->title = 'Indicators';
 
     <nav aria-label="breadcrumb" style="position: relative;">
         <ol class="breadcrumb breadcrumb-admin mb-0">
-            <li class="breadcrumb-item"><?= Html::a('Indicators', Url::to(['site/admin-indicators'])) ?></li>
+            <li class="breadcrumb-item"><?= Html::a('Indicators', Url::to(['admin/indicators'])) ?></li>
         </ol>
 
         <?= Html::a('<i class="fa-solid fa-plus"></i> New', ['create-indicator'], ['class' => 'btn btn-success', 'style' => 'position: absolute; right: 0; top: 50%; transform: translateY(-50%);']) ?>

@@ -67,13 +67,29 @@ class AdminStats extends Model {
         ];
     }
 
-    public static function hasAdminAccess() {
-        // if user is not logged in or is not admin, throw not found
-        if (Yii::$app->user->isGuest || ! Yii::$app->user->identity->is_admin) {
+    public static function hasSuperAdminAccess(): bool {
+        if (Yii::$app->user->isGuest) {
             return false;
         }
 
-        return true;
+        return Yii::$app->user->identity->isSuperAdmin();
+    }
+
+    /** Admin panel access for admin and superadmin roles. */
+    public static function hasAdminAccess(): bool {
+        if (Yii::$app->user->isGuest) {
+            return false;
+        }
+
+        return Yii::$app->user->identity->hasAdminPanelAccess();
+    }
+
+    public static function hasTemplateEditorAccess(): bool {
+        if (Yii::$app->user->isGuest) {
+            return false;
+        }
+
+        return Yii::$app->user->identity->hasTemplateEditorPanelAccess();
     }
 
     public static function getUserActivityData() {
