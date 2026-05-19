@@ -39,11 +39,24 @@ $emptyText = $emptyText ?? 'No templates found.';
         [
             'attribute' => 'categoryName',
             'label' => 'Category',
+            'format' => 'raw',
             'visible' => $showCategoryColumn,
             'headerOptions' => ['class' => 'col-fit'],
             'contentOptions' => ['class' => 'col-fit'],
             'value' => function ($model) {
-                return Html::encode($model->profileTemplateCategory->name ?? '—');
+                $category = $model->profileTemplateCategory;
+
+                if ($category === null) {
+                    return '—';
+                }
+
+                $name = Html::encode($category->name);
+
+                if ($category->visible) {
+                    return $name;
+                }
+
+                return $name . ' <i class="fa-solid fa-eye-slash text-muted" title="Category hidden"></i>';
             },
         ],
         [
