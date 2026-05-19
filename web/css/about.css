@@ -1,0 +1,128 @@
+/* About page — team members */
+
+.team-members-section {
+    margin-bottom: 8px;
+}
+
+.team-members-grid {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.team-member-col {
+    display: flex;
+    margin-bottom: 16px;
+}
+
+.team-member-card {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    background: #fff;
+    border: 1px solid #e6ebe6;
+    border-radius: 10px;
+    padding: 12px;
+    text-align: left;
+    transition: border-color 0.18s ease;
+}
+
+.team-member-card:hover {
+    border-color: var(--lighter-color);
+}
+
+.team-member-card__avatar {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.team-member-card__photo {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid #f0f4f0;
+    display: block;
+}
+
+.team-member-card__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.team-member-card__name {
+    margin: 0 0 2px;
+    font-size: 1em;
+    font-weight: 700;
+    color: #2c3e2c;
+    line-height: 1.25;
+}
+
+.team-member-card__role {
+    margin: 0 0 4px;
+    font-size: 0.85em;
+    font-style: italic;
+    color: #666;
+    line-height: 1.3;
+}
+
+.team-member-links {
+    display: flex;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #eef2ee;
+}
+
+.team-member-links .team-member-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #f4f8f4;
+    color: var(--main-color);
+    font-size: 0.95em;
+    text-decoration: none;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.team-member-links .team-member-link:hover,
+.team-member-links .team-member-link:focus {
+    background: var(--main-color);
+    color: #fff;
+    text-decoration: none;
+}
+
+@media (max-width: 768px) {
+    .mobile-hidden-role {
+        display: none;
+    }
+}
+
+/* About page — citation panels */
+
+.about-citation-panel-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.about-citation-panel-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.citation-section .bip-embed {
+    flex-shrink: 0;
+}

@@ -15,11 +15,6 @@ body {
     /* position: relative; */
 }
 
-.team-member-img {
-    max-height: 70px;
-    margin: 5px 10px 5px 0;
-}
-
 .wrap {
     min-height: 100%;
     height: auto;
@@ -869,11 +864,6 @@ body {
 }
 
 
-.team-member-role {
-    font-style: italic;
-    color: #555;
-}
-
 .results-flex-container {
   display: flex;
   flex-wrap: wrap;
@@ -947,10 +937,6 @@ body {
 }
 
 @media (max-width: 768px) {
-    .mobile-hidden-role {
-        display: none;
-    }
-    
     /* Remove margins from all element types on mobile */
     [id^="contributions-list-"],
     [id^="bulleted-list-"],
@@ -1073,22 +1059,6 @@ body {
     text-align: justify;
     font-size: 15px;
     line-height: 1.6;
-}
-
-.about-citation-panel-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-}
-
-.about-citation-panel-text {
-    flex: 1;
-    min-width: 0;
-}
-
-.citation-section .bip-embed {
-    flex-shrink: 0;
 }
 
 /*Carousel*/

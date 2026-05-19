@@ -5,6 +5,7 @@ use yii\helpers\Url;
 use yii\web\View;
 
 $this->title = 'BIP! Services - About';
+$this->registerCssFile('@web/css/about.css');
 $this->registerJsFile('@web/js/toggleCollapseArrow.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('https://cdn.jsdelivr.net/gh/athenarc/bip-plugin@main/embed.min.js', ['position' => View::POS_END]);
@@ -29,36 +30,14 @@ $this->registerJsFile('https://cdn.jsdelivr.net/gh/athenarc/bip-plugin@main/embe
 
     <h3>Our team</h3>
 
-    <div class="help-text-left">
-        <div class="row">
-            <div class="flex-wrap items-center">
-                <?php foreach (Yii::$app->params['teamMembers']['current']  as $member): ?>
-                    <div class="col-md-4 col-xs-12">
-                            <div class="flex-wrap items-center">
-                            <?= Html::img($member['imgUrl'], ['alt' => $member['name'], 'class' => 'img-circle team-member-img']) ?>
-                            <div>
-                                <a href="<?= $member['link'] ?>" class="main-green" target="_blank"><?= $member['name'] ?> <i class="fa fa-external-link-square" aria-hidden="true"></i></a>
-                                <?php if (! empty($member['role'])): ?>
-                                    <?php
-                                        $roleParts = explode('&', $member['role']);
-                                        $primaryRole = trim($roleParts[0]);
-                                        $secondaryRole = isset($roleParts[1]) ? trim($roleParts[1]) : null;
-                                    ?>
-                                    <div class="team-member-role">
-                                        <?= $primaryRole ?>
-                                        <?php if ($secondaryRole): ?>
-                                            <span class="mobile-hidden-role"> & <?= $secondaryRole ?></span>
-                                        <?php endif; ?>
-                                    </div>
-                                <?php endif; ?>
-                                <div><?= $member['email'] ?></div> 
-                            </div>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
+    <div class="help-text-left team-members-section">
+        <div class="row team-members-grid">
+            <?php foreach (Yii::$app->params['teamMembers']['current'] as $member): ?>
+                <?= $this->render('_team_member_card', ['member' => $member, 'showRole' => true]) ?>
+            <?php endforeach; ?>
         </div>
     </div>
+
 
     <h3>
         <a href="#former-team" data-toggle="collapse" class="custom-collapse text-decoration-none" 
@@ -68,21 +47,10 @@ $this->registerJsFile('https://cdn.jsdelivr.net/gh/athenarc/bip-plugin@main/embe
         </a>
     </h3>
 
-    <div id="former-team" class="collapse help-text-left" role="tabpanel">
-        <div class="row">
+    <div id="former-team" class="collapse help-text-left team-members-section" role="tabpanel">
+        <div class="row team-members-grid">
             <?php foreach (Yii::$app->params['teamMembers']['former'] as $member): ?>
-                <div class="col-md-4 col-xs-12">
-                    <div class="flex-wrap items-center">
-                        <?= Html::img($member['imgUrl'], ['alt' => $member['name'], 'class' => 'img-circle team-member-img']) ?>
-                        <div>
-                            <a href="<?= $member['link'] ?>" class="main-green" target="_blank">
-                                <?= $member['name'] ?> 
-                                <i class="fa fa-external-link-square" aria-hidden="true"></i>
-                            </a>
-                            <div><?= $member['email'] ?></div>
-                        </div>
-                    </div>
-                </div>
+                <?= $this->render('_team_member_card', ['member' => $member, 'showRole' => false]) ?>
             <?php endforeach; ?>
         </div>
     </div>
