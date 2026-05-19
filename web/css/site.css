@@ -1048,7 +1048,7 @@ body {
 
 .bip-home-layout .panel,
 .bip-home-layout .panel-default {
-    border-radius: 14px !important;
+    border-radius: var(--bip-radius-panel);
 }
 
 #counter-number {

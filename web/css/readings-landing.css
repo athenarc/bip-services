@@ -108,7 +108,7 @@
     padding: 20px;
     background: #fff;
     margin-bottom: 30px;
-    border-radius: 4px;
+    border-radius: var(--bip-radius-panel);
 }
 
 #readings-landing .readings-landing-title {

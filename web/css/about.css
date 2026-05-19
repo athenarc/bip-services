@@ -23,7 +23,7 @@
     width: 100%;
     background: #fff;
     border: 1px solid #e6ebe6;
-    border-radius: 10px;
+    border-radius: var(--bip-radius-panel);
     padding: 12px;
     text-align: left;
     transition: border-color 0.18s ease;
@@ -41,7 +41,7 @@
 .team-member-card__photo {
     width: 64px;
     height: 64px;
-    border-radius: 10px;
+    border-radius: var(--bip-radius-panel);
     object-fit: cover;
     border: 2px solid #f0f4f0;
     display: block;

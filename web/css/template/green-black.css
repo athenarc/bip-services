@@ -3,6 +3,8 @@
     --darker-color: #347935;
     --lighter-color: #94d194;
     --transparent-color: #439d444d;
+    --bip-radius-panel: 10px;
+    --bip-radius-control: 4px;
 }
 
 html {
@@ -489,6 +491,12 @@ h3{
 .form-group.bip-focus .clear-readonly{
     background-color: unset;
     opacity: unset;
+}
+
+/* Content panels — unified corner radius */
+.panel {
+    border-radius: var(--bip-radius-panel);
+    overflow: hidden;
 }
 
 /* style result item */

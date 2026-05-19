@@ -235,7 +235,7 @@
     padding: 20px;
     background: #fff;
     margin-bottom: 30px;
-    border-radius: 4px;
+    border-radius: var(--bip-radius-panel);
 }
 
 #scholar-landing .scholar-landing-tab-panels .card {
