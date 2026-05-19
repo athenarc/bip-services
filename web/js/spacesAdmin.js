@@ -3,9 +3,9 @@ $(document).ready(() => {
     // Get the selected value of ordering
         const orderingValue = $('select#spaces-ordering').val();
 
-        // when ordering is year, relevance must be low
+        // when ordering is year, relevance must be impact-only
         if (orderingValue === 'year') {
-            $('select#spaces-relevance').val('low');
+            $('select#spaces-relevance').val('impact');
         }
     });
 

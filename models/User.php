@@ -165,20 +165,20 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
     /**
      * Solr/search relevance mode used by SearchForm.
      *
-     * @return string 'high' (combined), 'low' (impact only), or 'keywords'
+     * @return string 'combined', 'impact', or 'keywords'
      */
     public function getKeywordRelevance() {
         $mode = (int) ($this->keyword_relevance ?? self::KEYWORD_RELEVANCE_COMBINED);
 
         if ($mode === self::KEYWORD_RELEVANCE_IMPACT_ONLY) {
-            return 'low';
+            return 'impact';
         }
 
         if ($mode === self::KEYWORD_RELEVANCE_KEYWORDS_ONLY) {
             return 'keywords';
         }
 
-        return 'high';
+        return 'combined';
     }
 
     public function validateAuthKey($authKey) {

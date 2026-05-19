@@ -108,7 +108,7 @@ class ApiController extends Controller {
         $keywords = trim($keywords, ' ');
 
         $location = 'title-abstract';
-        $relevance = 'low';
+        $relevance = 'impact';
         $topics = [];
 
         // Use the same SearchForm logic as the main SiteController search
