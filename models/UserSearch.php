@@ -12,7 +12,7 @@ class UserSearch extends User {
     public function rules() {
         return [
             [['id'], 'integer'],
-            [['username', 'email', 'role', 'auth_provider'], 'safe'],
+            [['username', 'email', 'role'], 'safe'],
         ];
     }
 
@@ -36,7 +36,6 @@ class UserSearch extends User {
                     'email',
                     'role',
                     'registered_at',
-                    'last_login',
                     'last_visited',
                 ],
             ],
@@ -51,7 +50,6 @@ class UserSearch extends User {
         $query->andFilterWhere([
             'id' => $this->id,
             'role' => $this->role,
-            'auth_provider' => $this->auth_provider,
         ]);
 
         $query->andFilterWhere(['like', 'username', $this->username])

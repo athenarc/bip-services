@@ -29,10 +29,6 @@ $currentUserId = (int) Yii::$app->user->id;
             'username',
             'email',
             [
-                'attribute' => 'auth_provider',
-                'value' => static fn (User $model) => $model->auth_provider ?: '—',
-            ],
-            [
                 'attribute' => 'role',
                 'filter' => array_merge(['' => 'All'], $roleLabels),
                 'format' => 'raw',
@@ -61,10 +57,6 @@ $currentUserId = (int) Yii::$app->user->id;
             ],
             [
                 'attribute' => 'registered_at',
-                'format' => ['datetime', 'php:Y-m-d H:i'],
-            ],
-            [
-                'attribute' => 'last_login',
                 'format' => ['datetime', 'php:Y-m-d H:i'],
             ],
             [

@@ -499,6 +499,7 @@ class AdminController extends BaseController {
         $templateDataProvider->query->andWhere(['profile_template_category_id' => $id]);
         AdminAccess::applyTemplateEditorVisibilityFilter($templateDataProvider->query);
         $templateDataProvider->query->with('owner');
+        $templateDataProvider->sort->defaultOrder = ProfileTemplateCategories::adminTemplateOrder();
 
         return $this->render('admin/profiles/view-template-category', [
             'section' => $section,
@@ -760,7 +761,9 @@ class AdminController extends BaseController {
             'section' => $section,
             'profile_template_category_id' => $profile_template_category_id,
             'templateModel' => $templateModel,
-            'templateCategories' => ProfileTemplateCategories::find()->orderBy(['name' => SORT_ASC])->all(),
+            'templateCategories' => ProfileTemplateCategories::find()
+                ->orderBy(ProfileTemplateCategories::adminCategoryOrder())
+                ->all(),
             'templateReturn' => $templateReturn,
             'backUrl' => AdminAccess::isTemplateEditorOnly()
                 ? ['profiles']
@@ -1803,10 +1806,10 @@ class AdminController extends BaseController {
         $applyFilter($templatesDataProvider->query);
         $templatesDataProvider->query->with(['profileTemplateCategory', 'owner']);
         $templatesDataProvider->sort->sortParam = $formName . '-sort';
-        $templatesDataProvider->sort->defaultOrder = [
-            'categoryName' => SORT_ASC,
-            'name' => SORT_ASC,
-        ];
+        $templatesDataProvider->sort->defaultOrder = array_merge(
+            ['profile_template_category_id' => SORT_ASC],
+            ProfileTemplateCategories::adminTemplateOrder()
+        );
 
         return $templatesDataProvider;
     }
