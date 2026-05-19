@@ -37,15 +37,15 @@ return [
             'email' => 'm.makaronidou@athenarc.gr',
             'role' => 'Assistant Product Manager'
         ],
+    ],
+    'former' => [
         [
             'name' => 'Dionisis Diamantis',
             'imgUrl' => '@web/img/team/dionisis.jpg',
             'link' => 'https://www.linkedin.com/in/dionisis-diamantis/',
-            'email' => 'dionysis.diamantis@athenarc.gr',
-            'role' => 'Full-Stack Developer'
-        ]
-    ],
-    'former' => [
+            'email' => '',
+            'role' => '',
+        ],
         [
             'name' => 'Ilias Kanellos',
             'imgUrl' => '@web/img/team/kanellos.jpeg',
