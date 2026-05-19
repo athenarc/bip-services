@@ -21,6 +21,7 @@ use app\models\Elements;
 use app\models\ElementsSearch;
 use app\models\ElementTable;
 use app\models\ElementTableHeaders;
+use app\models\Facets;
 use app\models\Indicators;
 use app\models\IndicatorsSearch;
 use app\models\ProfileTemplateCategories;
