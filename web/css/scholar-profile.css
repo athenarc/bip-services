@@ -7,7 +7,7 @@
 
 .well.profile {
     background-color: #fafbfc; /* Very light blue tint */
-    border-radius: 8px;
+    border-radius: var(--bip-radius-panel);
     border: 1px solid #f0f5f9; /* Very light blue border */
 }
 
@@ -253,7 +253,7 @@ button.btn-success.facet-item {
     padding-right: 16px;
     padding-bottom: 5px;
     background-color: #ffffff; /* White for contrast inside the main panel */
-    border-radius: 6px;
+    border-radius: var(--bip-radius-panel);
     border: 1px solid #f5f8fa; /* Extremely light blue border */
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
