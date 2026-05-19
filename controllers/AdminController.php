@@ -375,17 +375,12 @@ class AdminController extends BaseController {
             'profilesDataProvider' => $templateCategoryDataProvider,
             'templatesDataProvider' => null,
             'myTemplatesDataProvider' => null,
-            'publicTemplatesDataProvider' => null,
         ];
 
         if (AdminAccess::isTemplateEditorOnly()) {
             $profilesData['myTemplatesDataProvider'] = $this->createProfilesTemplatesDataProvider(
                 'MyTemplatesSearch',
                 [AdminAccess::class, 'applyMyTemplatesFilter']
-            );
-            $profilesData['publicTemplatesDataProvider'] = $this->createProfilesTemplatesDataProvider(
-                'PublicTemplatesSearch',
-                [AdminAccess::class, 'applyPublicTemplatesFilter']
             );
         } else {
             $profilesData['templatesDataProvider'] = $this->createProfilesTemplatesDataProvider(
@@ -628,13 +623,13 @@ class AdminController extends BaseController {
         $templateModel = $this->findEditableTemplateModel($id);
 
         if (! AdminAccess::canRequestTemplateApproval($templateModel)) {
-            Yii::$app->session->setFlash('danger', 'This template cannot be submitted for approval.');
+            Yii::$app->session->setFlash('danger', 'This template cannot be submitted to be listed.');
 
             return $this->redirectToViewTemplate($templateModel->id);
         }
 
         if ($templateModel->requestApproval()) {
-            Yii::$app->session->setFlash('success', 'Approval requested. An admin will review your template.');
+            Yii::$app->session->setFlash('success', 'Listing requested. An admin will review your template.');
         }
 
         return $this->redirectToViewTemplate($templateModel->id);
@@ -642,39 +637,39 @@ class AdminController extends BaseController {
 
     public function actionApproveTemplate($id) {
         if (! AdminAccess::canReviewTemplateApproval()) {
-            throw new \yii\web\ForbiddenHttpException('You are not allowed to approve templates.');
+            throw new \yii\web\ForbiddenHttpException('You are not allowed to list templates.');
         }
 
         $templateModel = $this->findTemplateModel($id);
         $templateModel->markApproved((int) Yii::$app->user->id);
         $templateModel->save(false);
-        Yii::$app->session->setFlash('success', 'Template approved.');
+        Yii::$app->session->setFlash('success', 'Template listed.');
 
         return $this->redirect($this->resolveTemplateApprovalRedirect($templateModel->id));
     }
 
     public function actionRejectTemplateApproval($id) {
         if (! AdminAccess::canReviewTemplateApproval()) {
-            throw new \yii\web\ForbiddenHttpException('You are not allowed to decline template approval requests.');
+            throw new \yii\web\ForbiddenHttpException('You are not allowed to decline listing requests.');
         }
 
         $templateModel = $this->findTemplateModel($id);
         $templateModel->clearApprovalRequest();
         $templateModel->save(false, ['approval_requested_at']);
-        Yii::$app->session->setFlash('success', 'Approval request declined. The template editor can revise and resubmit.');
+        Yii::$app->session->setFlash('success', 'Listing request declined. The template editor can revise and resubmit.');
 
         return $this->redirect($this->resolveTemplateApprovalRedirect($templateModel->id));
     }
 
     public function actionUnapproveTemplate($id) {
         if (! AdminAccess::canReviewTemplateApproval()) {
-            throw new \yii\web\ForbiddenHttpException('You are not allowed to revoke template approval.');
+            throw new \yii\web\ForbiddenHttpException('You are not allowed to unlist templates.');
         }
 
         $templateModel = $this->findTemplateModel($id);
         $templateModel->markUnapproved();
         $templateModel->save(false);
-        Yii::$app->session->setFlash('success', 'Template approval revoked.');
+        Yii::$app->session->setFlash('success', 'Template unlisted.');
 
         return $this->redirectToViewTemplate($templateModel->id);
     }
@@ -804,7 +799,7 @@ class AdminController extends BaseController {
             'section' => $section,
             'elementsDataProvider' => $elementsDataProvider,
             'templateModel' => $templateModel,
-            'canEditTemplate' => true,
+            'canEditTemplate' => AdminAccess::canEditTemplate($templateModel),
             'backUrl' => AdminAccess::getTemplateBackUrl($templateModel, $templateReturn),
             'templateReturn' => $templateReturn,
         ]);

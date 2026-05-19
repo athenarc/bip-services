@@ -24,7 +24,7 @@ $emptyText = $emptyText ?? 'No templates found.';
     'columns' => [
         ['class' => 'yii\grid\SerialColumn'],
         [
-            'attribute' => 'approvalStatus',
+            'attribute' => 'listingStatus',
             'label' => 'Status',
             'format' => 'raw',
             'headerOptions' => ['class' => 'col-fit'],
@@ -72,14 +72,5 @@ $emptyText = $emptyText ?? 'No templates found.';
             },
         ],
         'description:html',
-        [
-            'attribute' => 'visible',
-            'format' => 'raw',
-            'value' => function ($model) {
-                return $model->visible
-                    ? '<i class="fa-solid fa-eye" title="Shown"></i>'
-                    : '<i class="fa-solid fa-eye-slash" title="Hidden"></i>';
-            },
-        ],
     ],
 ]) ?>

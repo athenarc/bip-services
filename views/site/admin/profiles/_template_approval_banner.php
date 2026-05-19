@@ -26,9 +26,9 @@ if (Yii::$app->session->hasFlash('success')) : ?>
 <?php if ($templateModel->isPendingApprovalRequest()) : ?>
     <div class="alert alert-warning" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
         <span>
-            <strong>Awaiting admin review.</strong>
+            <strong>Awaiting administrator review.</strong>
             <?php if (empty($canEditTemplate)) : ?>
-                This template has been submitted for approval.
+                This template has been submitted to be listed.
             <?php endif ?>
         </span>
         <?php if (! empty($canApproveTemplate)) : ?>
@@ -37,10 +37,10 @@ if (Yii::$app->session->hasFlash('success')) : ?>
                     'class' => 'btn btn-default btn-sm',
                     'data' => [
                         'method' => 'post',
-                        'confirm' => 'Decline this approval request? The editor can revise and submit again.',
+                        'confirm' => 'Decline this listing request? The editor can revise and submit again.',
                     ],
                 ]) ?>
-                <?= Html::a('Approve', array_merge(['approve-template'], $templateActionParams), [
+                <?= Html::a('List', array_merge(['approve-template'], $templateActionParams), [
                     'class' => 'btn btn-success btn-sm',
                     'data' => ['method' => 'post'],
                 ]) ?>
@@ -49,19 +49,19 @@ if (Yii::$app->session->hasFlash('success')) : ?>
     </div>
 <?php elseif (! empty($canRequestTemplateApproval)) : ?>
     <div class="alert alert-info" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-        <span>This template is not approved yet. Request approval when it is ready.</span>
-        <?= Html::a('Request approval', array_merge(['request-template-approval'], $templateActionParams), [
+        <span>This template is not listed yet. Request administrator approval when it is ready.</span>
+        <?= Html::a('Request to be listed', array_merge(['request-template-approval'], $templateActionParams), [
             'class' => 'btn btn-success btn-sm',
             'data' => [
                 'method' => 'post',
-                'confirm' => 'Submit this template for admin approval? Other template editors will be able to view it read-only once approved.',
+                'confirm' => 'Submit this template to be listed? An admin will review your request.',
             ],
         ]) ?>
     </div>
 <?php elseif (! empty($canApproveTemplate) && $templateModel->isApproved()) : ?>
     <div class="alert alert-success" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-        <span>This template is approved.</span>
-        <?= Html::a('Revoke approval', array_merge(['unapprove-template'], $templateActionParams), [
+        <span>This template is listed.</span>
+        <?= Html::a('Unlist', array_merge(['unapprove-template'], $templateActionParams), [
             'class' => 'btn btn-warning btn-sm',
             'data' => ['method' => 'post'],
         ]) ?>
@@ -70,18 +70,20 @@ if (Yii::$app->session->hasFlash('success')) : ?>
     <div class="alert alert-info" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
         <span>
             <?php if ($templateModel->isEditorOwned()) : ?>
-                This template has not been submitted for approval yet.
+                This template has not been submitted to be listed yet.
             <?php else : ?>
-                This template is not approved yet.
+                This template is not listed yet.
             <?php endif ?>
         </span>
-        <?= Html::a('Approve', array_merge(['approve-template'], $templateActionParams), [
+        <?= Html::a('List', array_merge(['approve-template'], $templateActionParams), [
             'class' => 'btn btn-success btn-sm',
             'data' => ['method' => 'post'],
         ]) ?>
     </div>
+<?php elseif ($templateModel->isApproved() && empty($canEditTemplate) && AdminAccess::isTemplateEditorOnly()) : ?>
+    <div class="alert alert-success">
+        <strong>This template is listed.</strong> Only administrators can update it.
+    </div>
 <?php elseif (! empty($canEditTemplate)) : ?>
-    <?php // No banner for editable in-progress templates owned by the editor.?>
-<?php elseif ($templateModel->isApproved()) : ?>
-    <div class="alert alert-info">You do not own this template. You have read-only access to view it.</div>
+    <?php // No banner for editable unlisted templates owned by the editor.?>
 <?php endif ?>

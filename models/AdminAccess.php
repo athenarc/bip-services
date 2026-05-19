@@ -56,7 +56,7 @@ class AdminAccess {
 
         $userId = (int) Yii::$app->user->id;
 
-        return $template->isOwnedBy($userId) || $template->isApproved();
+        return $template->isOwnedBy($userId);
     }
 
     public static function canEditTemplate(Templates $template): bool {
@@ -64,23 +64,14 @@ class AdminAccess {
             return true;
         }
 
-        return $template->isOwnedBy((int) Yii::$app->user->id);
+        return $template->isOwnedBy((int) Yii::$app->user->id) && ! $template->isApproved();
     }
 
     /**
      * @param \yii\db\ActiveQuery $query
      */
     public static function applyTemplateEditorVisibilityFilter($query): void {
-        if (! self::mustFilterTemplatesByOwner()) {
-            return;
-        }
-
-        $userId = (int) Yii::$app->user->id;
-        $query->andWhere([
-            'or',
-            ['owner_user_id' => $userId],
-            ['not', ['approved_at' => null]],
-        ]);
+        self::applyMyTemplatesFilter($query);
     }
 
     /**
@@ -92,25 +83,6 @@ class AdminAccess {
         }
 
         $query->andWhere(['owner_user_id' => (int) Yii::$app->user->id]);
-    }
-
-    /**
-     * Approved templates from other editors (and system templates without an owner).
-     *
-     * @param \yii\db\ActiveQuery $query
-     */
-    public static function applyPublicTemplatesFilter($query): void {
-        if (! self::mustFilterTemplatesByOwner()) {
-            return;
-        }
-
-        $userId = (int) Yii::$app->user->id;
-        $query->andWhere(['not', ['approved_at' => null]])
-            ->andWhere([
-                'or',
-                ['!=', 'owner_user_id', $userId],
-                ['owner_user_id' => null],
-            ]);
     }
 
     public static function canManageTemplateFeedback(): bool {

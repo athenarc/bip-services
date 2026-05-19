@@ -9,14 +9,14 @@ use yii\helpers\Html;
 $withLabel = $withLabel ?? false;
 
 if ($model->isApproved()) {
-    $icon = '<i class="fa-solid fa-circle-check text-success" title="Approved"></i>';
-    $label = 'Approved';
+    $icon = '<i class="fa-solid fa-circle-check text-success" title="Listed"></i>';
+    $label = 'Listed';
 } elseif ($model->isPendingApprovalRequest()) {
-    $icon = '<i class="fa-solid fa-clock text-warning" title="Approval requested — awaiting admin review"></i>';
-    $label = 'Pending review';
+    $icon = '<i class="fa-solid fa-clock text-warning" title="Listing requested — awaiting review"></i>';
+    $label = 'Pending approval';
 } else {
-    $icon = '<i class="fa-solid fa-pen-to-square text-muted" title="Not yet submitted for approval"></i>';
-    $label = 'In progress';
+    $icon = '<i class="fa-solid fa-pen-to-square text-muted" title="Unlisted"></i>';
+    $label = 'Unlisted';
 }
 
 echo $icon;

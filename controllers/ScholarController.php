@@ -232,8 +232,11 @@ class ScholarController extends BaseController {
             //     }
             // }
 
-            // check if template is found and its visibility
-            $template = Templates::findOne(['url_name' => $template_url_name]);
+            // check if template is found
+            $template = Templates::find()
+                ->where(['url_name' => $template_url_name])
+                ->with('profileTemplateCategory')
+                ->one();
 
             if (! $template) {
                 throw new \yii\web\NotFoundHttpException('BIP! Scholar Template Not Found');
@@ -260,6 +263,14 @@ class ScholarController extends BaseController {
         // $is_cv_narrative_pjax = Yii::$app->request->get('_pjax') === "#cv-narrative-works-container";
 
         $edit_perm = isset($researcher) && ($researcher->user_id === Yii::$app->user->id);
+
+        $template_owner_preview = $template !== null &&
+            ! Yii::$app->user->isGuest &&
+            $template->isOwnedBy((int) Yii::$app->user->id);
+
+        if ($template !== null && $template->isHidden() && ! $edit_perm && ! $template_owner_preview) {
+            throw new \yii\web\NotFoundHttpException('BIP! Scholar Template Not Found');
+        }
 
         $auth_code = Yii::$app->request->get('code');
 
@@ -1146,6 +1157,7 @@ class ScholarController extends BaseController {
             return ['success' => false, 'message' => 'You must be logged in to report a topic.'];
         }
         $owner_user_id = (int) Yii::$app->request->post('owner_user_id', 0);
+
         if (! $owner_user_id || $owner_user_id !== (int) $user_id) {
             return ['success' => false, 'message' => 'Only the profile owner can report topics.'];
         }

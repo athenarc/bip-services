@@ -14,7 +14,7 @@ if ($count === 0) {
     return;
 }
 
-$label = $count === 1 ? '1 pending review' : $count . ' pending review';
+$label = $count === 1 ? '1 pending approval' : $count . ' pending approval';
 
 echo ' ' . Html::tag('span', Html::encode($label), [
     'class' => 'label label-warning',

@@ -47,7 +47,6 @@ class TemplatesSearch extends Templates {
                     'id',
                     'name',
                     'description',
-                    'visible',
                     'profile_template_category_id',
                     'owner_user_id',
                     'approved_at',
@@ -56,7 +55,7 @@ class TemplatesSearch extends Templates {
                         'asc' => [$categoryTable . '.name' => SORT_ASC],
                         'desc' => [$categoryTable . '.name' => SORT_DESC],
                     ],
-                    'approvalStatus' => [
+                    'listingStatus' => [
                         'asc' => [
                             'approved_at' => SORT_ASC,
                             'approval_requested_at' => SORT_ASC,

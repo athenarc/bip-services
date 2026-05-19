@@ -83,10 +83,13 @@ $templateReturnParams = AdminAccess::templateReturnParams($templateReturn);
                 }
             ],
             [
-                'attribute' => 'visible',
+                'label' => 'Status',
                 'format' => 'raw',
                 'value' => function ($model) {
-                    return $model->visible ? '<i class="fa-solid fa-eye" title="Shown"></i>' : '<i class="fa-solid fa-eye-slash" title="Hidden"></i>';
+                    return $this->render('_template_approval_status', [
+                        'model' => $model,
+                        'withLabel' => true,
+                    ]);
                 },
             ],
             [

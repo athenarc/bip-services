@@ -32,7 +32,6 @@ class Templates extends \yii\db\ActiveRecord {
             [['profile_template_category_id', 'owner_user_id', 'approved_by_user_id'], 'integer'],
             [['approved_at', 'approval_requested_at'], 'safe'],
             [['description'], 'string'],
-            [['visible'], 'boolean'],
             [['name'], 'string', 'max' => 255],
             [['language'], 'string', 'max' => 10], // Limit the language string length to 10 characters
             [['language'], 'default', 'value' => 'en'], // Default to 'en'
@@ -48,14 +47,13 @@ class Templates extends \yii\db\ActiveRecord {
             'id' => 'ID',
             'profile_template_category_id' => 'Profile Template Category ID',
             'owner_user_id' => 'Owner',
-            'approved_at' => 'Approved at',
-            'approved_by_user_id' => 'Approved by',
-            'approval_requested_at' => 'Approval requested at',
+            'approved_at' => 'Listed at',
+            'approved_by_user_id' => 'Listed by',
+            'approval_requested_at' => 'Listing requested at',
             'name' => 'Name',
             'url_name' => 'Url Name',
             'description' => 'Description',
             'language' => 'Language',
-            'visible' => 'Visible',
         ];
     }
 
@@ -86,6 +84,10 @@ class Templates extends \yii\db\ActiveRecord {
     }
 
     public function isApproved(): bool {
+        return $this->isListed();
+    }
+
+    public function isListed(): bool {
         return $this->approved_at !== null && $this->approved_at !== '';
     }
 
@@ -150,7 +152,13 @@ class Templates extends \yii\db\ActiveRecord {
             ->orderBy(['approval_requested_at' => SORT_ASC]);
     }
 
-    public function isHidden() {
-        return ! $this->visible || ! $this->profileTemplateCategory->visible;
+    public function isHidden(): bool {
+        $category = $this->profileTemplateCategory;
+
+        if ($category === null || ! $category->visible) {
+            return true;
+        }
+
+        return ! $this->isListed();
     }
 }

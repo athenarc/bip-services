@@ -9,7 +9,6 @@ use yii\helpers\Html;
 /* @var yii\data\ActiveDataProvider $profilesDataProvider */
 /* @var yii\data\ActiveDataProvider|null $templatesDataProvider */
 /* @var yii\data\ActiveDataProvider|null $myTemplatesDataProvider */
-/* @var yii\data\ActiveDataProvider|null $publicTemplatesDataProvider */
 
 $isTemplateEditorOnly = AdminAccess::isTemplateEditorOnly();
 $this->title = $isTemplateEditorOnly ? 'Templates' : 'Profile Template Categories';
@@ -64,13 +63,6 @@ $this->title = $isTemplateEditorOnly ? 'Templates' : 'Profile Template Categorie
             'showNewTemplateButton' => true,
             'emptyText' => 'You have not created any templates yet.',
             'marginTop' => 0,
-            'templateReturn' => \app\models\AdminAccess::TEMPLATE_RETURN_PROFILES,
-        ]) ?>
-        <?= $this->render('_profiles_templates_section', [
-            'title' => 'Public templates (read-only access)',
-            'templatesDataProvider' => $publicTemplatesDataProvider,
-            'showCategoryColumn' => true,
-            'emptyText' => 'No approved templates from other editors yet.',
             'templateReturn' => \app\models\AdminAccess::TEMPLATE_RETURN_PROFILES,
         ]) ?>
     <?php elseif (! empty($templatesDataProvider)) : ?>

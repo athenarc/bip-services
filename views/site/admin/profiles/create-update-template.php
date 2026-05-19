@@ -113,8 +113,6 @@ $showCategoryPicker = $templateModel->isNewRecord &&
                     'allowClear' => false, // Hide clear selection
                 ],
             ]); ?>
-                     
-            <?= $templateForm->field($templateModel, 'visible')->checkbox() ?>
 
             <!-- Hidden field to store elements data -->
             <?= Html::hiddenInput('elementsData', '', ['id' => 'elementsData']) ?>
