@@ -50,13 +50,7 @@ class AdminAccess {
     }
 
     public static function canViewTemplate(Templates $template): bool {
-        if (! self::mustFilterTemplatesByOwner()) {
-            return true;
-        }
-
-        $userId = (int) Yii::$app->user->id;
-
-        return $template->isOwnedBy($userId);
+        return self::isTemplateAccessibleToCurrentUser($template);
     }
 
     public static function canEditTemplate(Templates $template): bool {
@@ -64,14 +58,11 @@ class AdminAccess {
             return true;
         }
 
-        return $template->isOwnedBy((int) Yii::$app->user->id) && ! $template->isApproved();
+        return $template->isOwnedBy((int) Yii::$app->user->id) && ! $template->isListed();
     }
 
-    /**
-     * @param \yii\db\ActiveQuery $query
-     */
-    public static function applyTemplateEditorVisibilityFilter($query): void {
-        self::applyMyTemplatesFilter($query);
+    public static function canPreviewTemplateOnScholar(Templates $template): bool {
+        return ! Yii::$app->user->isGuest && $template->isOwnedBy((int) Yii::$app->user->id);
     }
 
     /**
@@ -103,7 +94,7 @@ class AdminAccess {
         }
 
         return $template->isOwnedBy((int) Yii::$app->user->id) &&
-            ! $template->isApproved() &&
+            ! $template->isListed() &&
             ! $template->isPendingApprovalRequest();
     }
 
@@ -133,5 +124,13 @@ class AdminAccess {
         $return = self::normalizeTemplateReturn($return);
 
         return $return !== null ? ['return' => $return] : [];
+    }
+
+    private static function isTemplateAccessibleToCurrentUser(Templates $template): bool {
+        if (! self::mustFilterTemplatesByOwner()) {
+            return true;
+        }
+
+        return $template->isOwnedBy((int) Yii::$app->user->id);
     }
 }

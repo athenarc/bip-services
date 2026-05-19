@@ -58,7 +58,7 @@ if (Yii::$app->session->hasFlash('success')) : ?>
             ],
         ]) ?>
     </div>
-<?php elseif (! empty($canApproveTemplate) && $templateModel->isApproved()) : ?>
+<?php elseif (! empty($canApproveTemplate) && $templateModel->isListed()) : ?>
     <div class="alert alert-success" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
         <span>This template is listed.</span>
         <?= Html::a('Unlist', array_merge(['unapprove-template'], $templateActionParams), [
@@ -66,7 +66,7 @@ if (Yii::$app->session->hasFlash('success')) : ?>
             'data' => ['method' => 'post'],
         ]) ?>
     </div>
-<?php elseif (! empty($canApproveTemplate) && ! $templateModel->isApproved() && ! $templateModel->isPendingApprovalRequest()) : ?>
+<?php elseif (! empty($canApproveTemplate) && ! $templateModel->isListed() && ! $templateModel->isPendingApprovalRequest()) : ?>
     <div class="alert alert-info" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
         <span>
             <?php if ($templateModel->isEditorOwned()) : ?>
@@ -80,7 +80,7 @@ if (Yii::$app->session->hasFlash('success')) : ?>
             'data' => ['method' => 'post'],
         ]) ?>
     </div>
-<?php elseif ($templateModel->isApproved() && empty($canEditTemplate) && AdminAccess::isTemplateEditorOnly()) : ?>
+<?php elseif ($templateModel->isListed() && empty($canEditTemplate) && AdminAccess::isTemplateEditorOnly()) : ?>
     <div class="alert alert-success">
         <strong>This template is listed.</strong> Only administrators can update it.
     </div>

@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\components\common\CommonUtils;
+use app\models\AdminAccess;
 use app\models\Article;
 use app\models\CvNarrative;
 use app\models\ElementBulletedList;
@@ -264,11 +265,8 @@ class ScholarController extends BaseController {
 
         $edit_perm = isset($researcher) && ($researcher->user_id === Yii::$app->user->id);
 
-        $template_owner_preview = $template !== null &&
-            ! Yii::$app->user->isGuest &&
-            $template->isOwnedBy((int) Yii::$app->user->id);
-
-        if ($template !== null && $template->isHidden() && ! $edit_perm && ! $template_owner_preview) {
+        if ($template !== null && $template->isHidden() && ! $edit_perm &&
+            ! AdminAccess::canPreviewTemplateOnScholar($template)) {
             throw new \yii\web\NotFoundHttpException('BIP! Scholar Template Not Found');
         }
 

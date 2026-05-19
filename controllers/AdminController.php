@@ -385,7 +385,7 @@ class AdminController extends BaseController {
         } else {
             $profilesData['templatesDataProvider'] = $this->createProfilesTemplatesDataProvider(
                 'TemplatesSearch',
-                [AdminAccess::class, 'applyTemplateEditorVisibilityFilter']
+                [AdminAccess::class, 'applyMyTemplatesFilter']
             );
         }
 
@@ -497,9 +497,9 @@ class AdminController extends BaseController {
         $searchTemplatesModel = new TemplatesSearch();
         $templateDataProvider = $searchTemplatesModel->search($this->request->queryParams);
         $templateDataProvider->query->andWhere(['profile_template_category_id' => $id]);
-        AdminAccess::applyTemplateEditorVisibilityFilter($templateDataProvider->query);
+        AdminAccess::applyMyTemplatesFilter($templateDataProvider->query);
         $templateDataProvider->query->with('owner');
-        $templateDataProvider->sort->defaultOrder = ProfileTemplateCategories::adminTemplateOrder();
+        $templateDataProvider->sort->defaultOrder = ProfileTemplateCategories::adminListOrder();
 
         return $this->render('admin/profiles/view-template-category', [
             'section' => $section,
@@ -616,10 +616,6 @@ class AdminController extends BaseController {
         ]);
     }
 
-    public function actionTemplateApprovalRequests() {
-        return $this->redirect(['profiles']);
-    }
-
     public function actionRequestTemplateApproval($id) {
         $templateModel = $this->findEditableTemplateModel($id);
 
@@ -646,7 +642,7 @@ class AdminController extends BaseController {
         $templateModel->save(false);
         Yii::$app->session->setFlash('success', 'Template listed.');
 
-        return $this->redirect($this->resolveTemplateApprovalRedirect($templateModel->id));
+        return $this->redirectToViewTemplate($templateModel->id);
     }
 
     public function actionRejectTemplateApproval($id) {
@@ -659,7 +655,7 @@ class AdminController extends BaseController {
         $templateModel->save(false, ['approval_requested_at']);
         Yii::$app->session->setFlash('success', 'Listing request declined. The template editor can revise and resubmit.');
 
-        return $this->redirect($this->resolveTemplateApprovalRedirect($templateModel->id));
+        return $this->redirectToViewTemplate($templateModel->id);
     }
 
     public function actionUnapproveTemplate($id) {
@@ -762,7 +758,7 @@ class AdminController extends BaseController {
             'profile_template_category_id' => $profile_template_category_id,
             'templateModel' => $templateModel,
             'templateCategories' => ProfileTemplateCategories::find()
-                ->orderBy(ProfileTemplateCategories::adminCategoryOrder())
+                ->orderBy(ProfileTemplateCategories::adminListOrder())
                 ->all(),
             'templateReturn' => $templateReturn,
             'backUrl' => AdminAccess::isTemplateEditorOnly()
@@ -1784,19 +1780,6 @@ class AdminController extends BaseController {
         ));
     }
 
-    private function resolveTemplateApprovalRedirect(int $templateId) {
-        $redirect = Yii::$app->request->post('redirect');
-
-        if ($redirect === 'profiles') {
-            return ['profiles'];
-        }
-
-        return array_merge(
-            ['view-template', 'id' => $templateId],
-            AdminAccess::templateReturnParams(AdminAccess::normalizeTemplateReturn($this->request->get('return')))
-        );
-    }
-
     /**
      * @param callable(\yii\db\ActiveQuery): void $applyFilter
      */
@@ -1808,7 +1791,7 @@ class AdminController extends BaseController {
         $templatesDataProvider->sort->sortParam = $formName . '-sort';
         $templatesDataProvider->sort->defaultOrder = array_merge(
             ['profile_template_category_id' => SORT_ASC],
-            ProfileTemplateCategories::adminTemplateOrder()
+            ProfileTemplateCategories::adminListOrder()
         );
 
         return $templatesDataProvider;

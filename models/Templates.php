@@ -83,16 +83,12 @@ class Templates extends \yii\db\ActiveRecord {
         return $this->hasOne(User::class, ['id' => 'approved_by_user_id']);
     }
 
-    public function isApproved(): bool {
-        return $this->isListed();
-    }
-
     public function isListed(): bool {
         return $this->approved_at !== null && $this->approved_at !== '';
     }
 
     public function isPendingApprovalRequest(): bool {
-        return ! $this->isApproved() &&
+        return ! $this->isListed() &&
             $this->approval_requested_at !== null &&
             $this->approval_requested_at !== '';
     }
@@ -132,7 +128,7 @@ class Templates extends \yii\db\ActiveRecord {
     }
 
     public function requestApproval(): bool {
-        if ($this->isApproved() || $this->isPendingApprovalRequest()) {
+        if ($this->isListed() || $this->isPendingApprovalRequest()) {
             return false;
         }
 

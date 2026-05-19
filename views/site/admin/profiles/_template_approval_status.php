@@ -8,7 +8,7 @@ use yii\helpers\Html;
 
 $withLabel = $withLabel ?? false;
 
-if ($model->isApproved()) {
+if ($model->isListed()) {
     $icon = '<i class="fa-solid fa-circle-check text-success" title="Listed"></i>';
     $label = 'Listed';
 } elseif ($model->isPendingApprovalRequest()) {
