@@ -10,6 +10,7 @@ namespace app\models;
  * @property int $paper_id
  * @property bool $showit
  * @property int $reading_status
+ * @property string|null $bookmarked_at
  */
 class UsersLikes extends \yii\db\ActiveRecord {
     public static function tableName() {
@@ -20,6 +21,7 @@ class UsersLikes extends \yii\db\ActiveRecord {
         return [
             [['user_id', 'paper_id'], 'required'],
             [['user_id', 'paper_id', 'folder_id', 'reading_status'], 'integer'],
+            [['bookmarked_at'], 'safe'],
             //Rule required to recognise attribute
             ['showit', 'boolean', 'trueValue' => true, 'falseValue' => false, 'strict' => true],
         ];

@@ -12,6 +12,14 @@ $params = [
         'citation_count' => 'citation_count',
         'year' => 'year',
     ],
+    'readings_orderings' => [
+        'bookmarked' => 'Date bookmarked',
+        'year' => 'Publication year',
+        'influence' => 'Influence',
+        'popularity' => 'Popularity',
+        'impulse' => 'Impulse',
+        'citation_count' => 'Citation Count',
+    ],
     'impact_classes' => [
         'A' => ['name' => 'top 0.01%'],
         'B' => ['name' => 'top 0.1%'],

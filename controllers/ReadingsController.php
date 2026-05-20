@@ -16,9 +16,9 @@ use app\models\UsersLikes;
 use Yii;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\helpers\Markdown;
 use yii\helpers\StringHelper;
 use yii\helpers\Url;
-use yii\helpers\Markdown;
 
 class ReadingsController extends BaseController {
     public $enableCsrfValidation = false;
@@ -85,8 +85,7 @@ class ReadingsController extends BaseController {
 
             // load reading list's stored facet values
             $facets = json_decode($current_reading_list->facets);
-            // when a user wants to sort the current reading list
-            $sort_field = (isset($_GET['sort'])) ? Yii::$app->request->get('sort') : $facets->sort;
+            $default_sort = $facets->sort ?? 'year';
             // For list views (including public users), allow ad-hoc facet interaction
             // by honoring GET filters; fallback to stored list facets when absent.
             $topics = Yii::$app->request->get('topics', $facets->topics ?? null);
@@ -104,13 +103,27 @@ class ReadingsController extends BaseController {
                 return $this->redirect(['site/login']);
             }
 
-            $sort_field = (isset($_GET['sort'])) ? Yii::$app->request->get('sort') : 'year';
+            $default_sort = 'bookmarked';
 
             $topics = Yii::$app->request->get('topics');
             $tags = Yii::$app->request->get('tags');
             $rd_status = Yii::$app->request->get('rd_status');
             $accesses = Yii::$app->request->get('accesses');
             $types = Yii::$app->request->get('types');
+        }
+
+        $orderings = Yii::$app->params['readings_orderings'];
+        $show_bookmarked_sort = ! isset($current_reading_list) ||
+            (isset($viewer_user_id) && (int) $current_reading_list->user_id === (int) $viewer_user_id);
+
+        if (! $show_bookmarked_sort) {
+            unset($orderings['bookmarked']);
+        }
+
+        $sort_field = Yii::$app->request->get('sort');
+
+        if (! isset($orderings[$sort_field])) {
+            $sort_field = isset($orderings[$default_sort]) ? $default_sort : 'year';
         }
 
         // replace empty access with null, indicating unknown
@@ -259,13 +272,7 @@ class ReadingsController extends BaseController {
             'result' => $result,
             'edit_perm' => $edit_perm,
             'highlight_key' => 'Readings',
-            'orderings' => [
-                'year' => 'Publication year',
-                'influence' => 'Influence',
-                'popularity' => 'Popularity',
-                'impulse' => 'Impulse',
-                'citation_count' => 'Citation Count'
-            ],
+            'orderings' => $orderings,
             'selected_topics' => $topics,
             'selected_tags' => $tags,
             'selected_rd_status' => $rd_status,
@@ -543,7 +550,6 @@ class ReadingsController extends BaseController {
 
         $pdf_url = Yii::$app->request->post('pdf_url');
 
-
         $client = new \yii\httpclient\Client();
 
         $response = $client->createRequest()
@@ -555,16 +561,14 @@ class ReadingsController extends BaseController {
                 CURLOPT_CONNECTTIMEOUT => 30,
             ])
             ->setContent(json_encode([
-                'pdf_url' =>  $pdf_url
+                'pdf_url' => $pdf_url
             ]))
             ->send();
 
         if ($response->isOk) {
-
             $data = $response->data;
 
             if (isset($data['insights'])) {
-
                 $data['insights_html'] = Markdown::process(trim(str_replace('\n', "\n", $data['insights'])));
             }
 
