@@ -300,3 +300,19 @@
     padding-right: 0;
     gap: 6px;
 }
+
+@media (max-width: 767px) {
+    .readings-results-toolbar {
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .readings-results-left,
+    .readings-results-center,
+    .readings-results-right {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+}
