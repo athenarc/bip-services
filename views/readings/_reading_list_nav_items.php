@@ -5,11 +5,13 @@ use yii\helpers\Url;
 
 /** @var array $reading_lists */
 /** @var array $saved_reading_list_ids */
+/** @var array<int, int> $reading_list_save_counts_by_others reading_list_id => saver count */
 /** @var array $reading_list_owner_labels keyed by owner user_id */
 /** @var \app\models\ReadingList|null $current_reading_list */
 /** @var bool $show_drag_handle */
 $reading_list_owner_labels = $reading_list_owner_labels ?? [];
 $saved_reading_list_ids = $saved_reading_list_ids ?? [];
+$reading_list_save_counts_by_others = $reading_list_save_counts_by_others ?? [];
 
 foreach ($reading_lists as $reading_list) {
     $list_id = $reading_list->id;
@@ -17,6 +19,7 @@ foreach ($reading_lists as $reading_list) {
     $is_orphan = ! empty($reading_list->is_orphan_saved);
     $is_own_list = ! $is_orphan && (int) $reading_list->user_id === (int) Yii::$app->user->id;
     $is_saved_list = in_array((int) $list_id, $saved_reading_list_ids ?? [], true);
+    $save_count_by_others = $reading_list_save_counts_by_others[(int) $list_id] ?? 0;
     $list_description = trim((string) ($reading_list->description ?? ''));
     $list_description_title = $list_description !== ''
         ? $list_description
@@ -37,6 +40,17 @@ foreach ($reading_lists as $reading_list) {
             </a>
         <?php endif; ?>
         <span class="reading-list-item-actions">
+            <?php if ($is_own_list && $save_count_by_others > 0): ?>
+                <?php
+                    $shared_hover = $save_count_by_others === 1
+                        ? 'Saved by 1 other user'
+                        : ('Saved by ' . $save_count_by_others . ' other users'); ?>
+                <span class="light-grey-link"
+                      title="<?= Html::encode($shared_hover) ?>"
+                      aria-label="<?= Html::encode($shared_hover) ?>">
+                    <i class="fa-solid fa-users" aria-hidden="true"></i>
+                </span>
+            <?php endif; ?>
             <?php if (! $is_orphan && ! $is_own_list && $is_saved_list): ?>
                 <?php
                     $owner_uid = (int) $reading_list->user_id;
