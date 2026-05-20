@@ -20,11 +20,15 @@ class Readings extends Model {
     }
 
     public function get($topics, $tags, $rd_status, $accesses, $types, $sort_field) {
-        $orderByClause = [];
         $impact_fields = Yii::$app->params['impact_fields'];
 
-        $field = $impact_fields[$sort_field];
-        $orderByClause[$field] = SORT_DESC;
+        if ($sort_field === 'bookmarked') {
+            $orderByClause = ['users_likes.bookmarked_at' => SORT_DESC];
+        } elseif (isset($impact_fields[$sort_field])) {
+            $orderByClause = [$impact_fields[$sort_field] => SORT_DESC];
+        } else {
+            $orderByClause = ['year' => SORT_DESC];
+        }
 
         // build base query, filter user and showit = true
         $base_query = (new \yii\db\Query())

@@ -958,6 +958,7 @@ class SiteController extends BaseController {
             $user_like->user_id = $user_id;
             $user_like->paper_id = $paper_id;
             $user_like->showit = true;
+            $user_like->bookmarked_at = date('Y-m-d H:i:s');
             $user_like->save();
         }
         /*
@@ -967,6 +968,7 @@ class SiteController extends BaseController {
         elseif (UsersLikes::find()->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => false])->exists()) {
             $user_like = UsersLikes::find()->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => false])->one();
             $user_like->showit = true;
+            $user_like->bookmarked_at = date('Y-m-d H:i:s');
             $user_like->update();
         } else {
             // bookmark already exists with showit=>true

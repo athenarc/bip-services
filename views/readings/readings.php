@@ -573,12 +573,15 @@ $renderFacetToggle = static function (int $itemsCount): string {
                 ]); ?></div>
                 <div class='col-md-4 col-sm-12 text-right readings-results-right'>
                     <i class="fa-solid fa-arrow-down-wide-short"></i>
-                    <?= Html::dropDownList('sort', $sort_field, $orderings, ['id' => 'sort-dropdown']) ?>
+                    <?= Html::dropDownList('sort', $sort_field, $orderings, [
+                        'id' => 'sort-dropdown',
+                        'form' => 'scholar-form',
+                    ]) ?>
                 </div>
             </div>
             <div id='results_tbl' class='row'>
                 <?php foreach ($papers as $paper) {
-                    echo ResultItem::widget([
+                        echo ResultItem::widget([
                         'impact_indicators' => $impact_indicators,
                         'internal_id' => $paper['internal_id'],
                         'edit_perm' => $edit_perm,
@@ -614,8 +617,9 @@ $renderFacetToggle = static function (int $itemsCount): string {
                             'bookmark' => true,
                         ]
                     ]);
-                } ?>
+                    } ?>
             </div>
+        </div>
         <?php else: ?>
             <span>You do not have any readings to BIP! Scholar. Please add publications to your readings first.</span>
         <?php endif; ?>
