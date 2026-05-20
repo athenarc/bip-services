@@ -206,6 +206,10 @@ class ReadingsController extends BaseController {
             return (int) $list->id;
         }, $own_reading_lists);
 
+        $reading_list_save_counts_by_others = ! empty($own_reading_list_ids) && isset($viewer_user_id)
+            ? SavedReadingList::countSaversByReadingListIds($own_reading_list_ids, (int) $viewer_user_id)
+            : [];
+
         $saved_reading_lists_others = [];
 
         foreach ($saved_reading_lists_ordered as $saved_list) {
@@ -284,6 +288,7 @@ class ReadingsController extends BaseController {
             'own_reading_lists' => $own_reading_lists,
             'saved_reading_lists_others' => $saved_reading_lists_others,
             'saved_reading_list_ids' => $saved_reading_list_ids,
+            'reading_list_save_counts_by_others' => $reading_list_save_counts_by_others,
             'reading_list_owner_labels' => $reading_list_owner_labels,
             'current_reading_list_owner_label' => $current_reading_list_owner_label,
             'current_reading_list' => $current_reading_list,
