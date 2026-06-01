@@ -9,7 +9,7 @@ use yii\widgets\ActiveForm;
 /* @var app\models\ProfileTemplateCategories $model */
 /* @var yii\widgets\ActiveForm $form */
 
-$this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
 $back_url = ($templateCategoryModel->isNewRecord) ? ['profiles'] : ['view-template-category', 'id' => $templateCategoryModel->id];

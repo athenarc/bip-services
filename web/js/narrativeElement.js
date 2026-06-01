@@ -30,28 +30,26 @@ $(document).ready(() => {
     // setup tinnymce for textarea narratives
     tinymce.init({
         selector: '.narrative-element-textarea',
+        license_key: 'gpl',
         branding: false,
         elementpath: false,
         menubar: false,
         link_default_protocol: 'https',
         link_assume_external_targets: true,
-        content_style: 'body {font-size: 12pt; line-height: 1.1;} p { margin: 2; }',
-        lineheight_formats: '1 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 2',
+        content_style: 'body {font-size: 12pt; line-height: 1.1;}',
+        line_height_formats: '1 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 2',
         min_height: 150,
+        height: 200,
         // statusbar: false,
 
         plugins: [
-            'advlist lists autolink link ',
-            'code table paste ',
-            'charmap hr print searchreplace',
+            'advlist', 'lists', 'autolink', 'link', 
+            'code', 'table',
+            'charmap', 'searchreplace',
         ],
 
 
         toolbar: [
-        // 'undo redo | fontselect | fontsizeselect | lineheight | bold italic underline |'+
-        // ' forecolor backcolor removeformat | strikethrough subscript superscript |'+
-        // ' alignleft aligncenter alignright alignjustify | numlist bullist outdent indent |'+
-        // ' styleselect | table charmap hr | link | searchreplace | formatting'
             'undo redo | bold italic underline |' +
           ' strikethrough subscript superscript | link |' +
           ' numlist bullist outdent indent |',

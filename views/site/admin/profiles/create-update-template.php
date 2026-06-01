@@ -22,7 +22,7 @@ use yii\widgets\Pjax;
 $categoryId = $templateModel->profile_template_category_id ?? ($profile_template_category_id ?? null);
 $templateReturn = $templateReturn ?? null;
 
-$this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
 // Include jQuery UI for draggable functionality
