@@ -28,8 +28,10 @@ use app\models\ProfileTemplateCategories;
 use app\models\ProfileTemplateCategoriesSearch;
 use app\models\ProfileTemplateFeedback;
 use app\models\Researcher;
+use app\models\Scholar;
 use app\models\Spaces;
 use app\models\SpacesAnnotations;
+use app\models\SpacesSynonymsExpansion;
 use app\models\Templates;
 use app\models\TemplatesSearch;
 use app\models\User;
@@ -40,7 +42,6 @@ use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
 use yii\web\NotFoundHttpException;
-use yii\web\Response;
 use yii\web\UploadedFile;
 
 class AdminController extends BaseController {
@@ -179,7 +180,7 @@ class AdminController extends BaseController {
         $model = Spaces::fetchSpaces($space_id_update);
 
         $modelsSpacesAnnotations = $model->isNewRecord ? [new SpacesAnnotations()] : $model->allAnnotations;
-        $modelsSpacesSynonymsExpansion = $model->isNewRecord ? [new \app\models\SpacesSynonymsExpansion()] : (empty($model->allSynonymsExpansion) ? [new \app\models\SpacesSynonymsExpansion()] : $model->allSynonymsExpansion);
+        $modelsSpacesSynonymsExpansion = $model->isNewRecord ? [new SpacesSynonymsExpansion()] : (empty($model->allSynonymsExpansion) ? [new SpacesSynonymsExpansion()] : $model->allSynonymsExpansion);
 
         $spacesArray = ArrayHelper::map(Spaces::find()->all(), 'id', 'url_suffix');
 
@@ -188,7 +189,7 @@ class AdminController extends BaseController {
             'spaces_data' => [
                 'model' => $model,
                 'modelsSpacesAnnotations' => (empty($modelsSpacesAnnotations)) ? [new SpacesAnnotations()] : $modelsSpacesAnnotations,
-                'modelsSpacesSynonymsExpansion' => (empty($modelsSpacesSynonymsExpansion)) ? [new \app\models\SpacesSynonymsExpansion()] : $modelsSpacesSynonymsExpansion,
+                'modelsSpacesSynonymsExpansion' => (empty($modelsSpacesSynonymsExpansion)) ? [new SpacesSynonymsExpansion()] : $modelsSpacesSynonymsExpansion,
                 'spacesArray' => $spacesArray
             ],
         ]);
@@ -201,7 +202,7 @@ class AdminController extends BaseController {
         $model = Spaces::fetchSpaces($current_space_id);
 
         $modelsSpacesAnnotations = $model->isNewRecord ? [new SpacesAnnotations()] : $model->allAnnotations;
-        $modelsSpacesSynonymsExpansion = $model->isNewRecord ? [new \app\models\SpacesSynonymsExpansion()] : (empty($model->allSynonymsExpansion) ? [new \app\models\SpacesSynonymsExpansion()] : $model->allSynonymsExpansion);
+        $modelsSpacesSynonymsExpansion = $model->isNewRecord ? [new SpacesSynonymsExpansion()] : (empty($model->allSynonymsExpansion) ? [new SpacesSynonymsExpansion()] : $model->allSynonymsExpansion);
 
         // create new or update existing
         if ($model->load(Yii::$app->request->post())) {
@@ -213,7 +214,7 @@ class AdminController extends BaseController {
                 $modelsSpacesAnnotations = SpacesAnnotations::createMultipleModels(SpacesAnnotations::classname());
                 Model::loadMultiple($modelsSpacesAnnotations, Yii::$app->request->post());
 
-                $modelsSpacesSynonymsExpansion = \app\models\SpacesSynonymsExpansion::createMultipleModels(\app\models\SpacesSynonymsExpansion::classname());
+                $modelsSpacesSynonymsExpansion = SpacesSynonymsExpansion::createMultipleModels(SpacesSynonymsExpansion::classname());
                 Model::loadMultiple($modelsSpacesSynonymsExpansion, Yii::$app->request->post());
 
                 $deletedSynonymsIDs = []; // No deletions for new records
@@ -226,7 +227,7 @@ class AdminController extends BaseController {
                 $deletedIDs = array_diff($oldIDs, array_filter(ArrayHelper::map($modelsSpacesAnnotations, 'id', 'id')));
 
                 $oldSynonymsIDs = ArrayHelper::map($modelsSpacesSynonymsExpansion, 'id', 'id');
-                $modelsSpacesSynonymsExpansion = \app\models\SpacesSynonymsExpansion::createMultipleModels(\app\models\SpacesSynonymsExpansion::classname(), $modelsSpacesSynonymsExpansion);
+                $modelsSpacesSynonymsExpansion = SpacesSynonymsExpansion::createMultipleModels(SpacesSynonymsExpansion::classname(), $modelsSpacesSynonymsExpansion);
                 Model::loadMultiple($modelsSpacesSynonymsExpansion, Yii::$app->request->post());
                 $deletedSynonymsIDs = array_diff($oldSynonymsIDs, array_filter(ArrayHelper::map($modelsSpacesSynonymsExpansion, 'id', 'id')));
             }
@@ -276,7 +277,7 @@ class AdminController extends BaseController {
 
                         // Case: update - delete removed synonyms expansions
                         if ($flag && isset($deletedSynonymsIDs) && ! empty($deletedSynonymsIDs)) {
-                            \app\models\SpacesSynonymsExpansion::deleteAll(['id' => $deletedSynonymsIDs]);
+                            SpacesSynonymsExpansion::deleteAll(['id' => $deletedSynonymsIDs]);
                         }
 
                         if ($flag) {
@@ -318,7 +319,7 @@ class AdminController extends BaseController {
             'spaces_data' => [
                 'model' => $model,
                 'modelsSpacesAnnotations' => (empty($modelsSpacesAnnotations)) ? [new SpacesAnnotations()] : $modelsSpacesAnnotations,
-                'modelsSpacesSynonymsExpansion' => (empty($modelsSpacesSynonymsExpansion)) ? [new \app\models\SpacesSynonymsExpansion()] : $modelsSpacesSynonymsExpansion,
+                'modelsSpacesSynonymsExpansion' => (empty($modelsSpacesSynonymsExpansion)) ? [new SpacesSynonymsExpansion()] : $modelsSpacesSynonymsExpansion,
                 'spacesArray' => $spacesArray
                     ],
         ]);
@@ -1391,7 +1392,7 @@ class AdminController extends BaseController {
                             $topKModeChanged = (($oldTopK === null) !== ($newTopK === null));
 
                             if ($userDefinedChanged || $topKModeChanged) {
-                                \app\models\Scholar::saveSelectedPapersForList($id, []);
+                                Scholar::saveSelectedPapersForList($id, []);
                             }
 
                             $elementContributionsModel->save();
