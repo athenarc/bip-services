@@ -7,6 +7,7 @@ use app\models\AuthorPaperFetcher;
 use app\models\Concepts;
 use app\models\ContactForm;
 use app\models\Facets;
+use app\models\FeedbackForm;
 use app\models\GraphConnectionFactory;
 use app\models\Indicators;
 use app\models\Journal;
@@ -35,6 +36,7 @@ use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\helpers\Json;
 use yii\helpers\Url;
+use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 class SiteController extends BaseController {
