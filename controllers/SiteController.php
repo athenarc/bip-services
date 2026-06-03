@@ -2,14 +2,17 @@
 
 namespace app\controllers;
 
+use app\components\SummaryFormatter;
+use app\models\AdminOptions;
 use app\models\Article;
 use app\models\AuthorPaperFetcher;
+use app\models\ChangePasswordForm;
 use app\models\Concepts;
 use app\models\ContactForm;
-use app\models\Facets;
 use app\models\FeedbackForm;
 use app\models\GraphConnectionFactory;
 use app\models\Indicators;
+use app\models\Involvement;
 use app\models\Journal;
 use app\models\LikeDislikeAnnotations;
 use app\models\LikeDislikeRecords;
@@ -21,16 +24,19 @@ use app\models\PmcPaperPids;
 use app\models\PreviousUrlChecker;
 use app\models\Relations;
 use app\models\RequestresetForm;
+use app\models\Researcher;
+use app\models\Scholar;
+use app\models\ScholarSearchForm;
 use app\models\SearchForm;
 use app\models\SignupForm;
 use app\models\Spaces;
 use app\models\SpacesAnnotations;
+use app\models\SummaryUsage;
 use app\models\SurveyCreditsForm;
 use app\models\TagsToPapers;
 use app\models\User;
 use app\models\UsersLikes;
 use Yii;
-use yii\base\Model;
 use yii\data\Pagination;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -206,7 +212,7 @@ class SiteController extends BaseController {
         $researcher_count = 0;
 
         if (! empty($keywords)) {
-            $search_model_researcher = new \app\models\ScholarSearchForm($keywords, 'name');
+            $search_model_researcher = new ScholarSearchForm($keywords, 'name');
             $scholar_results = $search_model_researcher->search();
             $researcher_count = count($scholar_results['rows']);
         }
@@ -1221,7 +1227,7 @@ class SiteController extends BaseController {
     public function actionPrivacySettings() {
         $form_params =
         [
-            'action' => URL::toRoute(['site/privacy-settings']),
+            'action' => Url::toRoute(['site/privacy-settings']),
             'options' => [
                 'class' => 'analytics_opt_out_form',
                 'id' => 'analytics_form'
@@ -1818,7 +1824,7 @@ class SiteController extends BaseController {
             }
 
             $userId = Yii::$app->user->id;
-            $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 20;
+            $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 20;
 
             if (! SummaryUsage::logAndCheckQuota($userId)) {
                 throw new \Exception("You have reached your daily quota of {$threshold} summarizations.");
@@ -1931,13 +1937,13 @@ class SiteController extends BaseController {
             return [
                 'quotaReached' => false,
                 'used' => 0,
-                'limit' => (int) (\app\models\AdminOptions::getValue('summarize_button_threshold') ?? 20),
+                'limit' => (int) (AdminOptions::getValue('summarize_button_threshold') ?? 20),
             ]; //true to block guests
         }
 
         $userId = Yii::$app->user->id;
 
-        return \app\models\SummaryUsage::isQuotaReached($userId);
+        return SummaryUsage::isQuotaReached($userId);
     }
 
     public function actionChangePassword() {
