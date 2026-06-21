@@ -137,7 +137,7 @@ $config = [
 
                 // readings pages
                 'readings' => 'readings/index',
-                'readings/list/<reading_list_id>' => 'readings/list',
+                'readings/list/<reading_list_id:[^/]+>' => 'readings/list',
 
                 // spaces pages
                 'spaces' => 'spaces/index',
