@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\OpenaireArticle;
+use app\models\PmcPaperPids;
 use app\models\Researcher;
 use app\models\ResponsibleAcadAge;
 use app\models\Scholar;
@@ -134,6 +135,7 @@ class ApiController extends Controller {
 
         // Keep only the required fields per row
         $filteredRows = [];
+        $pidsByPaperId = PmcPaperPids::getGroupedByPaperIds(array_column($rows, 'internal_id'));
 
         foreach ($rows as $row) {
             // Parse numeric metrics as numbers (DB returns them as strings)
@@ -142,9 +144,12 @@ class ApiController extends Controller {
             $threeYcc = isset($row['3y_cc']) ? (int) $row['3y_cc'] : null;
             $citationCount = isset($row['citation_count']) ? (int) $row['citation_count'] : null;
 
+            $internalId = (int) $row['internal_id'];
+
             $filteredRows[] = [
-                'id' => $row['internal_id'] ?? null,
+                'id' => $internalId,
                 'doi' => $row['doi'] ?? null,
+                'pids' => $pidsByPaperId[$internalId] ?? [],
                 'title' => $row['title'] ?? null,
                 'abstract' => $row['abstract'] ?? null,
                 'authors' => $row['authors'] ?? null,
