@@ -151,7 +151,6 @@ class ApiController extends Controller {
 
             $filteredRows[] = [
                 'id' => $internalId,
-                'doi' => $row['doi'] ?? null,
                 'pids' => $pidsByPaperId[$internalId] ?? [],
                 'title' => $row['title'] ?? null,
                 'abstract' => $row['abstract'] ?? null,
