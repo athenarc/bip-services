@@ -13,6 +13,7 @@ use yii\helpers\Html;
         <?php
         $contentPlain = trim(preg_replace('/\s+/', ' ', strip_tags((string) $model->content)));
         $excerptLimit = 120;
+
         if (mb_strlen($contentPlain, 'UTF-8') > $excerptLimit) {
             $contentExcerpt = rtrim(mb_substr($contentPlain, 0, $excerptLimit, 'UTF-8')) . '...';
         } else {
@@ -25,7 +26,7 @@ use yii\helpers\Html;
             <?php endif; ?>
             <?php if (! empty($model->coverImageUrl)) : ?>
                 <?= Html::a(
-                    Html::img(
+            Html::img(
                         $model->coverImageUrl,
                         [
                             'alt' => $model->title,
@@ -33,9 +34,9 @@ use yii\helpers\Html;
                             'class' => 'img-responsive blog-card-cover-image',
                         ]
                     ),
-                    $model->url,
-                    ['class' => 'blog-card-cover-link', 'aria-label' => 'Open post']
-                ) ?>
+            $model->url,
+            ['class' => 'blog-card-cover-link', 'aria-label' => 'Open post']
+        ) ?>
             <?php else : ?>
                 <?= Html::a(
                     '',
@@ -50,14 +51,14 @@ use yii\helpers\Html;
         <div class="text-muted-settings blog-card-excerpt">
             <?= Html::encode($contentExcerpt) ?>
         </div>
+        <?php if ($model->tagLinks) : ?>
+            <div class="text-muted-settings blog-card-tags-row">
+                <i class="fa fa-tag"></i> <?= implode(', ', $model->tagLinks); ?>
+            </div>
+        <?php endif; ?>
         <div class="flex-wrap items-center justify-between blog-card-meta-row">
             <span class="text-muted-settings">
                 <i class="fa fa-calendar"></i> <?= Yii::$app->formatter->asDate($model->created_at); ?>
-                <?php if ($model->tagLinks) : ?>
-                    <span class="blog-card-tags-gap">
-                        <i class="fa fa-tag"></i> <?= implode(', ', $model->tagLinks); ?>
-                    </span>
-                <?php endif; ?>
             </span>
             <span class="text-muted-settings">
                 <i class="fa fa-eye"></i> <?= (int) $model->click; ?>
