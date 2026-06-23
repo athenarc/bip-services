@@ -209,7 +209,7 @@ class ApiController extends Controller {
     /**
      * Build API topic entries from search row concepts, sorted by score descending.
      *
-     * @return array<int, array{id: int|null, name: string|null, wikidata_url: string|null, score: float|null}>
+     * @return array<int, array{id: string|null, name: string|null, wikidata_url: string|null, score: float|null}>
      */
     private static function formatTopics(array $concepts): array {
         usort($concepts, static function ($a, $b) {
@@ -218,7 +218,7 @@ class ApiController extends Controller {
 
         return array_map(static function ($concept) {
             return [
-                'id' => isset($concept['id']) ? (int) $concept['id'] : null,
+                'id' => $concept['id'] ?? null,
                 'name' => $concept['display_name'] ?? null,
                 'wikidata_url' => $concept['wikidata'] ?? null,
                 'score' => isset($concept['concept_score']) ? (float) $concept['concept_score'] : null,
