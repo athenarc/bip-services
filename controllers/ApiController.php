@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\OpenaireArticle;
+use app\models\PmcPaperPids;
 use app\models\Researcher;
 use app\models\ResponsibleAcadAge;
 use app\models\Scholar;
@@ -89,6 +90,7 @@ class ApiController extends Controller {
         $influence = 'all',
         $impulse = 'all',
         $cc = 'all',
+        $type = null,
         $page = 1,
         $page_size = 20,
         $auth_token = null
@@ -110,6 +112,7 @@ class ApiController extends Controller {
         $location = 'title-abstract';
         $relevance = 'impact';
         $topics = [];
+        $types = self::parseTypeFilter($type);
 
         // Use the same SearchForm logic as the main SiteController search
         $model = new SearchForm(
@@ -123,7 +126,8 @@ class ApiController extends Controller {
             $influence,
             $popularity,
             $impulse,
-            $cc
+            $cc,
+            $types
         );
 
         // Run the full search pipeline (Solr + DB) used on the index page
@@ -134,6 +138,7 @@ class ApiController extends Controller {
 
         // Keep only the required fields per row
         $filteredRows = [];
+        $pidsByPaperId = PmcPaperPids::getGroupedByPaperIds(array_column($rows, 'internal_id'));
 
         foreach ($rows as $row) {
             // Parse numeric metrics as numbers (DB returns them as strings)
@@ -142,9 +147,12 @@ class ApiController extends Controller {
             $threeYcc = isset($row['3y_cc']) ? (int) $row['3y_cc'] : null;
             $citationCount = isset($row['citation_count']) ? (int) $row['citation_count'] : null;
 
+            $internalId = (int) $row['internal_id'];
+
             $filteredRows[] = [
-                'id' => $row['internal_id'] ?? null,
+                'id' => $internalId,
                 'doi' => $row['doi'] ?? null,
+                'pids' => $pidsByPaperId[$internalId] ?? [],
                 'title' => $row['title'] ?? null,
                 'abstract' => $row['abstract'] ?? null,
                 'authors' => $row['authors'] ?? null,
@@ -196,5 +204,42 @@ class ApiController extends Controller {
         return $this->renderAjax('impact_radar_chart', [
             'chart_data' => $article->chart_data,
         ]);
+    }
+
+    /**
+     * Map API type names to SearchForm/Solr type values.
+     *
+     * @param string|array|null $type
+     * @return string[]
+     */
+    private static function parseTypeFilter($type): array {
+        if ($type === null || $type === '' || $type === 'all') {
+            return [];
+        }
+
+        $typeMap = [];
+
+        foreach (Yii::$app->params['work_types'] as $id => $workType) {
+            $typeMap[strtolower($workType['name'])] = (string) $id;
+        }
+
+        $rawTypes = is_array($type) ? $type : explode(',', (string) $type);
+        $mapped = [];
+
+        foreach ($rawTypes as $rawType) {
+            $normalized = strtolower(trim((string) $rawType));
+
+            if ($normalized === '') {
+                continue;
+            }
+
+            if (! isset($typeMap[$normalized])) {
+                throw new \yii\base\Exception('Invalid type value. Allowed: ' . implode(', ', array_keys($typeMap)));
+            }
+
+            $mapped[] = $typeMap[$normalized];
+        }
+
+        return array_values(array_unique($mapped));
     }
 }
