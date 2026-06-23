@@ -156,7 +156,7 @@ class ApiController extends Controller {
                 'title' => $row['title'] ?? null,
                 'abstract' => $row['abstract'] ?? null,
                 'authors' => $row['authors'] ?? null,
-                'journal' => $row['journal'] ?? null,
+                'venue' => $row['journal'] ?? null,
                 'year' => $row['year'] ?? null,
                 'attrank' => $attrank,
                 'pagerank' => $pagerank,
