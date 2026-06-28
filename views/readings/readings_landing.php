@@ -1,10 +1,16 @@
 <?php
 
+use app\models\ReadingsSearchForm;
+
 use yii\helpers\Html;
 use yii\helpers\Url;
+use yii\widgets\ActiveForm;
+
 
 $this->title = 'BIP! Services - Readings';
 $this->registerCssFile('@web/css/readings-landing.css');
+
+$readings_search_model = new ReadingsSearchForm();
 
 ?>
 
@@ -24,7 +30,32 @@ $this->registerCssFile('@web/css/readings-landing.css');
         ]) ?>
         <div class="readings-landing-banner__actions" role="toolbar" aria-label="Readings quick actions">
             <div class="row readings-landing-banner__actions-row">
-                <div class="col-xs-12 text-right readings-landing-banner__profile-col">
+                <div class="col-xs-12 col-md-offset-3 col-md-6 readings-landing-banner__search-col">
+                    <?php
+                    $form = ActiveForm::begin([
+                        'id' => 'search-form',
+                        'method' => 'GET',
+                        'action' => Url::to(['readings/search']),
+                        'options' => ['class' => 'readings-landing-banner__search-form', 'role' => 'search'],
+                        'enableClientValidation' => false,
+                        'enableAjaxValidation' => false,
+                    ]);
+                    ?>
+                    <div class="has-search">
+                        <?= $form->field($readings_search_model, 'keywords', [
+                            'template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback'></span>",
+                            'enableClientValidation' => false,
+                        ])
+                            ->input('search', [
+                                'aria-label' => 'Search',
+                                'placeholder' => 'Search existing reading lists',
+                                'class' => 'search-box form-control',
+                            ]) ?>
+                        <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                    </div>
+                    <?php ActiveForm::end(); ?>
+                </div>
+                <div class="col-xs-12 col-md-3 text-right readings-landing-banner__profile-col">
                     <a href="<?= Url::to(['readings/list']) ?>" class="btn btn-default readings-landing-banner__btn readings-landing-banner__profile-btn">
                         <?php
                         if (! isset($user_id)) {

@@ -13,6 +13,7 @@ use app\models\SearchForm;
 use app\models\User;
 use app\models\UsersFolders;
 use app\models\UsersLikes;
+use app\models\ReadingsSearchForm;
 use Yii;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -583,6 +584,20 @@ class ReadingsController extends BaseController {
         return [
         'error' => true,
         ];
+    }
+
+    public function actionSearch($keywords = null, $ordering = null) {
+        $search_model = new ReadingsSearchForm($keywords, $ordering);
+        $results = null;
+
+        if (isset($keywords)) {
+            $results = $search_model->search();
+        }
+
+        return $this->render('search', [
+            'search_model' => $search_model,
+            'results' => $results
+        ]);
     }
 
     //####################################################################################################################
