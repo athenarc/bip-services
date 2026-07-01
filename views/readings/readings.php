@@ -13,7 +13,7 @@ use yii\widgets\LinkPager;
 $this->title = 'BIP! Services - My readings';
 
 $this->registerJsFile('@web/js/third-party/bootstrap-tagsinput/bootstrap-tagsinput.min.js', ['position' => View::POS_END]);
-$this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/comparison.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/reading-status.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/favoriteTags.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -103,6 +103,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                               data-reading-list-id="<?= $current_reading_list->id ?>"
                               data-reading-list-title="<?= Html::encode($current_reading_list->title) ?>"
                               data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
+                              data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
                               class="grey-link small"
                               title="Edit current list">
                             <i class="fa-solid fa-pen-to-square fa-2xs"></i>
@@ -115,6 +116,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                                   data-mode="duplicate"
                                   data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
                                   data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
+                                  data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
                                   class="grey-link small"
                                   title="Copy list to new">
                                 <i class="fa-solid fa-copy fa-2xs"></i>
@@ -140,6 +142,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                                   data-mode="create"
                                   data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
                                   data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
+                                  data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
                                   title="Create new reading list">
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
                                 Create new reading list
@@ -679,6 +682,13 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     <?php endif; ?>
                 </label>
                 <textarea id="new_reading_list_description" name="new_reading_list_description" class = "form-control" style = "resize: vertical; min-height: 180px;"></textarea>
+            </div>
+            <div class="form-group bip-focus">
+                <label for="new_reading_list_slug">Custom URL suffix:</label>
+                <input id="new_reading_list_slug" name="new_reading_list_slug" class = "form-control"/>
+                <p class="help-block">
+                    Optional field. Adds a custom name to your reading list URL. Once saved, this value cannot be changed. Your text will be converted to a URL-friendly format. For example, entering <code>My Favorite Articles!</code> will create a URL ending in <code>-my-favorite-articles</code>.
+                </p>
             </div>
             <input id='new_reading_list_facets' name='new_reading_list_facets' type='hidden' value='<?= json_encode([
                 'tags' => $selected_tags,

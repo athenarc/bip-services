@@ -8,9 +8,9 @@ use yii\helpers\Url;
 use yii\web\View;
 use yii\widgets\ActiveForm;
 
-$this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', [
-    'position' => View::POS_END,
-    'depends' => [\yii\web\JqueryAsset::className()],
+$this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', [
+    'position' => View::POS_END, 
+    'depends' => [\yii\web\JqueryAsset::className()]
 ]);
 $this->registerJsFile('@web/js/tinymceBlogPanel.js', [
     'position' => View::POS_END,

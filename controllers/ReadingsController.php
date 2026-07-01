@@ -75,12 +75,32 @@ class ReadingsController extends BaseController {
         $current_reading_list = null;
 
         if (isset($reading_list_id)) {
+
+
+
+            if (!preg_match('/^(\d+)(?:-(.+))?$/', $reading_list_id, $matches)) {
+                throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
+            }
+
+            $reading_list_id = (int)$matches[1];
+            $requested_slug = $matches[2] ?? null;
+
             $current_reading_list = ReadingList::find()->where(['id' => $reading_list_id])->one();
 
             // if specified reading list is not found or it is not public, throw not found
             if (! $current_reading_list || (! $current_reading_list->is_public && $current_reading_list->user_id !== Yii::$app->user->id)) {
                 throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
             }
+
+            $actual_slug = $current_reading_list->slug;
+
+            if ($requested_slug !== null) {
+
+                if ($actual_slug === null || $requested_slug !== $actual_slug) {
+                    throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
+                }
+            }
+
 
             $owner_user_id = $current_reading_list->user_id;
 
@@ -319,6 +339,7 @@ class ReadingsController extends BaseController {
         $reading_list->title = Yii::$app->request->post('new_reading_list_title');
         $reading_list->description = Yii::$app->request->post('new_reading_list_description');
         $reading_list->facets = Yii::$app->request->post('new_reading_list_facets');
+        $reading_list->slug = Yii::$app->request->post('new_reading_list_slug');
         $reading_list->save();
 
         return $this->redirect(['readings/list/' . $reading_list->id]);

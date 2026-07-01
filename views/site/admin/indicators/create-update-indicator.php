@@ -8,7 +8,7 @@ use yii\widgets\ActiveForm;
 /* @var app\models\Indicators $indicatorModel */
 /* @var yii\widgets\ActiveForm $form */
 
-$this->registerJsFile('@web/js/third-party/tinymce_5.10.0/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
 $back_url = ($indicatorModel->isNewRecord) ? ['admin/indicators'] : ['view-indicator', 'id' => $indicatorModel->id];

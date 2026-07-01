@@ -8,6 +8,7 @@ $(document).ready(() => {
 
     const tinyConfig = {
         selector: '#notes-area',
+        license_key: 'gpl',
         height: '65vh',
         branding: false,
         elementpath: false,
@@ -15,9 +16,9 @@ $(document).ready(() => {
         link_default_protocol: 'https',
         link_assume_external_targets: true,
         table_tab_navigation: true,
-        content_style: 'body {font-size: 12pt; line-height: 1.1;} p { margin: 2; }',
-        fontsize_formats: '8pt 10pt 12pt 14pt 15pt 16pt 18pt 20pt 24pt 36pt 40pt',
-        lineheight_formats: '1 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 2',
+        content_style: 'body {font-size: 12pt; line-height: 1.1;}',
+        font_size_formats: '8pt 10pt 12pt 14pt 15pt 16pt 18pt 20pt 24pt 36pt 40pt',
+        line_height_formats: '1 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 2',
         // statusbar: false,
         // toolbar_mode: 'sliding',
         // remove_linebreaks : false,
@@ -39,18 +40,18 @@ $(document).ready(() => {
         ],
 
         plugins: [
-            'advlist lists autolink link ',
-            'code table paste wordcount ',
-            'charmap hr print searchreplace',
+            'advlist', 'lists', 'autolink', 'link', 
+            'code', 'table', 'wordcount',
+            'charmap', 'searchreplace',
         ],
 
 
         toolbar: [
-            'undo redo | fontselect | fontsizeselect | lineheight | bold italic underline |' +
-        ' forecolor backcolor removeformat | strikethrough subscript superscript |' +
-        ' alignleft aligncenter alignright alignjustify | numlist bullist outdent indent |' +
-        ' styleselect | table charmap hr | link | print searchreplace |formatting',
-        ],
+            "undo redo | fontfamily | fontsize | lineheight | bold italic underline |" + 
+            "forecolor backcolor removeformat | strikethrough subscript superscript |" +
+            "align | numlist bullist outdent indent |" + 
+            "styles | table charmap hr | link | print searchreplace"  
+        ], 
 
 
     };

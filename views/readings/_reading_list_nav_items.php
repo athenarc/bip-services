@@ -2,6 +2,7 @@
 
 use yii\helpers\Html;
 use yii\helpers\Url;
+use app\models\ReadingList;
 
 /** @var array $reading_lists */
 /** @var array $saved_reading_list_ids */
@@ -16,6 +17,7 @@ $reading_list_save_counts_by_others = $reading_list_save_counts_by_others ?? [];
 foreach ($reading_lists as $reading_list) {
     $list_id = $reading_list->id;
     $list_title = $reading_list->title;
+    $list_slug = $reading_list->slug;
     $is_orphan = ! empty($reading_list->is_orphan_saved);
     $is_own_list = ! $is_orphan && (int) $reading_list->user_id === (int) Yii::$app->user->id;
     $is_saved_list = in_array((int) $list_id, $saved_reading_list_ids ?? [], true);
@@ -30,7 +32,7 @@ foreach ($reading_lists as $reading_list) {
                 <span class="reading-list-item-title"><?= Html::encode($list_title) ?></span>
             </span>
         <?php else: ?>
-            <a class="toc-link reading-list-item-inline <?= (isset($current_reading_list) && $list_id == $current_reading_list->id) ? 'green-bip' : '' ?>" href="<?= Url::to(['readings/list/' . $list_id]) ?>">
+            <a class="toc-link reading-list-item-inline <?= (isset($current_reading_list) && $list_id == $current_reading_list->id) ? 'green-bip' : '' ?>" href="<?= Url::to([ReadingList::getReadingListUrl($list_id, $list_slug)]) ?>">
                 <?php if (! empty($show_drag_handle)): ?>
                     <span class="light-grey-link reading-list-drag-handle" title="Drag to reorder">
                         <i class="fa fa-bars" aria-hidden="true"></i>

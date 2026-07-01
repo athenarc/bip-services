@@ -1205,12 +1205,16 @@ body {
     overflow: hidden;
 }
 
-.blog-card-meta-row {
+.blog-card-tags-row {
     margin-top: 10px;
 }
 
-.blog-card-tags-gap {
-    margin-left: 10px;
+.blog-card-excerpt + .blog-card-meta-row {
+    margin-top: 10px;
+}
+
+.blog-card-tags-row + .blog-card-meta-row {
+    margin-top: 6px;
 }
 
 .blog-index-actions-col {

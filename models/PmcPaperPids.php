@@ -8,6 +8,7 @@ namespace app\models;
  * @property int $paper_id
  * @property string $openaire_id
  * @property string $doi
+ * @property string|null $pid_type
  */
 class PmcPaperPids extends \yii\db\ActiveRecord {
     public static function tableName() {
@@ -40,5 +41,37 @@ class PmcPaperPids extends \yii\db\ActiveRecord {
      */
     public function getPaper() {
         return $this->hasOne(Article::class, ['internal_id' => 'paper_id']);
+    }
+
+    /**
+     * Fetch all PIDs for the given papers, grouped by paper_id.
+     *
+     * @param int[] $paperIds
+     * @return array<int, array<int, array{scheme: string, value: string}>>
+     */
+    public static function getGroupedByPaperIds(array $paperIds): array {
+        $paperIds = array_values(array_filter(array_map('intval', $paperIds)));
+
+        if (empty($paperIds)) {
+            return [];
+        }
+
+        $rows = (new \yii\db\Query())
+            ->select(['paper_id', 'pid_type', 'doi'])
+            ->from(self::tableName())
+            ->where(['in', 'paper_id', $paperIds])
+            ->all();
+
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $paperId = (int) $row['paper_id'];
+            $grouped[$paperId][] = [
+                'scheme' => $row['pid_type'],
+                'value' => $row['doi'],
+            ];
+        }
+
+        return $grouped;
     }
 }
