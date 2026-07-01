@@ -25,6 +25,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     const listIdInput = $('#reading_list_id');
     const titleInput = $('#new_reading_list_title');
     const descriptionInput = $('#new_reading_list_description');
+    const slugInput = $('#new_reading_list_slug');
 
     if (mode === 'edit') {
         modalTitle.text('Edit reading list');
@@ -32,6 +33,9 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         listIdInput.val(trigger.data('reading-list-id') || '');
         titleInput.val(trigger.data('reading-list-title') || '');
         descriptionInput.val(trigger.data('reading-list-description') || '');
+        const slugValue = trigger.data('reading-list-slug') || '';
+        slugInput.val(slugValue);
+        slugInput.prop('readonly', !!slugValue);
         return;
     }
 
@@ -41,6 +45,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         listIdInput.val('');
         titleInput.val('');
         descriptionInput.val(trigger.data('reading-list-description') || '');
+        slugInput.prop('readonly', false).val('');        
         return;
     }
 
@@ -49,6 +54,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     listIdInput.val('');
     titleInput.val('');
     descriptionInput.val('');
+    slugInput.prop('readonly', false).val('');
 
     readingListSummaryQuotaReached = false;
     $('#reading-list-summarize-btn')

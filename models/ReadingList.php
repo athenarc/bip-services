@@ -1,6 +1,7 @@
 <?php
 
 namespace app\models;
+use yii\helpers\Inflector;
 
 class ReadingList extends \yii\db\ActiveRecord {
     public static function tableName() {
@@ -11,7 +12,7 @@ class ReadingList extends \yii\db\ActiveRecord {
         return [
             [['title', 'user_id', 'facets', 'is_public'], 'required'],
             [['user_id', 'is_public', 'sort_order'], 'integer'],
-            [['title', 'description', 'facets'], 'string'],
+            [['title', 'description', 'facets', 'slug'], 'string'],
         ];
     }
 
@@ -25,5 +26,35 @@ class ReadingList extends \yii\db\ActiveRecord {
             'is_public' => 'Public',
             'sort_order' => 'Sort Order'
         ];
+    }
+
+    public function beforeSave($insert)
+    {
+        if (!empty($this->slug)) {
+            // Make the slug immutable
+            $this->slug = Inflector::slug($this->slug);
+        } else {
+            $this->slug = null;
+        }
+
+        if (!$insert) {
+
+            $oldModel = self::findOne($this->id);
+
+            if (
+                $oldModel &&
+                !empty($oldModel->slug)
+            ) {
+                // Once a slug exists, it can never change
+                $this->slug = $oldModel->slug;
+            }
+        }
+
+        return parent::beforeSave($insert);
+    }
+
+    public static function getReadingListUrl($id, $slug = null)
+    {
+        return 'readings/list/' . $id . (!empty($slug) ? '-' . $slug : '');
     }
 }
