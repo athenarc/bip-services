@@ -188,7 +188,7 @@ if ($in_space) {
 
 
 
-                        <?php if ($in_space): ?>
+                        <?php if ($in_space && ! empty($space_model->solr_name)): ?>
                             <?= CustomFiltersCheckboxList::widget(['id' => 'space_filter', 'name' => 'provided_by', 'model' => $model, 'form' => $form, 'items' => array_column($space_model->solr_name, 'label', 'value'), 'item_class' => 'checkbox checkbox-custom filters-margin']); ?>
                         <?php endif; ?>
 
