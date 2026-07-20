@@ -135,9 +135,15 @@ $config = [
                 'scholar/myprofile' => 'scholar/myprofile',
                 'scholar/myprofile/<template_url_name>' => 'scholar/myprofile',
 
-                // readings pages
+                // library pages (canonical)
+                'library' => 'readings/index',
+                'library/list/<reading_list_id:[^/]+>' => 'readings/list',
+                'library/<action:[\w-]+>' => 'readings/<action>',
+
+                // readings pages (legacy)
                 'readings' => 'readings/index',
                 'readings/list/<reading_list_id:[^/]+>' => 'readings/list',
+                'readings/<action:[\w-]+>' => 'readings/<action>',
 
                 // spaces pages
                 'spaces' => 'spaces/index',

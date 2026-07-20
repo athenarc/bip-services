@@ -221,7 +221,7 @@ $params = [
     ],
     'services' => [
         ['label' => 'Finder', 'url' => ['/site/index'], 'description' => 'Explore scientific literature by exploiting impact-based ranking'],
-        ['label' => 'Readings', 'url' => ['/readings/index'], 'description' => 'Manage your personal reading lists'],
+        ['label' => 'Library', 'url' => ['/library'], 'description' => 'Manage your personal library and reading lists'],
         ['label' => 'Scholar', 'url' => ['/scholar/index'], 'description' => 'Create and share your scholar profile'],
         ['label' => 'Spaces', 'url' => ['/spaces/index'], 'description' => 'Get access to a customized version of BIP! Finder'],
     ],

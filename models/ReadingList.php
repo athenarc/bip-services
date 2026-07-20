@@ -60,6 +60,6 @@ class ReadingList extends \yii\db\ActiveRecord {
 
     public static function getReadingListUrl($id, $slug = null)
     {
-        return 'readings/list/' . $id . (!empty($slug) ? '-' . $slug : '');
+        return 'library/list/' . $id . (!empty($slug) ? '-' . $slug : '');
     }
 }

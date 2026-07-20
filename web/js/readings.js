@@ -153,7 +153,7 @@ $(function () {
     }
 
     function postReadingListsOrder($list, orderedIds) {
-        $.post(appBaseUrl + '/readings/ajax-update-reading-lists-order', {
+        $.post(appBaseUrl + '/library/ajax-update-reading-lists-order', {
             ordered_ids: orderedIds,
             order_scope: getOrderScope($list)
         });

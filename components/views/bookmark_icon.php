@@ -10,8 +10,8 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 
-$remove_text = 'Remove from my readings';
-$add_text = 'Add to my readings';
+$remove_text = 'Remove from My Library';
+$add_text = 'Add to My Library';
 
 ?>
 

@@ -34,7 +34,7 @@ $(document).ready(() => {
         // Do the required action
         $.ajax(
             {
-                url: `${appBaseUrl}/readings/ajax-reading`,
+                url: `${appBaseUrl}/library/ajax-reading`,
                 type: 'POST',
                 data:
             {

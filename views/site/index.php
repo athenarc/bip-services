@@ -501,7 +501,7 @@ if ($in_space) {
                                                                 </div>
                                                                 <div class="bip-carousel-item">
                                                                     <?= Html::img('@web/img/bip-minimal.png', ['class' => 'bip-slide-logo']) ?>
-                                                                    <a href="<?= Url::to(['/readings']) ?>" class="bip-slide-button">Readings</a>
+                                                                    <a href="<?= Url::to(['/library']) ?>" class="bip-slide-button">Library</a>
                                                                 </div>
                                                             </div>
 

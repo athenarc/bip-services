@@ -16,7 +16,7 @@ $item = $this->context;
                 
                 <?= Html::a(
     Yii::$app->bipstring->lowerize(Yii::$app->bipstring->shortenString($item->title, 90)) . ' <small><i class="fa fa-info-circle" aria-hidden="true"></i></small>',
-    Url::to(['readings/list/' . $item->id]),
+    Url::to(['/library/list/' . $item->id]),
     ['class' => 'main-green', 'title' => 'Show reading list', 'target' => '_blank']
 ); ?>
             </div>

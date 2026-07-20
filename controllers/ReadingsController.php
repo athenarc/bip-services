@@ -342,7 +342,7 @@ class ReadingsController extends BaseController {
         $reading_list->slug = Yii::$app->request->post('new_reading_list_slug');
         $reading_list->save();
 
-        return $this->redirect(['readings/list/' . $reading_list->id]);
+        return $this->redirect(['/library/list/' . $reading_list->id]);
     }
 
     public function actionSaveSharedReadingList() {
@@ -362,7 +362,7 @@ class ReadingsController extends BaseController {
         }
 
         if ((int) $reading_list->user_id === (int) $user_id) {
-            return $this->redirect(['readings/list/' . $reading_list_id]);
+            return $this->redirect(['/library/list/' . $reading_list_id]);
         }
 
         $already_saved = SavedReadingList::find()
@@ -378,7 +378,7 @@ class ReadingsController extends BaseController {
             $saved_reading_list->save();
         }
 
-        return $this->redirect(['readings/list/' . $reading_list_id]);
+        return $this->redirect(['/library/list/' . $reading_list_id]);
     }
 
     public function actionRemoveSavedReadingList() {
@@ -410,8 +410,8 @@ class ReadingsController extends BaseController {
         );
 
         return $can_view_list
-            ? $this->redirect(['readings/list/' . $reading_list_id])
-            : $this->redirect(['readings/list']);
+            ? $this->redirect(['/library/list/' . $reading_list_id])
+            : $this->redirect(['/library/list']);
     }
 
     public function actionDeleteReadingList() {
@@ -432,7 +432,7 @@ class ReadingsController extends BaseController {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
 
-        return $this->redirect(['readings/list']);
+        return $this->redirect(['/library/list']);
     }
 
     public function actionAjaxUpdatePublicReadingList() {

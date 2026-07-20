@@ -61,10 +61,10 @@ function likeUnlike(currentWindow, currentElement, id, action) {
             // called when successful
                 $(currentElement).toggleClass('fa-solid fa-regular liked-heart not-liked-heart');
                 if (currentElement.hasClass('not-liked-heart')) {
-                    currentElement.parent('a').attr('title', 'Add to my readings');
+                    currentElement.parent('a').attr('title', 'Add to My Library');
                     detailsReading(currentWindow, 'hidden');
                 } else if (currentElement.hasClass('liked-heart')) {
-                    currentElement.parent('a').attr('title', 'Remove from my readings');
+                    currentElement.parent('a').attr('title', 'Remove from My Library');
                     detailsReading(currentWindow, 'visible');
                 }
 
@@ -94,7 +94,7 @@ function updateFavorites(currentElement, csrfToken) {
     if (!isNaN(folderId) && $(fa_id).length > 0) { // folderIs is number and element exists (i.e excluding misc. bookmarks)
         $.ajax(
             {
-                url: `${appBaseUrl}/readings/ajaxupdatefavorites`,
+                url: `${appBaseUrl}/library/ajaxupdatefavorites`,
                 type: 'POST',
                 data:
             {

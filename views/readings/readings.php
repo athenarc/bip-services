@@ -10,7 +10,7 @@ use yii\web\View;
 use yii\widgets\ActiveForm;
 use yii\widgets\LinkPager;
 
-$this->title = 'BIP! Services - My readings';
+$this->title = 'BIP! Services - My Library';
 
 $this->registerJsFile('@web/js/third-party/bootstrap-tagsinput/bootstrap-tagsinput.min.js', ['position' => View::POS_END]);
 $this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -108,7 +108,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                               title="Edit current list">
                             <i class="fa-solid fa-pen-to-square fa-2xs"></i>
                         </span>
-                        <a href="<?= Url::to(['readings/delete-reading-list/', 'selected_list_id' => $current_reading_list->id]) ?>" class="grey-link small" title="Delete current list" onclick="return confirm('Are you sure you want to delete this reading list?');"><i class="fa-solid fa-trash fa-2xs"></i></a>
+                        <a href="<?= Url::to(['/library/delete-reading-list', 'selected_list_id' => $current_reading_list->id]) ?>" class="grey-link small" title="Delete current list" onclick="return confirm('Are you sure you want to delete this reading list?');"><i class="fa-solid fa-trash fa-2xs"></i></a>
                         <?php if ($reading_list_enable): ?>
                             <span role="button"
                                   data-toggle="modal"
@@ -127,9 +127,9 @@ $renderFacetToggle = static function (int $itemsCount): string {
                             </span>
                         <?php endif; ?>
                     <?php endif; ?>
-                    <small class="grey-text reading-powered-by">Powered-by <a href="<?= Url::to(['readings/index']) ?>" class="green-bip"><?= Html::img('@web/img/bip-minimal.png', ['alt' => 'BIP! Readings', 'style' => 'height:14px; width:auto;']) ?></a></small>
+                    <small class="grey-text reading-powered-by">Powered-by <a href="<?= Url::to(['/library']) ?>" class="green-bip"><?= Html::img('@web/img/bip-minimal.png', ['alt' => 'BIP! Library', 'style' => 'height:14px; width:auto;']) ?></a></small>
                 <?php else: ?>
-                    My readings
+                    My Library
                 <?php endif; ?>
                 </span>
                 <?php if ($showCreateReadingListAction): ?>
@@ -156,7 +156,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     </small>
                 <?php elseif (! empty($can_save_current_list)): ?>
                     <small class="readings-title-action">
-                        <form method="POST" action="<?= Url::to(['readings/save-shared-reading-list']) ?>" class="reading-inline-form">
+                        <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-inline-form">
                             <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
                             <button type="submit" class="grey-link reading-inline-action-btn">
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
@@ -166,7 +166,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     </small>
                 <?php elseif (! empty($is_current_list_saved)): ?>
                     <small class="readings-title-action">
-                        <form method="POST" action="<?= Url::to(['readings/remove-saved-reading-list']) ?>" class="reading-inline-form">
+                        <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-inline-form">
                             <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
                             <button type="submit" class="grey-link reading-inline-action-btn">
                                 <i class="fa-solid fa-minus" aria-hidden="true"></i>
@@ -236,8 +236,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
                 <div id="reading-lists-nav-collapse" class="collapse reading-lists-nav-compact-panel">
                     <div class="well well-sm reading-lists-nav-compact-well">
                         <h5 class="toc-heading reading-lists-main-heading">
-                            <a class="green-bip" href="<?= Url::to(['readings/list']) ?>"><strong>My readings</strong></a>
-                            <span role="button" data-toggle="popover" data-placement="auto" title="<b>My readings</b>" data-content="<div><span class='green-bip'></span> All your saved works.</div>">
+                            <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>My Library</strong></a>
+                            <span role="button" data-toggle="popover" data-placement="auto" title="<b>My Library</b>" data-content="<div><span class='green-bip'></span> All your saved works.</div>">
                                 <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                             </span>
                         </h5>
@@ -310,8 +310,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
     <div class="sidebar">
         <div id="toc-panel" class="sidebar-body">
             <h5 class="toc-heading reading-lists-main-heading">
-                <a class="green-bip" href="<?= Url::to(['readings/list']) ?>"><strong>My readings</strong></a>
-                <span role="button" data-toggle="popover" data-placement="auto" title="<b>My readings</b>" data-content="<div><span class='green-bip'></span> All your saved works.</div>">
+                <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>My Library</strong></a>
+                <span role="button" data-toggle="popover" data-placement="auto" title="<b>My Library</b>" data-content="<div><span class='green-bip'></span> All your saved works.</div>">
                     <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                 </span>
             </h5>
@@ -387,8 +387,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     'id' => 'scholar-form',
                     'method' => 'get',
                     'action' => isset($current_reading_list)
-                        ? Url::to(['readings/list/' . $current_reading_list->id])
-                        : Url::to(['readings/list']),
+                        ? Url::to(['/library/list/' . $current_reading_list->id])
+                        : Url::to(['/library/list']),
                     'options' => ['data-selected_list_id' => isset($current_reading_list) ? $current_reading_list->id : '']
                 ]); ?>
 
@@ -662,7 +662,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
             Create new reading list
         </h4>
       </div>
-      <form id="save-reading-list-form" autocomplete="off" method="POST" action="<?= Url::to(['readings/save-reading-list'])?>">
+      <form id="save-reading-list-form" autocomplete="off" method="POST" action="<?= Url::to(['/library/save-reading-list'])?>">
         <div class="modal-body">
             <input id="reading_list_id" name="reading_list_id" type="hidden" value="" />
             <div class="form-group bip-focus">

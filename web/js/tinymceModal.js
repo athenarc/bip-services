@@ -133,7 +133,7 @@ $(document).ready(() => {
 
         // Do the required action
         $.ajax({
-            url: `${appBaseUrl}/readings/save-notes`,
+            url: `${appBaseUrl}/library/save-notes`,
             type: 'POST',
             data: {
                 'notes': ed_content,
@@ -185,7 +185,7 @@ $(document).ready(() => {
 
 
         $.ajax({
-            url: `${appBaseUrl}/readings/generate-insights`,
+            url: `${appBaseUrl}/library/generate-insights`,
             type: 'POST',
             dataType: 'json',
             data: {

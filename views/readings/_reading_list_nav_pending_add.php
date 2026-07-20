@@ -20,7 +20,7 @@ $owner_hover = $owner_label !== ''
 <hr class="reading-lists-nav-pending-divider" aria-hidden="true">
 <ul class="reading-lists-nav-ul">
     <li class="toc-item reading-list-item-row is-active" data-list-id="<?= $list_id ?>">
-        <a class="toc-link reading-list-item-inline green-bip" href="<?= Url::to(['readings/list/' . $list_id]) ?>">
+        <a class="toc-link reading-list-item-inline green-bip" href="<?= Url::to(['/library/list/' . $list_id]) ?>">
             <span class="reading-list-item-title"><?= Html::encode($list_title) ?></span>
         </a>
         <span class="reading-list-item-actions">
@@ -32,7 +32,7 @@ $owner_hover = $owner_label !== ''
             <span role="button" class="light-grey-link" data-toggle="popover" data-placement="auto" title="<b><?= Html::encode($list_title) ?></b>" data-content="<div><span class='green-bip'></span> <?= Html::encode($list_description_title) ?></div>">
                 <i class="fa fa-info-circle" aria-hidden="true"></i>
             </span>
-            <form method="POST" action="<?= Url::to(['readings/save-shared-reading-list']) ?>" class="reading-inline-form">
+            <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-inline-form">
                 <input type="hidden" name="reading_list_id" value="<?= $list_id ?>">
                 <button type="submit"
                         class="light-grey-link reading-inline-action-btn"
