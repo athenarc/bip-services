@@ -351,6 +351,10 @@ class SearchForm extends Model {
         // change to 'AND' as default query operator
         $query->setQueryDefaultOperator('AND');
 
+        // Split terms on whitespace so multi-term queries can match across qf fields.
+        // removing this param will try to match all the keywords in the same field, which is not what we want.
+        $query->addParam('sow', 'true');
+
         // set Solr query 'q' parameterer after escaping keywords
         $query->setQuery($this->keywords);
 
