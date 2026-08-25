@@ -162,11 +162,23 @@ $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\Jquer
                     BIP! Badges
                 </h3>
             </a>
-            A lightweight JavaScript library that provides an elegant way to display interactive badges that visualize citation-based impact indicators of research works. 
-            Please follow <a href="https://github.com/athenarc/bip-plugin?tab=readme-ov-file#quick-start" class="main-green" target="_blank">these instructions</a> to embed badges, like the one shown below, into your web page.
+            A lightweight JavaScript library that provides an elegant way to display interactive badges that visualize citation-based impact indicators of research works and researchers.
+            Please follow <a href="https://github.com/athenarc/bip-plugin?tab=readme-ov-file#quick-start" class="main-green" target="_blank">these instructions</a> to embed badges, like the ones shown below, into your web page.
+            <br><br>
+
+            <strong>Paper-level badge</strong>:
             <br>
-            
             <div class="bip-embed" data-doi="10.1093/nar/gkx1141"></div>
+
+            <br>
+            <strong>Researcher stats badge</strong>:
+            <br>
+            <div class="bip-scholar-embed" data-orcid="0000-0003-0555-4128"></div>
+
+            <br>
+            <strong>Compact researcher stats badge</strong>:
+            <br>
+            <div class="bip-scholar-embed" data-orcid="0000-0003-0555-4128" data-layout="compact"></div>
 
             <br><br>
 
