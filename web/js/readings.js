@@ -23,6 +23,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     const modalTitle = $('#reading-list-modal-title');
     const modalSubmit = $('#reading-list-modal-submit');
     const listIdInput = $('#reading_list_id');
+    const sourceListIdInput = $('#source_reading_list_id');
     const titleInput = $('#new_reading_list_title');
     const descriptionInput = $('#new_reading_list_description');
     const slugInput = $('#new_reading_list_slug');
@@ -31,11 +32,13 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         modalTitle.text('Edit reading list');
         modalSubmit.text('Update');
         listIdInput.val(trigger.data('reading-list-id') || '');
+        sourceListIdInput.val('');
         titleInput.val(trigger.data('reading-list-title') || '');
         descriptionInput.val(trigger.data('reading-list-description') || '');
         const slugValue = trigger.data('reading-list-slug') || '';
         slugInput.val(slugValue);
         slugInput.prop('readonly', !!slugValue);
+        $('#seed-from-library-note').hide();
         return;
     }
 
@@ -43,18 +46,22 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         modalTitle.text('Duplicate reading list');
         modalSubmit.text('Save');
         listIdInput.val('');
+        sourceListIdInput.val(trigger.data('source-reading-list-id') || '');
         titleInput.val('');
         descriptionInput.val(trigger.data('reading-list-description') || '');
-        slugInput.prop('readonly', false).val('');        
+        slugInput.prop('readonly', false).val('');
+        $('#seed-from-library-note').hide();
         return;
     }
 
     modalTitle.text('Create new reading list');
     modalSubmit.text('Save');
     listIdInput.val('');
+    sourceListIdInput.val('');
     titleInput.val('');
     descriptionInput.val('');
     slugInput.prop('readonly', false).val('');
+    $('#seed-from-library-note').show();
 
     readingListSummaryQuotaReached = false;
     $('#reading-list-summarize-btn')

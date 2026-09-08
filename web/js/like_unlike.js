@@ -9,12 +9,19 @@ $(document).ready(() => {
     let parentElement = null;
     let id = null;
     let action = null;
+    // Pending uncheck of "Add to My Library" in the bookmark dropdown (restore if modal cancelled)
+    let pendingLibraryUncheck = null;
 
-    // Add this behaviour to all heart icons with these classes
-    $(document).on('click', '.liked-heart,.not-liked-heart', function () {
+    // Direct icon click (legacy / non-menu bookmarks). Skip when icon is the dropdown toggle.
+    $(document).on('click', '.liked-heart,.not-liked-heart', function (e) {
+        if ($(this).closest('.bookmark-library-dropdown').length) {
+            return;
+        }
+
         currentElement = $(this);
         parentElement = currentElement.closest('a');
         id = parentElement.attr('id').replace('a_res_', '');
+        pendingLibraryUncheck = null;
 
         if (currentElement.hasClass('liked-heart')) {
             action = 'ajaxunlike';
@@ -27,14 +34,64 @@ $(document).ready(() => {
         return false;
     });
 
+    // Checkbox: Add to My Library (first option in bookmark dropdown)
+    $(document).on('change', '.js-bookmark-library-toggle', function (e) {
+        e.stopPropagation();
+        const $input = $(this);
+        const paperId = parseInt(String($input.data('paper-id') || '0'), 10);
+        if (!paperId) {
+            return;
+        }
+
+        const $dropdown = $input.closest('.bookmark-library-dropdown');
+        currentElement = $dropdown.find('i.fa-bookmark').first();
+        parentElement = currentElement.closest('a');
+        id = String(paperId);
+
+        if ($input.is(':checked')) {
+            pendingLibraryUncheck = null;
+            action = 'ajaxlike';
+            $input.prop('disabled', true);
+            likeUnlike(currentWindow, currentElement, id, action, function (ok) {
+                $input.prop('disabled', false);
+                if (!ok) {
+                    $input.prop('checked', false);
+                }
+            });
+        } else {
+            action = 'ajaxunlike';
+            pendingLibraryUncheck = $input;
+            $('#confirm-delete-bookmark').modal('show');
+        }
+    });
+
     $('#deletebookmark').on('click', e => {
         e.preventDefault();
+        const $input = pendingLibraryUncheck;
+        pendingLibraryUncheck = null;
         $('#confirm-delete-bookmark').modal('hide');
-        likeUnlike(currentWindow, currentElement, id, action);
+        if ($input && $input.length) {
+            $input.prop('disabled', true);
+        }
+        likeUnlike(currentWindow, currentElement, id, action, function (ok) {
+            if ($input && $input.length) {
+                $input.prop('disabled', false);
+                if (!ok) {
+                    $input.prop('checked', true);
+                }
+            }
+        });
+    });
+
+    $('#confirm-delete-bookmark').on('hidden.bs.modal', function () {
+        if (pendingLibraryUncheck && pendingLibraryUncheck.length) {
+            pendingLibraryUncheck.prop('checked', true);
+            pendingLibraryUncheck = null;
+        }
     });
 });
 
-function likeUnlike(currentWindow, currentElement, id, action) {
+function likeUnlike(currentWindow, currentElement, id, action, done) {
     const detailsReading = function (currentWindow, visibility) {
         // if viewing details
         if (currentWindow.pathname.split('/').slice(-1)[0] == 'details') {
@@ -68,8 +125,13 @@ function likeUnlike(currentWindow, currentElement, id, action) {
                     detailsReading(currentWindow, 'visible');
                 }
 
-                // if viewing readings page
-                if (currentWindow.pathname.split('/').includes('readings')) {
+                // Keep "Add to My Library" checkboxes in sync with icon state
+                const liked = currentElement.hasClass('liked-heart');
+                $(`.js-bookmark-library-toggle[data-paper-id="${id}"]`).prop('checked', liked);
+
+                // if viewing library / readings page
+                const pathParts = currentWindow.pathname.split('/');
+                if (pathParts.includes('readings') || pathParts.includes('library')) {
                 // reload the readings page to update all info
                     location.reload();
 
@@ -80,10 +142,17 @@ function likeUnlike(currentWindow, currentElement, id, action) {
                 //     updateFavorites(currentElement, csrfToken)
                 // });
                 }
+                if (typeof done === 'function') {
+                    done(true);
+                }
             },
             error: function (e) {
-                alert('There was an error processing your request!');
-                location.reload();
+                if (typeof done === 'function') {
+                    done(false);
+                } else {
+                    alert('There was an error processing your request!');
+                    location.reload();
+                }
             },
         });
 }

@@ -35,6 +35,18 @@ class BookmarkIcon extends Widget {
 
     public $id_bookmark;
 
+    /** When true and user is logged in, show dropdown with library + reading lists */
+    public $with_menu = false;
+
+    /** @var array */
+    public $own_reading_lists = [];
+
+    /** @var int[] */
+    public $paper_reading_list_ids = [];
+
+    /** @var int|null */
+    public $current_reading_list_id;
+
     /*
      * Widget initialisation a.k.a. setting widget properties
      */
@@ -49,7 +61,11 @@ class BookmarkIcon extends Widget {
         return $this->render('bookmark_icon', [
             'user_liked' => $this->user_liked,
             'user_logged' => $this->user_logged,
-            'id_bookmark' => $this->id_bookmark
+            'id_bookmark' => $this->id_bookmark,
+            'with_menu' => $this->with_menu,
+            'own_reading_lists' => $this->own_reading_lists,
+            'paper_reading_list_ids' => $this->paper_reading_list_ids,
+            'current_reading_list_id' => $this->current_reading_list_id,
         ]);
     }
 }

@@ -10,9 +10,12 @@ class ReadingList extends \yii\db\ActiveRecord {
 
     public function rules() {
         return [
-            [['title', 'user_id', 'facets', 'is_public'], 'required'],
-            [['user_id', 'is_public', 'sort_order'], 'integer'],
-            [['title', 'description', 'facets', 'slug'], 'string'],
+            [['title', 'user_id', 'is_public'], 'required'],
+            [['user_id', 'is_public', 'nav_order'], 'integer'],
+            [['description'], 'string'],
+            [['title'], 'string', 'max' => 100],
+            [['slug'], 'string', 'max' => 100],
+            [['default_sort'], 'string', 'max' => 32],
         ];
     }
 
@@ -22,33 +25,35 @@ class ReadingList extends \yii\db\ActiveRecord {
             'title' => 'Title',
             'description' => 'Description',
             'user_id' => 'Owner',
-            'facets' => 'Facets',
             'is_public' => 'Public',
-            'sort_order' => 'Sort Order'
+            'nav_order' => 'Nav Order',
+            'default_sort' => 'Default Sort',
         ];
     }
 
-    public function getUser()
-    {
+    public function getUser() {
         return $this->hasOne(User::class, ['id' => 'user_id']);
     }
 
-    public function beforeSave($insert)
-    {
-        if (!empty($this->slug)) {
+    public function getPapers() {
+        return $this->hasMany(ReadingListPaper::class, ['reading_list_id' => 'id'])
+            ->orderBy(['position' => SORT_ASC]);
+    }
+
+    public function beforeSave($insert) {
+        if (! empty($this->slug)) {
             // Make the slug immutable
             $this->slug = Inflector::slug($this->slug);
         } else {
             $this->slug = null;
         }
 
-        if (!$insert) {
-
+        if (! $insert) {
             $oldModel = self::findOne($this->id);
 
             if (
                 $oldModel &&
-                !empty($oldModel->slug)
+                ! empty($oldModel->slug)
             ) {
                 // Once a slug exists, it can never change
                 $this->slug = $oldModel->slug;
@@ -58,8 +63,7 @@ class ReadingList extends \yii\db\ActiveRecord {
         return parent::beforeSave($insert);
     }
 
-    public static function getReadingListUrl($id, $slug = null)
-    {
-        return 'library/list/' . $id . (!empty($slug) ? '-' . $slug : '');
+    public static function getReadingListUrl($id, $slug = null) {
+        return 'library/list/' . $id . (! empty($slug) ? '-' . $slug : '');
     }
 }

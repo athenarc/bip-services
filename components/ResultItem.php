@@ -113,6 +113,21 @@ class ResultItem extends Widget {
 
     public $profile_owner_user_id;
 
+    /** @var array<\app\models\ReadingList> */
+    public $own_reading_lists = [];
+
+    /** @var int[] reading list ids that already contain this paper (for the current user) */
+    public $paper_reading_list_ids = [];
+
+    /** @var int|null list currently being viewed (label in add-to-list menu) */
+    public $current_reading_list_id;
+
+    /**
+     * When true (Finder), bookmark opens a combined library + reading-lists menu.
+     * When false (My Library), bookmark and list stay as separate icons.
+     */
+    public $bookmark_with_menu = false;
+
     /*
      * Widget initialisation a.k.a. setting widget properties
      */
