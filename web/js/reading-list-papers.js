@@ -207,7 +207,7 @@
 
             const $newOption = $(
                 '<li class="js-reading-list-option">' +
-                    '<label class="reading-list-paper-option">' +
+                    '<label class="reading-list-paper-option grey-text">' +
                         '<input type="checkbox" class="js-reading-list-paper-toggle" ' +
                             'data-reading-list-id="' + list.id + '" ' +
                             'data-paper-id="' + paperId + '" checked />' +

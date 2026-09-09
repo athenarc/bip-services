@@ -49,14 +49,14 @@ $item = $this->context;
                             <i class="fa-solid fa-list"></i>
                         </a>
                         <ul class="dropdown-menu reading-list-paper-menu grey-text" data-paper-id="<?= (int) $item->internal_id ?>">
-                            <li class="dropdown-header reading-list-paper-menu-header">Organise in lists</li>
+                            <li class="dropdown-header reading-list-paper-menu-header main-green">Organise in lists</li>
                             <?php foreach ($item->own_reading_lists as $rl): ?>
                                 <?php
                                     $checked = in_array((int) $rl->id, array_map('intval', $item->paper_reading_list_ids ?: []), true);
                                     $isCurrent = ! empty($item->current_reading_list_id) && (int) $rl->id === (int) $item->current_reading_list_id;
                                 ?>
                                 <li>
-                                    <label class="reading-list-paper-option">
+                                    <label class="reading-list-paper-option grey-text">
                                         <input type="checkbox"
                                                class="js-reading-list-paper-toggle"
                                                data-reading-list-id="<?= (int) $rl->id ?>"
