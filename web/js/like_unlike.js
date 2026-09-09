@@ -157,6 +157,14 @@ function likeUnlike(currentWindow, currentElement, id, action, done) {
             } else if (currentElement.hasClass('liked-heart')) {
                 currentElement.parent('a').attr('title', 'Remove from bookmarks');
                 detailsReading('visible');
+                // Brief flag-like shake when bookmarked
+                currentElement.removeClass('bookmark-flag-shake');
+                // Force reflow so re-adding the class retriggers the animation
+                void currentElement[0].offsetWidth;
+                currentElement.addClass('bookmark-flag-shake');
+                currentElement.one('animationend', function () {
+                    $(this).removeClass('bookmark-flag-shake');
+                });
             }
 
             const pathParts = currentWindow.pathname.split('/');
