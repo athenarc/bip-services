@@ -622,6 +622,13 @@ class ReadingsController extends BaseController {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
 
+        $isBookmarked = UsersLikes::find()
+            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
+            ->exists();
+        if (! $isBookmarked) {
+            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
+        }
+
         $paperExists = (new \yii\db\Query())
             ->from('pmc_paper')
             ->where(['internal_id' => $paper_id])
@@ -679,6 +686,13 @@ class ReadingsController extends BaseController {
 
         if ($paper_id <= 0 || ! is_array($list_ids)) {
             throw new \yii\web\BadRequestHttpException('Invalid payload.');
+        }
+
+        $isBookmarked = UsersLikes::find()
+            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
+            ->exists();
+        if (! $isBookmarked) {
+            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
         }
 
         $paperExists = (new \yii\db\Query())

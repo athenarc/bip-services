@@ -15,5 +15,5 @@ Modal::begin([
                 'closeButton' => false,
                 'footer' => $footer
             ]);
-echo 'Are you sure you want to delete this bookmark ?';
+echo 'Are you sure you want to delete this bookmark? It will also be removed from all your reading lists.';
 Modal::end();

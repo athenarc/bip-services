@@ -23,6 +23,7 @@ use app\models\PassresetForm;
 use app\models\PmcPaperPids;
 use app\models\PreviousUrlChecker;
 use app\models\ReadingList;
+use app\models\ReadingListPaper;
 use app\models\Relations;
 use app\models\RequestresetForm;
 use app\models\Researcher;
@@ -1020,17 +1021,29 @@ class SiteController extends BaseController {
      */
     public function actionAjaxunlike() {
         $user_id = Yii::$app->user->id;
-        $paper_id = Yii::$app->request->post('paper_id');
-        $exists = UsersLikes::find()->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])->exists();
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+        $user_like = UsersLikes::find()
+            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
+            ->one();
 
-        if ($exists) {
-            $user_like = UsersLikes::find()->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])->one();
-            $user_like->showit = false;
-            $user_like->folder_id = null;
-            $user_like->update();
-        } else {
-            // bookmark doesn't exist
+        if (! $user_like) {
             throw new \yii\base\Exception();
+        }
+
+        $user_like->showit = false;
+        $user_like->folder_id = null;
+        $user_like->update();
+
+        // Also remove the paper from all reading lists owned by this user.
+        $ownedListIds = ReadingList::find()
+            ->select('id')
+            ->where(['user_id' => $user_id])
+            ->column();
+        if (! empty($ownedListIds)) {
+            ReadingListPaper::deleteAll([
+                'reading_list_id' => $ownedListIds,
+                'paper_id' => $paper_id,
+            ]);
         }
     }
 

@@ -122,4 +122,31 @@
     $(document).on('click', '.reading-list-paper-menu', function (e) {
         e.stopPropagation();
     });
+
+    // Explicit "Remove from this list" (list page bookmark menu)
+    $(document).on('click', '.js-bookmark-remove-from-list', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const $link = $(this);
+        const listId = parseInt(String($link.data('reading-list-id') || '0'), 10);
+        const paperId = parseInt(String($link.data('paper-id') || '0'), 10);
+        if (!listId || !paperId) {
+            return;
+        }
+
+        $link.addClass('disabled').css('pointer-events', 'none');
+        postListAction(appBaseUrl + '/library/remove-paper-from-reading-list', {
+            reading_list_id: listId,
+            paper_id: paperId,
+        }).done(function () {
+            // Uncheck the matching list checkbox if present
+            $('.js-reading-list-paper-toggle[data-reading-list-id="' + listId + '"][data-paper-id="' + paperId + '"]')
+                .prop('checked', false);
+            if (listId === currentReadingListId()) {
+                fadeOutPaper(paperId);
+            }
+        }).fail(function () {
+            $link.removeClass('disabled').css('pointer-events', '');
+        });
+    });
 })(jQuery);

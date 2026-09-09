@@ -785,6 +785,60 @@ input[type="checkbox"].checkbox_filter:checked+label {
     accent-color: var(--main-color);
 }
 
+.bookmark-library-status-item {
+    list-style: none;
+}
+
+.bookmark-library-status-msg {
+    display: none;
+    margin: 4px 10px 8px;
+    padding: 8px 10px;
+    border-left: 3px solid #ccc;
+    background-color: #f5f5f5;
+    color: #555;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: normal;
+}
+
+.bookmark-library-status-msg.is-info,
+.bookmark-library-status-msg.is-success,
+.bookmark-library-status-msg.is-error {
+    display: block;
+}
+
+.bookmark-library-status-msg.is-success {
+    border-left-color: var(--main-color);
+    background-color: var(--transparent-color, #eef8f0);
+    color: #2d5a3a;
+}
+
+.bookmark-library-status-msg.is-info {
+    border-left-color: #999;
+}
+
+.bookmark-library-status-msg.is-error {
+    border-left-color: #d9534f;
+    background-color: #fdf2f2;
+    color: #a94442;
+}
+
+.bookmark-library-dropdown a.js-bookmark-remove {
+    color: #555;
+    text-decoration: none;
+}
+
+.bookmark-library-dropdown a.js-bookmark-remove:hover,
+.bookmark-library-dropdown a.js-bookmark-remove-from-list:hover {
+    color: #333;
+    text-decoration: none;
+}
+
+.bookmark-library-dropdown a.js-bookmark-remove-from-list {
+    color: #555;
+    text-decoration: none;
+}
+
 .reading-list-slug-note {
     margin-top: 8px;
     margin-bottom: 0;

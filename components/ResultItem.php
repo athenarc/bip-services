@@ -123,8 +123,8 @@ class ResultItem extends Widget {
     public $current_reading_list_id;
 
     /**
-     * When true (Finder), bookmark opens a combined library + reading-lists menu.
-     * When false (My Library), bookmark and list stay as separate icons.
+     * When true (Finder / Library), bookmark opens a combined remove + reading-lists menu.
+     * When false, bookmark is a direct like/unlike control.
      */
     public $bookmark_with_menu = false;
 

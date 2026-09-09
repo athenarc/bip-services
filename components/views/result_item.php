@@ -48,7 +48,7 @@ $item = $this->context;
                             <i class="fa-solid fa-list"></i>
                         </a>
                         <ul class="dropdown-menu reading-list-paper-menu" data-paper-id="<?= (int) $item->internal_id ?>">
-                            <li class="dropdown-header reading-list-paper-menu-header">Add to a reading list</li>
+                            <li class="dropdown-header reading-list-paper-menu-header">Organise in lists</li>
                             <?php foreach ($item->own_reading_lists as $rl): ?>
                                 <?php
                                     $checked = in_array((int) $rl->id, array_map('intval', $item->paper_reading_list_ids ?: []), true);

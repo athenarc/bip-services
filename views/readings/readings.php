@@ -129,7 +129,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     <?php endif; ?>
                     <small class="grey-text reading-powered-by">Powered-by <a href="<?= Url::to(['/library']) ?>" class="green-bip"><?= Html::img('@web/img/bip-minimal.png', ['alt' => 'BIP! Library', 'style' => 'height:14px; width:auto;']) ?></a></small>
                 <?php else: ?>
-                    My Library
+                    All bookmarks
                 <?php endif; ?>
                 </span>
                 <?php if ($showCreateReadingListAction): ?>
@@ -226,8 +226,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
                 <div id="reading-lists-nav-collapse" class="collapse reading-lists-nav-compact-panel">
                     <div class="well well-sm reading-lists-nav-compact-well">
                         <h5 class="toc-heading reading-lists-main-heading">
-                            <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>My Library</strong></a>
-                            <span role="button" data-toggle="popover" data-placement="auto" title="<b>My Library</b>" data-content="<div><span class='green-bip'></span> All your saved works.</div>">
+                            <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>All bookmarks</strong></a>
+                            <span role="button" data-toggle="popover" data-placement="auto" title="<b>All bookmarks</b>" data-content="<div><span class='green-bip'></span> Your complete bookmark collection — filter and organise from here.</div>">
                                 <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                             </span>
                         </h5>
@@ -300,8 +300,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
     <div class="sidebar">
         <div id="toc-panel" class="sidebar-body">
             <h5 class="toc-heading reading-lists-main-heading">
-                <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>My Library</strong></a>
-                <span role="button" data-toggle="popover" data-placement="auto" title="<b>My Library</b>" data-content="<div><span class='green-bip'></span> All your saved works.</div>">
+                <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>All bookmarks</strong></a>
+                <span role="button" data-toggle="popover" data-placement="auto" title="<b>All bookmarks</b>" data-content="<div><span class='green-bip'></span> Your complete bookmark collection — filter and organize from here.</div>">
                     <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                 </span>
             </h5>
@@ -616,6 +616,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                         'own_reading_lists' => $edit_perm ? $own_reading_lists : [],
                         'paper_reading_list_ids' => $paper_reading_list_ids[$pid] ?? [],
                         'current_reading_list_id' => isset($current_reading_list) ? (int) $current_reading_list->id : null,
+                        'bookmark_with_menu' => (bool) $edit_perm,
                         'show' => [
                             'concepts' => true,
                             'tags' => true,
