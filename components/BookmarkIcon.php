@@ -47,6 +47,9 @@ class BookmarkIcon extends Widget {
     /** @var int|null */
     public $current_reading_list_id;
 
+    /** Show inline "Add new list" in the organise menu */
+    public $show_add_new_list = false;
+
     /*
      * Widget initialisation a.k.a. setting widget properties
      */
@@ -66,6 +69,7 @@ class BookmarkIcon extends Widget {
             'own_reading_lists' => $this->own_reading_lists,
             'paper_reading_list_ids' => $this->paper_reading_list_ids,
             'current_reading_list_id' => $this->current_reading_list_id,
+            'show_add_new_list' => $this->show_add_new_list,
         ]);
     }
 }

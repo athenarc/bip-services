@@ -408,6 +408,7 @@ if ($in_space) {
                                     'own_reading_lists' => $own_reading_lists,
                                     'paper_reading_list_ids' => $paper_reading_list_ids[(int) $result['internal_id']] ?? [],
                                     'bookmark_with_menu' => true,
+                                    'show_add_new_list' => true,
                                 ]);
                             } ?>
                         </div>

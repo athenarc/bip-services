@@ -841,20 +841,45 @@ input[type="checkbox"].checkbox_filter:checked+label {
     color: #a94442;
 }
 
-.bookmark-library-dropdown a.js-bookmark-remove {
-    color: #555;
+/* Beat Bootstrap .dropdown-menu > li > a { color: #333 } */
+.reading-list-paper-menu a.grey-link {
+    color: grey;
     text-decoration: none;
 }
 
-.bookmark-library-dropdown a.js-bookmark-remove:hover,
-.bookmark-library-dropdown a.js-bookmark-remove-from-list:hover {
-    color: #333;
+.reading-list-paper-menu a.js-add-new-list-toggle {
+    display: flex;
+    justify-content: center;
+    color: var(--main-color);
     text-decoration: none;
 }
 
-.bookmark-library-dropdown a.js-bookmark-remove-from-list {
-    color: #555;
-    text-decoration: none;
+.reading-list-paper-menu a.js-add-new-list-toggle:hover {
+    color: var(--darker-color);
+}
+
+.reading-list-paper-menu a i {
+    width: 1.1em;
+    margin-right: 6px;
+    text-align: center;
+}
+
+.bookmark-add-new-list-form {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 4px 14px 10px;
+}
+
+.bookmark-add-new-list-form .js-add-new-list-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.bookmark-add-new-list-form .js-add-new-list-title:focus {
+    border-color: var(--main-color);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.075), 0 0 6px var(--transparent-color);
+    outline: 0;
 }
 
 .reading-list-slug-note {

@@ -38,6 +38,7 @@ $item = $this->context;
                             'own_reading_lists' => $item->own_reading_lists ?: [],
                             'paper_reading_list_ids' => $item->paper_reading_list_ids ?: [],
                             'current_reading_list_id' => $item->current_reading_list_id ?? null,
+                            'show_add_new_list' => ! empty($item->show_add_new_list),
                         ]);
                     ?>
                     </span>
@@ -47,7 +48,7 @@ $item = $this->context;
                         <a href="#" class="grey-link dropdown-toggle" data-toggle="dropdown" title="Add to reading list" aria-haspopup="true" aria-expanded="false">
                             <i class="fa-solid fa-list"></i>
                         </a>
-                        <ul class="dropdown-menu reading-list-paper-menu" data-paper-id="<?= (int) $item->internal_id ?>">
+                        <ul class="dropdown-menu reading-list-paper-menu grey-text" data-paper-id="<?= (int) $item->internal_id ?>">
                             <li class="dropdown-header reading-list-paper-menu-header">Organise in lists</li>
                             <?php foreach ($item->own_reading_lists as $rl): ?>
                                 <?php

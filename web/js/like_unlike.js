@@ -46,6 +46,8 @@ $(document).ready(() => {
         const showBookmarkedUi = function () {
             $removeItem.show();
             $listsDivider.show();
+            $dropdown.find('.js-bookmark-lists-header').show();
+            $dropdown.find('.js-add-new-list-item').show();
             $listToggles.prop('disabled', false);
         };
 
@@ -122,6 +124,9 @@ $(document).ready(() => {
             if ($dropdown.length) {
                 $dropdown.find('.js-bookmark-remove-item').hide();
                 $dropdown.find('.js-bookmark-lists-divider').hide();
+                $dropdown.find('.js-bookmark-lists-header').hide();
+                $dropdown.find('.js-add-new-list-item').hide();
+                $dropdown.find('.js-add-new-list-form').hide();
                 $dropdown.find('.js-reading-list-paper-toggle').prop('disabled', true).prop('checked', false);
                 $dropdown.find('.js-bookmark-library-status')
                     .removeClass('is-error is-success is-info')

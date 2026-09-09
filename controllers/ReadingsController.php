@@ -645,6 +645,68 @@ class ReadingsController extends BaseController {
         ];
     }
 
+    /**
+     * Create a reading list with a title and add the given bookmarked paper to it.
+     */
+    public function actionCreateReadingListWithPaper() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
+
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+        $title = trim((string) Yii::$app->request->post('title', ''));
+
+        if ($paper_id <= 0 || $title === '') {
+            throw new \yii\web\BadRequestHttpException('Title and paper are required.');
+        }
+
+        if (mb_strlen($title) > 100) {
+            throw new \yii\web\BadRequestHttpException('Title must be at most 100 characters.');
+        }
+
+        $isBookmarked = UsersLikes::find()
+            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
+            ->exists();
+        if (! $isBookmarked) {
+            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
+        }
+
+        $paperExists = (new \yii\db\Query())
+            ->from('pmc_paper')
+            ->where(['internal_id' => $paper_id])
+            ->exists();
+        if (! $paperExists) {
+            throw new \yii\web\NotFoundHttpException('Paper not found.');
+        }
+
+        $reading_list = new ReadingList();
+        $reading_list->user_id = $user_id;
+        $reading_list->title = $title;
+        $reading_list->is_public = 0;
+        $reading_list->default_sort = 'year';
+        $maxNavOrder = (int) ReadingList::find()->where(['user_id' => $user_id])->max('nav_order');
+        $reading_list->nav_order = $maxNavOrder + 1;
+
+        if (! $reading_list->save()) {
+            $errors = $reading_list->getFirstErrors();
+            throw new \yii\web\BadRequestHttpException(reset($errors) ?: 'Could not create reading list.');
+        }
+
+        ReadingListPaper::addPaper((int) $reading_list->id, $paper_id);
+
+        return [
+            'success' => true,
+            'reading_list' => [
+                'id' => (int) $reading_list->id,
+                'title' => $reading_list->title,
+            ],
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+        ];
+    }
+
     public function actionRemovePaperFromReadingList() {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
         $user_id = Yii::$app->user->id;

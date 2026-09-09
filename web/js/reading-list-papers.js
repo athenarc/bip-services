@@ -149,4 +149,98 @@
             $link.removeClass('disabled').css('pointer-events', '');
         });
     });
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // Inline "Add new list" in bookmark organise menu
+    $(document).on('click', '.js-add-new-list-toggle', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const $item = $(this).closest('.js-add-new-list-item');
+        const $form = $item.find('.js-add-new-list-form');
+        $form.toggle();
+        if ($form.is(':visible')) {
+            $item.find('.js-add-new-list-title').val('').focus();
+        }
+    });
+
+    $(document).on('keydown', '.js-add-new-list-title', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            $(this).closest('.js-add-new-list-item').find('.js-add-new-list-submit').trigger('click');
+        }
+    });
+
+    $(document).on('click', '.js-add-new-list-submit', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const $btn = $(this);
+        const $dropdown = $btn.closest('.bookmark-library-dropdown');
+        const $menu = $dropdown.find('.reading-list-paper-menu');
+        const $item = $btn.closest('.js-add-new-list-item');
+        const $input = $item.find('.js-add-new-list-title');
+        const title = String($input.val() || '').trim();
+        const paperId = parseInt(String($menu.data('paper-id') || '0'), 10);
+
+        if (!paperId || !title) {
+            $input.focus();
+            return;
+        }
+
+        $btn.prop('disabled', true);
+        $input.prop('disabled', true);
+        postListAction(appBaseUrl + '/library/create-reading-list-with-paper', {
+            paper_id: paperId,
+            title: title,
+        }).done(function (data) {
+            const list = data && data.reading_list ? data.reading_list : null;
+            if (!list || !list.id) {
+                return;
+            }
+
+            const $newOption = $(
+                '<li class="js-reading-list-option">' +
+                    '<label class="reading-list-paper-option">' +
+                        '<input type="checkbox" class="js-reading-list-paper-toggle" ' +
+                            'data-reading-list-id="' + list.id + '" ' +
+                            'data-paper-id="' + paperId + '" checked />' +
+                        '<span class="reading-list-paper-option-text">' + escapeHtml(list.title) + '</span>' +
+                    '</label>' +
+                '</li>'
+            );
+            $item.before($newOption);
+            $item.find('.js-add-new-list-form').hide();
+            $input.val('');
+
+            // Keep other Finder dropdowns in sync for the same paper when possible
+            $('.reading-list-paper-menu[data-paper-id="' + paperId + '"]').each(function () {
+                const $otherMenu = $(this);
+                if ($otherMenu.is($menu)) {
+                    return;
+                }
+                if ($otherMenu.find('.js-reading-list-paper-toggle[data-reading-list-id="' + list.id + '"]').length) {
+                    return;
+                }
+                const $otherAdd = $otherMenu.find('.js-add-new-list-item');
+                if ($otherAdd.length) {
+                    $otherAdd.before($newOption.clone());
+                }
+            });
+        }).fail(function (xhr) {
+            const msg = (xhr.responseJSON && xhr.responseJSON.message)
+                ? xhr.responseJSON.message
+                : 'Could not create the list. Please try again.';
+            window.alert(msg);
+        }).always(function () {
+            $btn.prop('disabled', false);
+            $input.prop('disabled', false);
+        });
+    });
 })(jQuery);

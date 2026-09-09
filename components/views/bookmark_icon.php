@@ -18,6 +18,7 @@ $paper_reading_list_ids = array_map('intval', $paper_reading_list_ids ?? []);
 $current_reading_list_id = $current_reading_list_id ?? null;
 $with_menu = ! empty($with_menu) && $user_logged != '';
 $onListPage = ! empty($current_reading_list_id);
+$show_add_new_list = ! empty($show_add_new_list);
 
 ?>
 
@@ -43,25 +44,25 @@ $onListPage = ! empty($current_reading_list_id);
                 <div class="bookmark-library-status-msg js-bookmark-library-status" role="status" aria-live="polite"></div>
             </li>
             <li class="js-bookmark-remove-item"<?= $isLiked ? '' : ' style="display:none;"' ?>>
-                <a href="#" class="reading-list-paper-option js-bookmark-remove" data-paper-id="<?= (int) $id_bookmark ?>">
-                    Remove from bookmarks
+                <a href="#" class="reading-list-paper-option js-bookmark-remove grey-link" data-paper-id="<?= (int) $id_bookmark ?>">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i> Remove from bookmarks
                 </a>
             </li>
             <?php if ($onListPage): ?>
                 <li class="js-bookmark-remove-from-list-item">
                     <a href="#"
-                       class="reading-list-paper-option js-bookmark-remove-from-list"
+                       class="reading-list-paper-option js-bookmark-remove-from-list grey-link"
                        data-reading-list-id="<?= (int) $current_reading_list_id ?>"
                        data-paper-id="<?= (int) $id_bookmark ?>">
-                        Remove from this list
+                        <i class="fa-solid fa-square-minus" aria-hidden="true"></i> Remove from this list
                     </a>
                 </li>
-            <?php elseif (! empty($own_reading_lists)): ?>
+            <?php else: ?>
                 <li role="separator" class="divider js-bookmark-lists-divider"<?= $isLiked ? '' : ' style="display:none;"' ?>></li>
-                <li class="dropdown-header reading-list-paper-menu-header">Organise in lists</li>
+                <li class="dropdown-header reading-list-paper-menu-header js-bookmark-lists-header"<?= $isLiked ? '' : ' style="display:none;"' ?>>Organise in lists</li>
                 <?php foreach ($own_reading_lists as $rl): ?>
                     <?php $checked = in_array((int) $rl->id, $paper_reading_list_ids, true); ?>
-                    <li>
+                    <li class="js-reading-list-option">
                         <label class="reading-list-paper-option">
                             <input type="checkbox"
                                    class="js-reading-list-paper-toggle"
@@ -75,12 +76,21 @@ $onListPage = ! empty($current_reading_list_id);
                         </label>
                     </li>
                 <?php endforeach; ?>
-            <?php else: ?>
-                <li class="bookmark-library-empty-lists">
-                    <div class="bookmark-library-status-msg is-info">
-                        No reading lists yet. Create one from My Library to organise papers here.
+                <?php if ($show_add_new_list): ?>
+                <li class="js-add-new-list-item"<?= $isLiked ? '' : ' style="display:none;"' ?>>
+                    <a href="#" class="reading-list-paper-option js-add-new-list-toggle">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add new list
+                    </a>
+                    <div class="bookmark-add-new-list-form js-add-new-list-form" style="display:none;">
+                        <input type="text"
+                               class="form-control input-sm js-add-new-list-title"
+                               maxlength="100"
+                               placeholder="Name your list"
+                               autocomplete="off" />
+                        <button type="button" class="btn btn-success btn-xs js-add-new-list-submit">Add</button>
                     </div>
                 </li>
+                <?php endif; ?>
             <?php endif; ?>
         </ul>
     </span>

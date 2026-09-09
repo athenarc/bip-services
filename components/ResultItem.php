@@ -128,6 +128,9 @@ class ResultItem extends Widget {
      */
     public $bookmark_with_menu = false;
 
+    /** Show "Add new list" inside the bookmark organise menu (Finder only). */
+    public $show_add_new_list = false;
+
     /*
      * Widget initialisation a.k.a. setting widget properties
      */
