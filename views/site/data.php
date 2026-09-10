@@ -185,6 +185,9 @@ $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\Jquer
             In addition to the badges library, BIP! currently maintains several other repositories that support research assessment:
             <ul>
                 <li>
+                    <strong>BIP! Services</strong> – the web UI of the BIP! Services itself 
+                    (<a href="https://github.com/athenarc/bip-services" class="main-green" target="_blank">repository</a>)
+                <li>
                     <strong>BIP! Ranker</strong> – a framework for ranking reasearch works based on multiple citation-based impact indicators 
                     (<a href="https://github.com/athenarc/Bip-Ranker" class="main-green" target="_blank">repository</a>, 
                     <a href="https://doi.org/10.5281/zenodo.10564109" class="main-green" target="_blank">10.5281/zenodo.10564109</a>)
