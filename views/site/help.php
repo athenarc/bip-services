@@ -30,10 +30,19 @@ $this->title = 'BIP! Services - Help';
 		<div class="col-md-3 sidebar">
 			<div id="toc-panel">
 				<div class="sidebar-body">
-					<h5 class="toc-heading"><a href="#create-bip-services-account" class="green-bip">Create a BIP! Services account</a></h5>
+					<h5 class="toc-heading"><a href="#bip-account" class="green-bip">BIP! Services account</a></h5>
+					<ul>
+						<li class="toc-item"><a href="#bip-account-in-a-nutshell" class="toc-link">In a nutshell</a></li>
+						<li class="toc-item"><a href="#create-bip-services-account" class="toc-link">Create a BIP! Services account</a></li>
+						<li class="toc-item"><a href="#customise-bip-services-account" class="toc-link">Customise your BIP! Services account</a></li>
+						<li class="toc-item"><a href="#delete-bip-services-account" class="toc-link">Delete your BIP! Services account</a></li>
+						<li class="toc-item"><a href="#reset-password" class="toc-link">Reset your password</a></li>
+
+					</ul>
 					<h5 class="toc-heading"><a href="#bip-scholar" class="green-bip">BIP! Scholar</a></h5>
 					<ul>
-						<li class="toc-item"><a href="#create-bip-scholar-academic-profile" class="toc-link">Create an academic profile</a></li>
+					<li class="toc-item"><a href="#bip-scholar-in-a-nutshell" class="toc-link">In a nutshell</a></li>	
+					<li class="toc-item"><a href="#create-bip-scholar-academic-profile" class="toc-link">Create a profile</a></li>
 					</ul>
 					<h5 class="toc-heading"><a href="#bip-finder" class="green-bip">BIP! Finder</a></h5>
 					<ul>
@@ -55,38 +64,101 @@ $this->title = 'BIP! Services - Help';
 
 		<div class="col-md-9 main-content">
 
-	<a href="#create-bip-services-account" class="no-underline"><h3 id="create-bip-services-account">Create a BIP! Services account</h3></a>
+	<a href="#bip-account" class="no-underline"><h3 id="bip-account">BIP! Services account</h3></a>
+
+	<a href="#bip-account-in-a-nutshell" class="no-underline"><h4 id="#bip-account-in-a-nutshell">In a nutshell</h3></a>
 	
 	<p class='help-text'>
-		Click the "<?= Html::a('Login', Url::to(['site/login']), ['class' => 'main-green']) ?>" button in the top-right of the BIP! Services website. 
+		A BIP! Services account is free of charge and provides access to advanced functionalities (e.g., AI features), as well as options for 
+		<a href="#customise-bip-services-account" class="main-green">customising</a> the services according to your individual needs.
+
+		A single account gives you access to all BIP! Services. Once you sign in to one service, you are automatically signed in to the other BIP! Services 
+		as well.
 	</p>
 
-	<?= Html::img('@web/img/help/help-1.png', ['alt' => 'Login', 'class' => 'img-responsive screenshot center-block', 'width' => 630, 'height' => 345]) ?>
+	<a href="#create-bip-services-account" class="no-underline"><h4 id="create-bip-services-account">Create a BIP! Services account</h3></a>
 	
 	<p class='help-text'>
-		Click the "<?= Html::a('Sign up', Url::to(['site/signup']), ['class' => 'main-green']) ?>" option that exists in the Login page.
+	There are two options for creating a BIP! Scholar account: using local credentials or linking your <a href="https://orcid.org/" class="main-green" target="_blank">ORCID</a> 
+	account. If you choose the first option, you will need to create and remember a password for your BIP! Scholar account. If you choose the second option, you can sign in to 
+	BIP! Scholar using your ORCID account credentials, without the need to create a separate password.
+	</p> 
+	
+	<p class="help-text">
+		<em>A) Local credentials approach.</em> Click the "<?= Html::a('Log In', Url::to(['site/login']), ['class' => 'main-green']) ?>" button in the top-right of the BIP! Services website. 
+		Then, click the "<?= Html::a('Sign up', Url::to(['site/signup']), ['class' => 'main-green']) ?>" option that exists in the Login page.
 	</p>
 
 	<?= Html::img('@web/img/help/help-2.png', ['alt' => 'Sign up', 'class' => 'img-responsive screenshot center-block', 'width' => 630, 'height' => 345]) ?>
 
 	<p class='help-text'>
-		Fill out the required fields in the form.
+		Fill out the required fields in the form, select whether you would like to create a <a href="https://bip.imsi.athenarc.gr/scholar" class="main-green" 
+		target="_blank"">BIP! Scholar</a> profile, and click the "Sign Up" button. After you confirm your email address, you will have your own BIP! Services 
+		account. 
 	</p>
-
-	<?= Html::img('@web/img/help/help-3.png', ['alt' => 'Sign up form', 'class' => 'img-responsive screenshot center-block', 'width' => 630, 'height' => 345]) ?>
 
 	<p class='help-text'>
-		Congratulations! You have created a BIP! Services account!
+	<em>B)  Linking ORCID approach.</em> Click the "<?= Html::a('Log In', Url::to(['site/login']), ['class' => 'main-green']) ?>" button in the top-right of the BIP! Services website. 
+	Then, click the "Or login with ORCID" option. You will be redirected to ORCID for authentication. 
+
+	<p class='help-text'>
+	When you choose to sign in using ORCID, BIP! Scholar does not store or have access to your ORCID password or other authentication credentials. Instead, ORCID acts as an 
+	identity provider (authentication intermediary). When you select the ORCID sign-in option, you are redirected to ORCID to authenticate securely using your ORCID credentials. 
+	Once authentication is successfully completed, ORCID sends BIP! Scholar a secure confirmation of your identity, along with the information that has been authorised for 
+	sharing. BIP! Scholar uses this information to sign you in and associate your ORCID identity with your BIP! Scholar account.
 	</p>
 
-	<?= Html::img('@web/img/help/help-4.png', ['alt' => 'Sign up form', 'class' => 'img-responsive screenshot center-block', 'width' => 630, 'height' => 345]) ?>
+	<a href="#customise-bip-services-account" class="no-underline"><h4 id="customise-bip-services-account">Customise a BIP! Services account</h3></a>
+
+	<p class='help-text'>
+	You can customise various parameters related to the functionality and behaviour of the BIP! Services to create a personalised experience that better suits 
+	your needs.
+
+	To access the customisation options, first sign in to your account. Then, click on your username in the top-right corner of the user interface and select 
+	"Settings". This will open a range of customisation options that allow you to adjust the BIP! Services according to your preferences and requirements.
+	</p>
+
+	<a href="#delete-bip-services-account" class="no-underline"><h4 id="delete-bip-services-account">Delete your BIP! Services account</h3></a>
+
+	<p class='help-text'>
+		If you wish to delete your account and all data associated with it that is stored by the BIP! Services, please submit your request to 
+		<a href="mailto:bip@athenarc.gr" class="main-green">bip@athenarc.gr</a>. 
+		Our support team will process your request as soon as possible. 
+	</p>	
+
+
+	<a href="#reset-password" class="no-underline"><h4 id="reset-password">Reset your password</h3></a>
+
+	<p class='help-text'>
+		Click the "<?= Html::a('Log In', Url::to(['site/login']), ['class' => 'main-green']) ?>" button in the top-right corner of the BIP! Services 
+		website.
+
+		On the Login page, click the "<?= Html::a('Forgot Password?', Url::to(['site/requestreset']), ['class' => 'main-green']) ?>" option.
+
+		Enter your email address and follow the instructions provided in the email you receive. These instructions will guide you through the process 
+		of setting a new password for your account. 
+	</p>
 
 	<a href="#bip-scholar" class="no-underline"><h3 id="bip-scholar">BIP! Scholar</h3></a>
 
-	<a href="#create-bip-scholar-academic-profile" class="no-underline"><h4 id="create-bip-scholar-academic-profile">Create a BIP! Scholar academic profile</h4></a>
+	<a href="#bip-scholar-in-a-nutshell" class="no-underline"><h4 id="bip-scholar-in-a-nutshell">In a nutshell</h4></a>
 
 	<p class='help-text'>
-		Go to the main <?= Html::a('BIP! Scholar', Url::to(['scholar/index']), ['class' => 'main-green']) ?> page and click the "<?= Html::a('Create Profile', Url::to(['scholar/profile']), ['class' => 'main-green']) ?>" button. 
+		BIP! Scholar enables researchers to create academic profiles showcasing their research activities and career achievements, enriched with contextual 
+		information such as <a href="https://credit.niso.org/" class="main-green" target="_blank">CRediT</a> roles, indicators, and narratives.
+
+		The platform provides a range of profile templates that go beyond traditional publication-based CVs, including track-record, narrative, and hybrid 
+		formats, supporting more responsible and inclusive representations of research careers. Many templates can also be dynamically customised by viewers 
+		to focus on specific topics, roles, or types of research activity. 
+
+		Finally, research assessment experts, exploring new ways to assess and represent research contributions, can create and share your own profile 
+		templates, invite volunteer researchers to use them, and gather real-world feedback to refine and improve their ideas.
+	</p>
+
+	<a href="#create-bip-scholar-academic-profile" class="no-underline"><h4 id="create-bip-scholar-academic-profile">Create a profile</h4></a>
+
+	<p class='help-text'>
+		Go to the main <?= Html::a('BIP! Scholar', Url::to(['scholar/index']), ['class' => 'main-green']) ?> page, sign in and, then, click the "<?= Html::a('Create Profile', Url::to(['scholar/profile']), ['class' => 'main-green']) ?>" button. 
 	</p>
 
 	<?= Html::img('@web/img/help/help-5.png', ['alt' => 'Create Scholar profile', 'class' => 'img-responsive screenshot center-block', 'width' => 630, 'height' => 345]) ?>
@@ -94,8 +166,6 @@ $this->title = 'BIP! Services - Help';
 	<p class='help-text'>
 		On the new page, click "Link with your ORCID" and follow the ORCID system's instructions to grant permission for syncing your ORCID account with your BIP! Scholar profile.
 	</p>
-
-	<?= Html::img('@web/img/help/help-6.png', ['alt' => 'Create Scholar profile', 'class' => 'img-responsive screenshot center-block', 'width' => 630, 'height' => 345]) ?>
 
 	<p class='help-text'>
 		That's it! Your BIP! Scholar profile is now created and includes all public records from your ORCID profile. By default, all profiles remain private for self-monitoring unless you choose to make them public for sharing with everyone.
@@ -107,7 +177,8 @@ $this->title = 'BIP! Services - Help';
 	<a href="#bip-finder-in-a-nutshell" class="no-underline"><h4 id="bip-finder-in-a-nutshell">In a nutshell</h4></a>
 
 	<p class='help-text'>
-		BIP! Finder is an advanced academic search engine that allows literature exploration and scientific knowledge discovery. It is built upon the OpenAIRE Graph, a comprehensive knowledge base of scientific publications and research outputs.
+		BIP! Finder is an advanced academic search engine that allows literature exploration and scientific knowledge discovery. It is built upon the 
+		<a href="https://graph.openaire.eu/" class="main-green" target="_blank">OpenAIRE Graph</a>, a comprehensive knowledge base of scientific publications and research outputs.
 	</p>
 
 	<a href="#bip-finder-search" class="no-underline"><h4 id="bip-finder-search">Search</h4></a>
