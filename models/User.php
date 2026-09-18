@@ -150,6 +150,39 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         $this->password = \Yii::$app->security->generatePasswordHash($password);
     }
 
+    public function isEmailVerified(): bool {
+        return ! empty($this->email_verified_at);
+    }
+
+    public function generateEmailVerificationToken(): void {
+        $this->email_verify_token = Yii::$app->security->generateRandomString(64);
+        $this->email_verify_expires = date('Y-m-d H:i:s', strtotime('+24 hours'));
+    }
+
+    public function clearEmailVerificationToken(): void {
+        $this->email_verify_token = null;
+        $this->email_verify_expires = null;
+    }
+
+    public function markEmailVerified(): void {
+        $this->email_verified_at = date('Y-m-d H:i:s');
+        $this->clearEmailVerificationToken();
+    }
+
+    /**
+     * @return static|null
+     */
+    public static function findByEmailVerifyToken(string $token) {
+        if ($token === '') {
+            return null;
+        }
+
+        return static::find()
+            ->where(['email_verify_token' => $token])
+            ->andWhere(['>', 'email_verify_expires', date('Y-m-d H:i:s')])
+            ->one();
+    }
+
     public function getAuthKey() {
         return $this->authKey;
     }
@@ -170,6 +203,7 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
      */
     public function canUseAiModel(string $modelId): bool {
         $models = Yii::$app->params['aiModels'];
+
         if (! isset($models[$modelId])) {
             return false;
         }

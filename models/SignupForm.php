@@ -16,6 +16,8 @@ class SignupForm extends Model {
 
     public $password;
 
+    public $password_repeat;
+
     public $email;
 
     public $rememberMe = true;
@@ -28,41 +30,52 @@ class SignupForm extends Model {
 
     public $auth_id;
 
+    /** @var bool ORCID signup only: also create BIP! Scholar profile */
+    public $create_scholar_profile = false;
+
     private $_user = false;
 
     /**
      * @return array the validation rules.
      */
     public function rules() {
+        $passwordWhen = function ($model) {
+            return empty($model->auth_id);
+        };
+        $passwordWhenClient = "function (attribute, value) {
+                return !$('#" . Html::getInputId($this, 'auth_id') . "').val();
+            }";
+
         return [
-            //Username Rules
             ['username', 'trim'],
-            ['username', 'unique', 'targetClass' => 'app\models\User', 'message' => 'This username has already been taken.'],
-            // username and password are both required
             ['username', 'required'],
-            //ADD USERNAME MAX LENGTH
-            ['username', 'string', 'max' => 30],
-            //Email rules
+            ['username', 'string', 'min' => 3, 'max' => 30],
+            ['username', 'match', 'pattern' => '/^[a-zA-Z0-9._-]+$/',
+                'message' => 'Username may only contain letters, numbers, dots, underscores and hyphens.'],
+            ['username', 'unique', 'targetClass' => User::class, 'message' => 'This username has already been taken.'],
+
+            ['email', 'filter', 'filter' => function ($value) {
+                return mb_strtolower(trim((string) $value));
+            }],
             ['email', 'required', 'message' => 'Email cannot be blank'],
             ['email', 'email'],
             ['email', 'string', 'max' => 50],
-            ['email', 'unique', 'targetClass' => 'app\models\User', 'message' => 'Email already exists.'],
-            //Password rules
-            ['password', 'required', 'when' => function ($model) {
-                return empty($model->auth_id);
-            }, 'whenClient' => "function (attribute, value) {
-                return !$('#" . Html::getInputId($this, 'auth_id') . "').val();
-            }"],
-            ['password', 'string', 'min' => 6],
-            // rememberMe must be a boolean value
+            ['email', 'unique', 'targetClass' => User::class, 'message' => 'Email already exists.'],
+
+            ['password', 'required', 'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],
+            ['password', 'string', 'min' => 8, 'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],
+            ['password_repeat', 'required', 'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],
+            ['password_repeat', 'compare', 'compareAttribute' => 'password', 'message' => 'Passwords do not match.',
+                'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],
+
             ['rememberMe', 'boolean'],
+            ['create_scholar_profile', 'boolean'],
 
             ['captcha', 'required'],
             ['captcha', 'captcha'],
 
             ['auth_id', 'string'],
             ['auth_provider', 'string'],
-
             ['auth_id', 'validateAuthId'],
         ];
     }
@@ -75,6 +88,8 @@ class SignupForm extends Model {
             'captcha' => 'Verification Code',
             'auth_provider' => 'Provider',
             'auth_id' => 'Identifier',
+            'password_repeat' => 'Confirm password',
+            'create_scholar_profile' => 'Also create a BIP! Scholar profile',
         ];
     }
 
@@ -87,45 +102,30 @@ class SignupForm extends Model {
     }
 
     /**
-     * Validates the username
-     * This method serves as the inline validation for username.
+     * Sign up the user (unverified email until they click the mail link).
      *
-     * @param string $attribute the attribute currently being validated
-     * @param array $params the additional name-value pairs given in the rule
-     */
-    public function validateUsername($attribute, $params) {
-        if (! $this->hasErrors()) {
-            $user = $this->getUser();
-
-            if (! $user->validateUsername($this->username)) {
-                $this->addError($attribute, 'Username already exists!');
-            }
-        }
-    }
-
-    /*
-     * Sign up the user
+     * @return User|null
      */
     public function signup() {
         if (! $this->validate()) {
             return null;
         }
 
-        // Create new user record and insert it
         $user = new User();
         $user->username = $this->username;
         $user->email = $this->email;
-        $user->auth_provider = $this->auth_provider;
-        $user->auth_id = $this->auth_id;
+        $user->auth_provider = $this->auth_provider ?: null;
+        $user->auth_id = $this->auth_id ?: null;
         $user->role = User::ROLE_USER;
+        $user->email_verified_at = null;
         $user->setPassword($this->password);
+        $user->generateEmailVerificationToken();
 
-        // Save the user
-        if ($user->save()) {
-            return $user; // Return the saved user object
+        if (! $user->save()) {
+            return null;
         }
 
-        return null;
+        return $user;
     }
 
     /**

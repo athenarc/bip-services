@@ -40,6 +40,7 @@ use Yii;
 use yii\data\Pagination;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
 use yii\web\NotFoundHttpException;
@@ -770,41 +771,114 @@ class SiteController extends BaseController {
      * Sign Up action
      */
     public function actionSignup() {
-        /*
-         * If we already are not guest, return to homepage
-         */
         if (! Yii::$app->user->isGuest) {
             return $this->goHome();
         }
 
-        //Create sign up form
         $model = new SignupForm();
-
-        // load sign up model with post data
         $model_loaded = $model->load(Yii::$app->request->post());
 
-        // when registering a new user WITH ORCID,
-        // generate a random password so that they can restore it later
+        // ORCID signup: generate a random password (user can reset later)
         if ($model_loaded && ! $model->password) {
-            $model->password = Yii::$app->security->generateRandomString(10);
+            $model->password = Yii::$app->security->generateRandomString(12);
+            $model->password_repeat = $model->password;
+        }
+
+        // Prefill hidden ORCID fields from session on GET
+        if (! $model_loaded) {
+            $model->auth_provider = Yii::$app->session->get('auth_provider');
+            $model->auth_id = Yii::$app->session->get('auth_id');
         }
 
         if ($model_loaded && ($user = $model->signup())) {
-            // After signup is completed, log user in and go back
-            $loginModel = new LoginForm();
-            $loginModel->username = $model->username;
-            $loginModel->password = $model->password;
+            $this->sendEmailVerificationMail($user);
 
-            // Attempt to log the user in
-            if ($loginModel->login()) {
-                return $this->redirect(['site/index']);
+            // Optional Scholar profile for ORCID signup
+            if (! empty($model->auth_id) && $model->create_scholar_profile) {
+                $existing = Researcher::findOne(['orcid' => $model->auth_id]);
+
+                if ($existing) {
+                    Yii::$app->session->setFlash('error', 'This ORCID is already linked to another Scholar profile. Your account was created, but the Scholar profile was not.');
+                } else {
+                    $accessToken = Yii::$app->session->get('orcid_access_token', '');
+                    $name = Yii::$app->session->get('orcid_name', $user->username);
+                    Researcher::add($user->id, $model->auth_id, $accessToken, $name);
+                }
             }
-            // handle the case where login fails after signup
-            Yii::$app->session->setFlash('error', 'Login failed after signup. Please contact the administrators.');
+
+            $this->clearOrcidSignupSession();
+
+            return $this->render('check_email', [
+                'email' => $user->email,
+                'username' => $user->username,
+            ]);
         }
 
-        //Render signup view
         return $this->render('signup', ['model' => $model]);
+    }
+
+    /**
+     * Confirm email via token from verification mail.
+     */
+    public function actionVerifyEmail($token = null) {
+        $token = $token ?: Yii::$app->request->get('token');
+        $user = User::findByEmailVerifyToken((string) $token);
+
+        if (! $user) {
+            Yii::$app->session->setFlash('error', 'This verification link is invalid or has expired. Please request a new one.');
+
+            return $this->redirect(['site/resend-verification']);
+        }
+
+        $user->markEmailVerified();
+        $user->save(false, ['email_verified_at', 'email_verify_token', 'email_verify_expires']);
+
+        Yii::$app->session->setFlash('success', 'Your email has been verified. You can now log in.');
+
+        return $this->redirect(['site/login']);
+    }
+
+    /**
+     * Resend email verification link.
+     */
+    public function actionResendVerification() {
+        if (! Yii::$app->user->isGuest) {
+            return $this->goHome();
+        }
+
+        $email = trim((string) Yii::$app->request->post('email', Yii::$app->request->get('email', '')));
+        $email = mb_strtolower($email);
+
+        if (Yii::$app->request->isPost) {
+            $lastSent = Yii::$app->session->get('email_verify_resend_at');
+
+            if ($lastSent && (time() - (int) $lastSent) < 60) {
+                Yii::$app->session->setFlash('error', 'Please wait a minute before requesting another verification email.');
+
+                return $this->render('resend_verification', ['email' => $email]);
+            }
+
+            if ($email === '') {
+                Yii::$app->session->setFlash('error', 'Please enter your email address.');
+
+                return $this->render('resend_verification', ['email' => $email]);
+            }
+
+            $user = User::findOne(['email' => $email]);
+            // Always show a generic success to avoid account enumeration
+            if ($user && ! $user->isEmailVerified()) {
+                $user->generateEmailVerificationToken();
+                $user->save(false, ['email_verify_token', 'email_verify_expires']);
+                $this->sendEmailVerificationMail($user);
+            }
+
+            Yii::$app->session->set('email_verify_resend_at', time());
+            Yii::$app->session->setFlash('success', 'If an unverified account exists for that email, a new confirmation link has been sent.');
+
+            return $this->redirect(['site/login']);
+        }
+
+        return $this->render('resend_verification', ['email' => $email]);
     }
 
     /**
@@ -1776,11 +1850,21 @@ class SiteController extends BaseController {
             if (! $user) {
                 Yii::$app->session->set('auth_provider', 'ORCID');
                 Yii::$app->session->set('auth_id', $auth_id);
+                Yii::$app->session->set('orcid_access_token', $orcid_data->access_token ?? '');
+                Yii::$app->session->set('orcid_name', $orcid_data->name ?? '');
 
                 return $this->redirect(['site/signup']);
             }
 
             Yii::$app->user->login($user);
+
+            if (! $user->isEmailVerified()) {
+                Yii::$app->session->setFlash(
+                    'warning',
+                    'Your BIP! email is not verified yet. Please confirm it when you can: '
+                    . Html::a('resend verification email', ['site/resend-verification', 'email' => $user->email], ['class' => 'main-green'])
+                );
+            }
 
             return $this->redirect(['site/index']);
         }
@@ -1966,6 +2050,24 @@ class SiteController extends BaseController {
         }
 
         return $this->render('change_password', ['model' => $model]);
+    }
+
+    private function sendEmailVerificationMail(User $user): void {
+        Yii::$app->mailer->compose('emailVerification', [
+            'username' => $user->username,
+            'token' => $user->email_verify_token,
+        ])
+            ->setFrom([Yii::$app->params['adminEmail'] => 'Bip! Services'])
+            ->setTo($user->email)
+            ->setSubject('Confirm your email on BIP! Services')
+            ->send();
+    }
+
+    private function clearOrcidSignupSession(): void {
+        Yii::$app->session->remove('auth_provider');
+        Yii::$app->session->remove('auth_id');
+        Yii::$app->session->remove('orcid_access_token');
+        Yii::$app->session->remove('orcid_name');
     }
 
     private function prepareSearchModels() {

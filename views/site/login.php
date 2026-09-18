@@ -10,13 +10,22 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 $this->title = 'Login';
-//$this->params['breadcrumbs'][] = $this->title;
 ?>
 <div class="container site-login">
     <h1><?= Html::encode($this->title) ?></h1>
-    
+
+    <?php if (Yii::$app->session->hasFlash('success')): ?>
+        <div class="alert alert-success"><?= Yii::$app->session->getFlash('success') ?></div>
+    <?php endif; ?>
+    <?php if (Yii::$app->session->hasFlash('error')): ?>
+        <div class="alert alert-danger"><?= Yii::$app->session->getFlash('error') ?></div>
+    <?php endif; ?>
+    <?php if (Yii::$app->session->hasFlash('warning')): ?>
+        <div class="alert alert-warning"><?= Yii::$app->session->getFlash('warning') ?></div>
+    <?php endif; ?>
+
     <?php if ($model->postMsg != '' && $model->postMsg != null): ?>
-        <?= "<p class='text-warning'>{$model->postMsg}</p>" ?>
+        <?= "<p class='text-warning'>" . Html::encode($model->postMsg) . '</p>' ?>
     <?php endif; ?>
 
     <p>Please fill out the following fields to login:</p>
@@ -30,13 +39,45 @@ $this->title = 'Login';
         ],
     ]); ?>
 
-    <?= $form->field($model, 'username')->textInput(['autofocus' => true, 'maxlength' => 30, 'class' => 'search-box  form-control']) ?>
+    <?php if ($model->needsEmailVerification): ?>
+        <?php
+            $user = $model->getUser();
+            $resendEmail = $user ? $user->email : '';
+        ?>
+        <div class="alert alert-warning clearfix">
+            Please verify your email before logging in. Check your inbox for the confirmation link.
+            <?= Html::a('Resend verification email', ['site/resend-verification', 'email' => $resendEmail], [
+                'class' => 'main-green',
+                'style' => 'margin-left: 6px;',
+            ]) ?>
+        </div>
+    <?php else: ?>
+        <?= $form->errorSummary($model, ['class' => 'alert alert-danger']) ?>
+    <?php endif; ?>
 
-    <?= $form->field($model, 'password')->passwordInput(['maxlength' => 50, 'class' => 'search-box  form-control']) ?>
-    <div class="col-lg-offset-1"><a href="<?= Url::to(['site/requestreset']) ?>" class="main-green">Forgot Password?</a></div> 
+    <?= $form->field($model, 'username')->textInput([
+        'autofocus' => true,
+        'maxlength' => 30,
+        'class' => 'search-box form-control',
+        'autocomplete' => 'username',
+    ]) ?>
 
-    <?=  CustomBootstrapCheckboxList::widget(['name' => 'rememberMe', 'model' => $model, 'form' => $form, 'item_class' => 'checkbox checkbox-custom checkbox-inline']); ?>
- 
+    <?= $form->field($model, 'password')->passwordInput([
+        'maxlength' => 50,
+        'class' => 'search-box form-control',
+        'autocomplete' => 'current-password',
+    ]) ?>
+    <div class="col-lg-offset-1">
+        <a href="<?= Url::to(['site/requestreset']) ?>" class="main-green">Forgot Password?</a>
+    </div>
+
+    <?= CustomBootstrapCheckboxList::widget([
+        'name' => 'rememberMe',
+        'model' => $model,
+        'form' => $form,
+        'item_class' => 'checkbox checkbox-custom checkbox-inline',
+    ]); ?>
+
     <div class="form-group">
         <div class="col-lg-offset-1 col-lg-11">
             <?= Html::submitButton('Log In', ['class' => 'btn btn-custom-color col-lg-3', 'name' => 'login-button']) ?>
@@ -51,6 +92,5 @@ $this->title = 'Login';
 
     <div class="orcid-login" style="margin-top: 5em;">
         <p>Or login with <?= Html::a('ORCID <i class="fa-brands fa-orcid" title="Show profile on ORCID"></i>', ['site/orcid-login'], ['class' => 'btn btn-default']) ?></p>
-
     </div>
 </div>
