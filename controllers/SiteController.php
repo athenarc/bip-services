@@ -1902,6 +1902,7 @@ class SiteController extends BaseController {
             $summarizePayload = [
                 'papers' => $papers,
                 'topic_name' => $isScholarSummary ? $profileName : $keywords,
+                'model' => Yii::$app->user->identity->getAiModel(),
             ];
 
             if ($isScholarSummary) {
