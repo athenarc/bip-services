@@ -80,8 +80,12 @@ $(document).ready(function () {
         }
 
         function updateUsageInfo(used, limit) {
+            const modelLabel = String($button.attr('data-ai-model-label') || '').trim();
+            const modelLine = modelLabel
+                ? `<div class="summary-model-info">This summary was generated with ${$('<div>').text(modelLabel).html()}.</div>`
+                : '';
             $summaryUsageInfo
-                .html(`You have used <b>${used}</b> out of <b>${limit}</b> AI Assistant attempts for today. Limit resets every 24 hours.`)
+                .html(`${modelLine}You have used <b>${used}</b> out of <b>${limit}</b> AI Assistant attempts for today. Limit resets every 24 hours.`)
                 .show();
         }
 

@@ -23,7 +23,7 @@ class SummaryUsage extends ActiveRecord {
             return true;
         }
 
-        $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 20);
+        $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40);
 
         $count = self::find()
             ->where(['user_id' => $userId])
@@ -57,8 +57,8 @@ class SummaryUsage extends ActiveRecord {
             return false;
         }
 
-        // Get threshold from admin_options or fallback to 20
-        $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 20);
+        // Get threshold from admin_options or fallback to 40
+        $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40);
 
         // Count user summaries today
         $count = self::find()
@@ -84,5 +84,18 @@ class SummaryUsage extends ActiveRecord {
         }
 
         return ! empty($user->identity->ai_features);
+    }
+
+    /**
+     * Label of the current user's resolved AI model, or empty string for guests.
+     */
+    public static function currentAiModelLabel(): string {
+        $user = Yii::$app->user;
+
+        if ($user->isGuest || ! $user->identity) {
+            return '';
+        }
+
+        return $user->identity->getAiModelLabel();
     }
 }

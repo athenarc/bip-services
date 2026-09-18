@@ -20,7 +20,8 @@ $canShowSummaryButton = ! empty($element_config['enable_summary']) &&
     SummaryUsage::isAiAssistantEnabledForCurrentUser();
 
 if ($canShowSummaryButton) {
-    $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 20;
+    $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 40;
+    $aiModelLabel = SummaryUsage::currentAiModelLabel();
     // Use all_papers if available (for pagination support), otherwise fall back to current page papers
     $papersForSummary = ! empty($result['all_papers']) ? $result['all_papers'] : $papers;
     $paperIdsForSummary = json_encode(array_map(function ($paper) {
@@ -49,6 +50,7 @@ if ($canShowSummaryButton) {
                 data-summary-mode="modal"
                 data-profile-user-id="<?= (int) ($profile_owner_user_id ?? 0) ?>"
                 data-profile-name="<?= Html::encode((string) ($profile_owner_name ?? '')) ?>"
+                data-ai-model-label="<?= Html::encode($aiModelLabel) ?>"
             >
                 <i class="fa-solid fa-wand-magic-sparkles"></i> Summarize top contributions
             </button>

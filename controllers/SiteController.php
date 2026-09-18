@@ -1910,7 +1910,7 @@ class SiteController extends BaseController {
             }
 
             $userId = Yii::$app->user->id;
-            $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 20;
+            $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 40;
 
             if (! SummaryUsage::logAndCheckQuota($userId)) {
                 throw new \Exception("You have reached your daily quota of {$threshold} summarizations.");
@@ -2024,7 +2024,7 @@ class SiteController extends BaseController {
             return [
                 'quotaReached' => false,
                 'used' => 0,
-                'limit' => (int) (AdminOptions::getValue('summarize_button_threshold') ?? 20),
+                'limit' => (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40),
             ]; //true to block guests
         }
 

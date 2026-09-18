@@ -218,19 +218,28 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
     }
 
     /**
+     * Display label for a model id (Settings dropdown / summarize buttons).
+     */
+    public static function formatAiModelLabel(string $modelId): string {
+        $meta = Yii::$app->params['aiModels'][$modelId] ?? null;
+        $name = is_array($meta) ? (string) ($meta['name'] ?? $modelId) : (string) ($meta ?: $modelId);
+        $local = is_array($meta) && ! empty($meta['local']);
+
+        return $local ? ($name . ' (local)') : $name;
+    }
+
+    /**
      * Dropdown options for Settings (id => display label).
      * Local models get a visible "(local)" suffix. Admin-only models are omitted for non-admins.
      */
     public function aiModelOptions(): array {
         $options = [];
 
-        foreach (Yii::$app->params['aiModels'] as $id => $meta) {
+        foreach (array_keys(Yii::$app->params['aiModels']) as $id) {
             if (! $this->canUseAiModel($id)) {
                 continue;
             }
-            $name = is_array($meta) ? (string) ($meta['name'] ?? $id) : (string) $meta;
-            $local = is_array($meta) && ! empty($meta['local']);
-            $options[$id] = $local ? ($name . ' (local)') : $name;
+            $options[$id] = self::formatAiModelLabel($id);
         }
 
         return $options;
@@ -267,6 +276,13 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         }
 
         return self::defaultAiModel();
+    }
+
+    /**
+     * Display label for the resolved summarization model (matches Settings dropdown).
+     */
+    public function getAiModelLabel(): string {
+        return self::formatAiModelLabel($this->getAiModel());
     }
 
     /**
