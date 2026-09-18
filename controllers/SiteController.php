@@ -1856,15 +1856,17 @@ class SiteController extends BaseController {
                 return $this->redirect(['site/signup']);
             }
 
-            Yii::$app->user->login($user);
-
             if (! $user->isEmailVerified()) {
                 Yii::$app->session->setFlash(
                     'warning',
-                    'Your BIP! email is not verified yet. Please confirm it when you can: '
-                    . Html::a('resend verification email', ['site/resend-verification', 'email' => $user->email], ['class' => 'main-green'])
+                    'Please verify your email before logging in. Check your inbox for the confirmation link. '
+                    . Html::a('Resend verification email', ['site/resend-verification', 'email' => $user->email], ['class' => 'main-green'])
                 );
+
+                return $this->redirect(['site/login']);
             }
+
+            Yii::$app->user->login($user);
 
             return $this->redirect(['site/index']);
         }
