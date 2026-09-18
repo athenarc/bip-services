@@ -49,6 +49,9 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
             [['role'], 'in', 'range' => self::roles()],
             [['keyword_relevance'], 'default', 'value' => self::KEYWORD_RELEVANCE_COMBINED],
             [['keyword_relevance'], 'in', 'range' => array_keys(self::keywordRelevanceModes())],
+            [['ai_model'], 'string', 'max' => 100],
+            [['ai_model'], 'default', 'value' => null],
+            [['ai_model'], 'in', 'range' => array_keys(Yii::$app->params['aiModels']), 'skipOnEmpty' => true],
         ];
     }
 
@@ -160,6 +163,73 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
             self::KEYWORD_RELEVANCE_IMPACT_ONLY => 'Impact only',
             self::KEYWORD_RELEVANCE_KEYWORDS_ONLY => 'Keywords only',
         ];
+    }
+
+    /**
+     * Whether this user may use the given model id.
+     */
+    public function canUseAiModel(string $modelId): bool {
+        $models = Yii::$app->params['aiModels'];
+        if (! isset($models[$modelId])) {
+            return false;
+        }
+
+        $meta = $models[$modelId];
+        $adminOnly = is_array($meta) && ! empty($meta['adminOnly']);
+
+        return ! $adminOnly || $this->hasAdminPanelAccess();
+    }
+
+    /**
+     * Dropdown options for Settings (id => display label).
+     * Local models get a visible "(local)" suffix. Admin-only models are omitted for non-admins.
+     */
+    public function aiModelOptions(): array {
+        $options = [];
+
+        foreach (Yii::$app->params['aiModels'] as $id => $meta) {
+            if (! $this->canUseAiModel($id)) {
+                continue;
+            }
+            $name = is_array($meta) ? (string) ($meta['name'] ?? $id) : (string) $meta;
+            $local = is_array($meta) && ! empty($meta['local']);
+            $options[$id] = $local ? ($name . ' (local)') : $name;
+        }
+
+        return $options;
+    }
+
+    public static function defaultAiModel(): string {
+        $default = (string) (Yii::$app->params['defaultAiModel'] ?? '');
+        $models = Yii::$app->params['aiModels'];
+
+        if ($default !== '' && isset($models[$default])) {
+            return $default;
+        }
+
+        // Prefer a non-admin-only model as fallback.
+        foreach ($models as $id => $meta) {
+            if (! is_array($meta) || empty($meta['adminOnly'])) {
+                return $id;
+            }
+        }
+
+        $ids = array_keys($models);
+
+        return $ids[0] ?? 'qwen2.5:14b';
+    }
+
+    /**
+     * Resolved model id for summarization API calls.
+     */
+    public function getAiModel(): string {
+        $model = trim((string) ($this->ai_model ?? ''));
+
+        if ($model !== '' && $this->canUseAiModel($model)) {
+            return $model;
+        }
+
+        return self::defaultAiModel();
     }
 
     /**

@@ -784,6 +784,17 @@ input[type="checkbox"].checkbox_filter:checked+label {
     font-size: 0.9em;
 }
 
+.ai-model-chooser {
+    margin-top: 10px;
+}
+
+.ai-model-subsetting {
+    margin-top: 12px;
+    margin-left: 18px;
+    padding-left: 14px;
+    border-left: 2px solid #e0e0e0;
+}
+
 .vcenter {
     display: inline-block;
     vertical-align: middle;
