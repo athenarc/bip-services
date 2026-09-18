@@ -51,7 +51,7 @@ class PassresetForm extends Model {
                     ['newPass', 'required', 'message' => 'You must specify your new password!',
                     //Fire this only when token is set!
                      'when' => function ($model) { return isset($model->token) && $model->token != ''; }],
-                    ['newPass', 'string', 'min' => 6,
+                    ['newPass', 'string', 'min' => User::PASSWORD_MIN_LENGTH,
                     //Fire this only when token is set!
                      'when' => function ($model) { return isset($model->token) && $model->token != ''; }],
                     ['token', 'required', 'message' => 'Not authorized for password reset!'],

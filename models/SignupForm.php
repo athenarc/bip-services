@@ -63,7 +63,7 @@ class SignupForm extends Model {
             ['email', 'unique', 'targetClass' => User::class, 'message' => 'Email already exists.'],
 
             ['password', 'required', 'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],
-            ['password', 'string', 'min' => 8, 'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],
+            ['password', 'string', 'min' => User::PASSWORD_MIN_LENGTH, 'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],
             ['password_repeat', 'required', 'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],
             ['password_repeat', 'compare', 'compareAttribute' => 'password', 'message' => 'Passwords do not match.',
                 'when' => $passwordWhen, 'whenClient' => $passwordWhenClient],

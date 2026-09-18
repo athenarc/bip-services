@@ -15,6 +15,9 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
 
     public const ROLE_TEMPLATE_EDITOR = 'template-editor';
 
+    /** Minimum password length for signup, reset, and change-password. */
+    public const PASSWORD_MIN_LENGTH = 8;
+
     /** @var int Sort by impact indicator only (no keyword relevance). */
     public const KEYWORD_RELEVANCE_IMPACT_ONLY = 0;
 
