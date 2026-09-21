@@ -2025,6 +2025,7 @@ class SiteController extends BaseController {
                 'quotaReached' => false,
                 'used' => 0,
                 'limit' => (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40),
+                'showQuota' => true,
             ]; //true to block guests
         }
 

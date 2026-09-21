@@ -53,8 +53,15 @@ class SummaryUsage extends ActiveRecord {
     }
 
     public static function isQuotaReached($userId) {
+        // Superadmins are not quota-limited; still return a structured payload
+        // so the UI can show the AI model label without a usage counter.
         if (User::isSuperAdminUserId((int) $userId)) {
-            return false;
+            return [
+                'used' => 0,
+                'limit' => null,
+                'quotaReached' => false,
+                'showQuota' => false,
+            ];
         }
 
         // Get threshold from admin_options or fallback to 40
@@ -73,6 +80,7 @@ class SummaryUsage extends ActiveRecord {
             'used' => $count,
             'limit' => $threshold,
             'quotaReached' => $count >= $threshold,
+            'showQuota' => true,
         ];
     }
 

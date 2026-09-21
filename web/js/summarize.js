@@ -73,20 +73,29 @@ $(document).ready(function () {
                     $summaryText.html('<span class="text-danger">You have reached your daily quota for summarizations.</span>').show();
                 }
 
-                if (response.used !== undefined && response.limit !== undefined) {
-                    updateUsageInfo(response.used, response.limit);
+                if (response.showQuota === false || (response.used !== undefined && response.limit !== undefined)) {
+                    updateUsageInfo(response);
                 }
             });
         }
 
-        function updateUsageInfo(used, limit) {
+        function updateUsageInfo(response) {
             const modelLabel = String($button.attr('data-ai-model-label') || '').trim();
             const modelLine = modelLabel
                 ? `<div class="summary-model-info">This summary was generated with ${$('<div>').text(modelLabel).html()}.</div>`
                 : '';
-            $summaryUsageInfo
-                .html(`${modelLine}You have used <b>${used}</b> out of <b>${limit}</b> AI Assistant attempts for today. Limit resets every 24 hours.`)
-                .show();
+            const showQuota = response.showQuota !== false
+                && response.used !== undefined
+                && response.limit !== undefined
+                && response.limit !== null;
+            const quotaLine = showQuota
+                ? `You have used <b>${response.used}</b> out of <b>${response.limit}</b> AI Assistant attempts for today. Limit resets every 24 hours.`
+                : '';
+            const html = `${modelLine}${quotaLine}`;
+            if (!html) {
+                return;
+            }
+            $summaryUsageInfo.html(html).show();
         }
 
         function generateSummary(limit) {
@@ -141,10 +150,10 @@ $(document).ready(function () {
                     $regenerateBox.show();
                     $copySummaryWrapper.show();
 
-                    // Refresh quota display after each summary
+                    // Refresh quota / model display after each summary
                     $.get(`${appBaseUrl}/site/check-summary-quota`, quotaResp => {
-                        if (quotaResp.used !== undefined && quotaResp.limit !== undefined) {
-                            updateUsageInfo(quotaResp.used, quotaResp.limit);
+                        if (quotaResp.showQuota === false || (quotaResp.used !== undefined && quotaResp.limit !== undefined)) {
+                            updateUsageInfo(quotaResp);
                         }
                     });
                 })
