@@ -19,7 +19,7 @@ $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\Jquer
         <div class="data-section">
 
             <h1>
-                Data
+                <i class="fa fa-database"></i> Data
             </h1>
             <hr/>
 
@@ -28,58 +28,28 @@ $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\Jquer
                 BIP! currently contains data for <b>more than <?= $articlesCount ?>M research works</b>. 
                 For each work, the database includes metadata such as its DOI, title, author list, publication year, and venue, 
                 as well as its citations. 
-                These citations are used to construct a comprehensive citation network of the stored research works, 
-                on top of which the provided (citation-based) <a href='<?= Url::to(['site/indicators']) ?>' class="main-green">impact indicators</a> are calculated.
+                All metadata are used to support the operation of the BIP! Services. Citation data are used to construct a 
+                comprehensive citation network of the research works stored in the database, on top of which the provided 
+                <a href='<?= Url::to(['site/indicators']) ?>' class="main-green">citation-based impact indicators</a> are 
+                calculated. The majority of the metadata collected for each work (including the citations) are collected from the 
+                <a href="https://graph.openaire.eu/" class="main-green" target="_blank">
+                OpenAIRE Graph <i class="fa fa-external-link-square" aria-hidden="true"></i></a>; currently, the second level
+                topics from <a href="https://openalex.org/" class="main-green" target="_blank">OpenAlex
+                <i class="fa fa-external-link-square" aria-hidden="true"></i></a> are used for discipline classification of 
+                research works. 
             </p>
 
-            <!-- Data Sources -->
-            <div class="data-sources">
-                <h3>
-                    <i class="fa fa-circle-nodes"></i> Citation network
-                </h3>
-                <p>
-                    The underlying citation network is constructed using data from the 
-                    
-                    <a href="https://graph.openaire.eu/" class="main-green" target="_blank">
-                        OpenAIRE Graph
-                        <i class="fa fa-external-link-square" aria-hidden="true"></i></a>, 
-                        retaining only research works with a valid publication year and citations originating from the following sources:
-                </p>
-                
-                <ul>
-                    <li>
-                        <a href="http://opencitations.net/" class="main-green" target="_blank">
-                            OpenCitations' COCI dataset <i class="fa fa-external-link-square" aria-hidden="true"></i>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://www.microsoft.com/en-us/research/project/microsoft-academic-graph/" class="main-green" target="_blank">
-                            Microsoft Academic Graph (MAG) <i class="fa fa-external-link-square" aria-hidden="true"></i>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="https://www.crossref.org/services/metadata-delivery/rest-api/" class="main-green" target="_blank">
-                            Crossref <i class="fa fa-external-link-square" aria-hidden="true"></i>
-                        </a>
-                    </li>
-                </ul>
-                <p>
-                    Additionally, 
-                    2nd level concepts from <a href="https://openalex.org/" class="main-green" target="_blank">OpenAlex <i class="fa fa-external-link-square" aria-hidden="true"></i></a> are used for topic classification.
-                </p>
-            </div>
+
 
             <!-- Dataset Dumps -->
             <div class="dataset-dumps">
 
                 <a href="#downloads" class="no-underline" style="color: inherit;">
-                    <h2 id="downloads">
-                        <i class="fa fa-download"></i> Data downloads    
-                    </h2>
+                    <h3 id="downloads"> Downloads </h3>
                 </a>
 
                 <p>
-                    The latest dataset dump including all citation-based impact indicators is available at 
+                    <i class="fa fa-database"></i> <b>BIP! DB Dataset.</b> The latest dataset files including all citation-based impact indicators are openly available at 
                     <a href="https://doi.org/10.5281/zenodo.4386934" class="main-green" target="_blank">
                         10.5281/zenodo.4386934 <i class="fa fa-external-link-square" aria-hidden="true"></i>
                     </a>
@@ -97,92 +67,45 @@ $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\Jquer
                         OpenAIRE Graph Dataset <i class="fa fa-external-link-square" aria-hidden="true"></i>
                     </a>
                 </p>
-            </div>
 
-            <!-- BIP! NDR Dataset -->
-            <div class="bip-ndr-section panel panel-default">
-                <div class="panel-heading main-green">
-                    <i class="fa fa-exclamation-circle"></i> BIP! NDR (No DOI Refs) dataset
-                </div>
-                <div class="panel-body">
-                    The <b>BIP! NDR</b> dataset includes more than <b>3.6M citations</b> exracted from approximately 
-                    <b>192K Computer Science conference or workshop papers</b> that, according to DBLP, lack DOIs. 
+                <p>
+                    <i class="fa fa-database"></i> <b>BIP! NDR Dataset.</b> The BIP! NDR (No DOI Refs) dataset includes millions of citations exracted from thousands of Computer Science conference or 
+                    workshop papers that, according to DBLP, lack DOIs. 
                     It is available at
                     <a href="https://doi.org/10.5281/zenodo.7962019" class="main-green" target="_blank">
-                            10.5281/zenodo.7962019 <i class="fa fa-external-link-square" aria-hidden="true"></i>
-                        </a>
-                </div>
-            </div>
+                    10.5281/zenodo.7962019 <i class="fa fa-external-link-square" aria-hidden="true"></i>
+                    </a>
+                </p>
+            </div> 
         </div>
 
         <p>
             <a href="#api" class="no-underline" style="color: inherit;">
-                <h2 id="api">
-                    <i class="fa fa-share-alt"></i> Open API
-                </h2>
+                <h3 id="api"> API </h3>
             </a>
             All impact indicators calculated by BIP! can be retrieved via the interface below or via our <a href="https://bip-api.imsi.athenarc.gr/documentation" class="main-green" target="_blank">public API <i class='fa fa-external-link-square' aria-hidden='true'></i></a>.
         </p>
-
-        <div id="swagger-ui" class="panel panel-default"></div>
-
-        <script>
-            window.onload = function() {
-              const ui = SwaggerUIBundle({
-                url: "https://bip-api.imsi.athenarc.gr/swagger.json",
-                dom_id: '#swagger-ui',
-                deepLinking: false,
-
-                presets: [
-                  SwaggerUIBundle.presets.apis,
-                  SwaggerUIStandalonePreset
-                ]
-              })
-
-              window.ui = ui
-            }
-        </script>
 
         <p>
             <h3>Terms of use</h3>
             The datasets and API are provided on an "as-is" basis, without any guarantees or warranties of any kind; they are made available under the terms of the <a href="https://creativecommons.org/public-domain/cc0/" target="blank" class="main-green">Creative Commons Zero License (CC0)</a>.
         </p>
 
-        <p>
-            <a href="#code" class="no-underline" style="color: inherit;">
-                <h2 id="code">
-                    <i class="fa fa-code"></i> Code
-                </h2>
-            </a>
-            
-            BIP! Services provide open-source code and tools that make it easy to integrate our citation-based impact indicators into external platforms and applications. Below you can find the main libraries, plugins, and workflows developed and maintained by the BIP! team.
+        <br/>
+        <h1 id="code">
+            <i class="fa fa-code"></i> Code
+        </h1>
+        <hr/>
 
-            <a href="#badges" class="no-underline" style="color: inherit;">
-                <h3 id="badges">
-                    BIP! Badges
+        <p>
+            <a href="#repos" class="no-underline" style="color: inherit;">
+                <h3 id="repos">
+                    Main code repositories
                 </h3>
             </a>
-            A lightweight JavaScript library that provides an elegant way to display interactive badges that visualize citation-based impact indicators of research works and researchers.
-            Please follow <a href="https://github.com/athenarc/bip-plugin?tab=readme-ov-file#quick-start" class="main-green" target="_blank">these instructions</a> to embed badges, like the ones shown below, into your web page.
-            <br><br>
 
-            <strong>Paper-level badge</strong>:
-            <br>
-            <div class="bip-embed" data-doi="10.1093/nar/gkx1141"></div>
-
-            <br>
-            <strong>Researcher stats badge</strong>:
-            <br>
-            <div class="bip-scholar-embed" data-orcid="0000-0003-0555-4128"></div>
-
-            <br>
-            <strong>Compact researcher stats badge</strong>:
-            <br>
-            <div class="bip-scholar-embed" data-orcid="0000-0003-0555-4128" data-layout="compact"></div>
-
-            <br><br>
-
-            In addition to the badges library, BIP! currently maintains several other repositories that support research assessment:
+            All front-ends, libraries, scripts, and tools of BIP! Services are offered as open-source code developed and maintained by the BIP! team. The most important 
+            code repositories are the following:
             <ul>
                 <li>
                     <strong>BIP! Services</strong> – the web UI of the BIP! Services itself 
@@ -201,6 +124,37 @@ $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\Jquer
                     (<a href="https://github.com/athenarc/bip-ndr-workflow" class="main-green" target="_blank">repository</a>)
                 </li>
             </ul>
+
+            <a href="#badges" class="no-underline" style="color: inherit;">
+                <h3 id="badges">
+                    BIP! Badges
+                </h3>
+            </a>
+            A lightweight JavaScript library that provides an elegant way to display interactive badges that visualize citation-based impact indicators of research works and researchers.
+            Please follow <a href="https://github.com/athenarc/bip-plugin?tab=readme-ov-file#quick-start" class="main-green" target="_blank">these instructions</a> to embed badges, like the ones shown below, into your web page.
+            <br><br>
+
+
+            <div class="panel panel-default">
+                <div class="panel-heading main-green">
+                    <i class="fa fa-exclamation-circle"></i> Examples of BIP! Badges
+                </div>
+                <div class="panel-body">
+                    <strong>Paper-level badge</strong>:
+                    <br>
+                    <div class="bip-embed" data-doi="10.1093/nar/gkx1141"></div>
+
+                    <br>
+                    <strong>Researcher stats badge</strong>:
+                    <br>
+                    <div class="bip-scholar-embed" data-orcid="0000-0003-0555-4128"></div>
+
+                    <br>
+                    <strong>Compact researcher stats badge</strong>:
+                    <br>
+                    <div class="bip-scholar-embed" data-orcid="0000-0003-0555-4128" data-layout="compact"></div>
+                </div>
+            </div>
         </p>
 
     </div>
