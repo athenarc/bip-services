@@ -6,6 +6,7 @@ use yii\base\Model;
 use yii\data\ActiveDataProvider;
 use yii\db\Expression;
 use yii\db\Query;
+use yii\helpers\Html;
 
 /**
  * UserSearch for the admin users list.
@@ -19,6 +20,9 @@ class UserSearch extends User {
 
     /** @var int|string|null null when user has no Scholar profile */
     public $scholar_is_public;
+
+    /** @var string|null ORCID for Scholar profile link */
+    public $scholar_orcid;
 
     /** @var int|string|null */
     public $bookmarks_count;
@@ -68,6 +72,11 @@ class UserSearch extends User {
                 ),
                 'scholar_is_public' => (new Query())
                     ->select(['r.is_public'])
+                    ->from(['r' => Researcher::tableName()])
+                    ->where('r.user_id = u.id')
+                    ->limit(1),
+                'scholar_orcid' => (new Query())
+                    ->select(['r.orcid'])
                     ->from(['r' => Researcher::tableName()])
                     ->where('r.user_id = u.id')
                     ->limit(1),
@@ -166,14 +175,36 @@ class UserSearch extends User {
     }
 
     /**
-     * Scholar profile status for grid display.
+     * Scholar profile status for grid display (HTML when public).
      */
-    public function getScholarProfileLabel(): string {
+    public function getScholarProfileLabelHtml(): string {
         if ($this->scholar_is_public === null || $this->scholar_is_public === '') {
             return '—';
         }
 
-        return ((int) $this->scholar_is_public === 1) ? 'public' : 'private';
+        if ((int) $this->scholar_is_public !== 1) {
+            return 'private';
+        }
+
+        $label = 'public';
+        $orcid = trim((string) ($this->scholar_orcid ?? ''));
+
+        if ($orcid === '') {
+            return $label;
+        }
+
+        return $label . ' '
+            . Html::a(
+                '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>',
+                ['/scholar/profile', 'orcid' => $orcid],
+                [
+                    'class' => 'main-green',
+                    'title' => 'Open public BIP! Scholar profile',
+                    'target' => '_blank',
+                    'rel' => 'noopener noreferrer',
+                    'encode' => false,
+                ]
+            );
     }
 
     private function countSubquery(string $table, string $alias, string $where): Query {

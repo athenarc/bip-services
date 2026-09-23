@@ -1,6 +1,7 @@
 <?php
 
 use app\models\User;
+use app\models\UserSearch;
 use yii\grid\GridView;
 use yii\helpers\Html;
 
@@ -79,16 +80,13 @@ $currentUserId = (int) Yii::$app->user->id;
                 'attribute' => 'scholar_is_public',
                 'label' => 'Scholar profile',
                 'filter' => false,
+                'format' => 'raw',
                 'value' => static function (User $model) {
-                    if ($model instanceof \app\models\UserSearch) {
-                        return $model->getScholarProfileLabel();
+                    if ($model instanceof UserSearch) {
+                        return $model->getScholarProfileLabelHtml();
                     }
 
-                    if (! isset($model->scholar_is_public) || $model->scholar_is_public === null || $model->scholar_is_public === '') {
-                        return '—';
-                    }
-
-                    return ((int) $model->scholar_is_public === 1) ? 'public' : 'private';
+                    return '—';
                 },
             ],
             [
