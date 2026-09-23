@@ -43,6 +43,7 @@ $this->title = 'BIP! Services - Help';
 					<ul>
 					<li class="toc-item"><a href="#bip-scholar-in-a-nutshell" class="toc-link">In a nutshell</a></li>	
 					<li class="toc-item"><a href="#create-bip-scholar-academic-profile" class="toc-link">Create a profile</a></li>
+					<li class="toc-item"><a href="#missing-works" class="toc-link">Missing works</a></li>
 					</ul>
 					<h5 class="toc-heading"><a href="#bip-finder" class="green-bip">BIP! Finder</a></h5>
 					<ul>
@@ -169,6 +170,14 @@ $this->title = 'BIP! Services - Help';
 
 	<p class='help-text'>
 		That's it! Your BIP! Scholar profile is now created and includes all public records from your ORCID profile. By default, all profiles remain private for self-monitoring unless you choose to make them public for sharing with everyone.
+	</p>
+
+	<a href="#missing-works" class="no-underline"><h4 id="missing-works">Missing works</h4></a>
+
+	<p class='help-text'>
+		BIP! Scholar collects your works from the public items listed in your ORCID profile and matches them to OpenAIRE Graph nodes using their PIDs. If a work is missing from your 
+		BIP! Scholar profile, please make sure that: it is listed in your ORCID profile; it is marked as a public item in ORCID; and its ORCID metadata include a DOI. If all of these 
+		conditions are met, the work may simply not have been indexed by the OpenAIRE Graph yet.
 	</p>
 
 
