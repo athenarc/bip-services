@@ -56,6 +56,72 @@ $currentUserId = (int) Yii::$app->user->id;
                 },
             ],
             [
+                'attribute' => 'ai_attempts_today',
+                'label' => 'AI today',
+                'filter' => false,
+                'contentOptions' => ['class' => 'text-right'],
+                'headerOptions' => ['class' => 'text-right'],
+                'value' => static function (User $model) {
+                    return (int) ($model->ai_attempts_today ?? 0);
+                },
+            ],
+            [
+                'attribute' => 'ai_attempts_total',
+                'label' => 'AI total',
+                'filter' => false,
+                'contentOptions' => ['class' => 'text-right'],
+                'headerOptions' => ['class' => 'text-right'],
+                'value' => static function (User $model) {
+                    return (int) ($model->ai_attempts_total ?? 0);
+                },
+            ],
+            [
+                'attribute' => 'scholar_is_public',
+                'label' => 'Scholar profile',
+                'filter' => false,
+                'value' => static function (User $model) {
+                    if ($model instanceof \app\models\UserSearch) {
+                        return $model->getScholarProfileLabel();
+                    }
+
+                    if (! isset($model->scholar_is_public) || $model->scholar_is_public === null || $model->scholar_is_public === '') {
+                        return '—';
+                    }
+
+                    return ((int) $model->scholar_is_public === 1) ? 'public' : 'private';
+                },
+            ],
+            [
+                'attribute' => 'bookmarks_count',
+                'label' => 'Bookmarks',
+                'filter' => false,
+                'contentOptions' => ['class' => 'text-right'],
+                'headerOptions' => ['class' => 'text-right'],
+                'value' => static function (User $model) {
+                    return (int) ($model->bookmarks_count ?? 0);
+                },
+            ],
+            [
+                'attribute' => 'lists_created',
+                'label' => 'Lists created',
+                'filter' => false,
+                'contentOptions' => ['class' => 'text-right'],
+                'headerOptions' => ['class' => 'text-right'],
+                'value' => static function (User $model) {
+                    return (int) ($model->lists_created ?? 0);
+                },
+            ],
+            [
+                'attribute' => 'lists_saved',
+                'label' => 'Lists saved',
+                'filter' => false,
+                'contentOptions' => ['class' => 'text-right'],
+                'headerOptions' => ['class' => 'text-right'],
+                'value' => static function (User $model) {
+                    return (int) ($model->lists_saved ?? 0);
+                },
+            ],
+            [
                 'attribute' => 'registered_at',
                 'format' => ['datetime', 'php:Y-m-d H:i'],
             ],
