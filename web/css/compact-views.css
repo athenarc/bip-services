@@ -169,12 +169,14 @@
     display: none !important; /* hide text so no 'N selected' appears */
 }
 /* Make dropdown menu wider to accommodate longer text and checkmarks */
-.compact-view .compact-involvement .involvement-region .bootstrap-select .dropdown-menu {
+.compact-view .compact-involvement .involvement-region .bootstrap-select .dropdown-menu,
+.bs-container.involvement-dropdown-compact .dropdown-menu {
     min-width: 280px !important;
 }
 
 /* Compact view: make dropdown items look like grey role blocks */
-.compact-view .involvement-dropdown .dropdown-menu > .inner a .label.involvement {
+.compact-view .involvement-dropdown .dropdown-menu > .inner a .label.involvement,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner a .label.involvement {
     background-color: #f5f5f5; /* same as .concept-tag */
     color: #666;
     border-radius: 3px;
@@ -189,7 +191,9 @@
 
 /* Remove default label styling artifacts inside dropdown */
 .compact-view .involvement-dropdown .dropdown-menu > .inner a .label.involvement:hover,
-.compact-view .involvement-dropdown .dropdown-menu > .inner a:focus .label.involvement {
+.compact-view .involvement-dropdown .dropdown-menu > .inner a:focus .label.involvement,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner a .label.involvement:hover,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner a:focus .label.involvement {
     background-color: #ececec;
     color: #666;
     border: none !important;
@@ -198,28 +202,34 @@
 }
 
 /* Remove border from dropdown list items */
-.compact-view .involvement-dropdown .dropdown-menu > .inner li a {
+.compact-view .involvement-dropdown .dropdown-menu > .inner li a,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner li a {
     border: none !important;
     outline: none !important;
     padding: 4px 8px; /* reduce padding */
 }
 
 .compact-view .involvement-dropdown .dropdown-menu > .inner li a:hover,
-.compact-view .involvement-dropdown .dropdown-menu > .inner li a:focus {
+.compact-view .involvement-dropdown .dropdown-menu > .inner li a:focus,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner li a:hover,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner li a:focus {
     border: none !important;
     outline: none !important;
 }
 
-.compact-view .involvement-dropdown .dropdown-menu > .inner a {
+.compact-view .involvement-dropdown .dropdown-menu > .inner a,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner a {
     padding-right: 25px; /* reduce right padding to bring checkmark closer */
 }
 
 /* Keep checkmark aligned on the right */
-.compact-view .involvement-dropdown .dropdown-menu > .inner a .check-mark {
+.compact-view .involvement-dropdown .dropdown-menu > .inner a .check-mark,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner a .check-mark {
     right: 6px; /* closer to labels */
 }
 
-.compact-view .involvement-dropdown .dropdown-menu > .inner a .label.involvement {
+.compact-view .involvement-dropdown .dropdown-menu > .inner a .label.involvement,
+.bs-container.involvement-dropdown-compact .dropdown-menu > .inner a .label.involvement {
     margin-right: 0; /* remove margin between label and checkmark */
 }
 

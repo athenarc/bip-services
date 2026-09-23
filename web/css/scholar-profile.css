@@ -153,8 +153,21 @@ select.sort-dropdown {
     right: 1px; */
 }
 
-.involvement-region div.dropdown-menu {
+.involvement-region div.dropdown-menu,
+.bs-container.involvement-dropdown .dropdown-menu {
     margin-top: 3px;
+}
+
+/* Menu is portaled to body (data-container=body); keep option chip styling */
+.involvement-region .dropdown-menu .label.involvement,
+.bs-container.involvement-dropdown:not(.involvement-dropdown-compact) .dropdown-menu .label.involvement {
+    background-color: white;
+    border: 1px solid grey;
+    color: grey;
+    font-size: 12px;
+    padding: 0.3em 0.6em 0.3em;
+    border-radius: 10px;
+    top: 0;
 }
 
 .facet-row {
