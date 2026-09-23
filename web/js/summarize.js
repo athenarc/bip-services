@@ -89,7 +89,8 @@ $(document).ready(function () {
                 && response.limit !== undefined
                 && response.limit !== null;
             const quotaLine = showQuota
-                ? `You have used <b>${response.used}</b> out of <b>${response.limit}</b> AI Assistant attempts for today. Limit resets every 24 hours.`
+                ? `You have used <b>${response.used}</b> out of <b>${response.limit}</b> AI Assistant attempts for today. Limit resets every 24 hours. `
+                    + `Privacy policy <a href="${appBaseUrl}/site/data-policy" class="main-green" target="_blank" rel="noopener noreferrer">here</a>`
                 : '';
             const html = `${modelLine}${quotaLine}`;
             if (!html) {

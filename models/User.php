@@ -225,12 +225,12 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         $name = is_array($meta) ? (string) ($meta['name'] ?? $modelId) : (string) ($meta ?: $modelId);
         $local = is_array($meta) && ! empty($meta['local']);
 
-        return $local ? ($name . ' (local)') : $name;
+        return $local ? ($name . ' (on BIP! Services servers)') : $name;
     }
 
     /**
      * Dropdown options for Settings (id => display label).
-     * Local models get a visible "(local)" suffix. Admin-only models are omitted for non-admins.
+     * Local models note they run on BIP! Services servers. Admin-only models are omitted for non-admins.
      */
     public function aiModelOptions(): array {
         $options = [];
