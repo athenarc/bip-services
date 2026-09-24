@@ -189,21 +189,34 @@ class ApiController extends Controller {
             throw new \yii\base\Exception('Currently only OpenAIRE ids are supported, not DOIs');
         }
 
-        $article = new OpenaireArticle($id);
+        $src = $src ?: 'prod';
+        $cacheKey = ['impact-chart', $id, $src];
+        $html = Yii::$app->cache->get($cacheKey);
 
-        [ $code, $response ] = $article->get($src);
+        if ($html === false) {
+            $article = new OpenaireArticle($id);
 
-        if ($code == 404) {
-            throw new \yii\web\NotFoundHttpException('Article with OpenAIRE id: ' . $id . ' was not found in the ' . $src . ' environment.');
+            [ $code, $response ] = $article->get($src);
+
+            if ($code == 404) {
+                throw new \yii\web\NotFoundHttpException('Article with OpenAIRE id: ' . $id . ' was not found in the ' . $src . ' environment.');
+            }
+
+            $article->parse_response($response);
+
+            $article->calculateChartData();
+
+            $html = $this->renderAjax('impact_radar_chart', [
+                'chart_data' => $article->chart_data,
+            ]);
+
+            // Indicators change slowly; cache per (id, src) for 1 hour
+            Yii::$app->cache->set($cacheKey, $html, 3600);
         }
 
-        $article->parse_response($response);
+        Yii::$app->response->headers->set('Cache-Control', 'public, max-age=3600');
 
-        $article->calculateChartData();
-
-        return $this->renderAjax('impact_radar_chart', [
-            'chart_data' => $article->chart_data,
-        ]);
+        return $html;
     }
 
     /**
