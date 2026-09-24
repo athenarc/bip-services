@@ -564,15 +564,19 @@ class SiteController extends BaseController {
         // properly format article details (authors, journal, abstract etc)
         $article->formatDetails();
 
-        // Register a new user/guest view in database
-        if (Yii::$app->user->isGuest) {
-            Yii::$app->viewregister->registerGuestView(Yii::$app->getRequest()->getUserIP(), $article['internal_id']);
-        } else {
-            Yii::$app->viewregister->registerUserView(Yii::$app->user->id, $article['internal_id']);
+        // Register a new user/guest view in database (skip bots / no-referrer guest scrapers)
+        if ($this->shouldRegisterPaperView()) {
+            if (Yii::$app->user->isGuest) {
+                Yii::$app->viewregister->registerGuestView(Yii::$app->getRequest()->getUserIP(), $article['internal_id']);
+            } else {
+                Yii::$app->viewregister->registerUserView(Yii::$app->user->id, $article['internal_id']);
+            }
         }
 
-        // find if the paper has been liked
-        $article_is_liked = $article->getUsersLikes()->where(['user_id' => Yii::$app->user->id, 'showit' => true])->exists();
+        // find if the paper has been liked / reading status (single users_likes query)
+        $user_like = $article->getUsersLikes()->where(['user_id' => Yii::$app->user->id])->one();
+        $article_is_liked = $user_like && (bool) $user_like->showit;
+        $article_reading_status = $user_like ? $user_like->reading_status : '0';
 
         // add concepts
         [ $article ] = Concepts::getConcepts([$article], 'internal_id');
@@ -613,15 +617,6 @@ class SiteController extends BaseController {
         // keep track of the max magnitude of readers
         // $readers_magnitude = Article::roundUpToNearestMagnitude($article->readers);
 
-        // get paper reading status
-        // $user_like:
-        // -returns null if user is not logged in or if paper was never liked (showit: 0 or 1)
-        // -returns reading_status value (0,1,2) otherwise
-        $user_like = $article->getUsersLikes()->where(['user_id' => Yii::$app->user->id])->one();
-
-        // if the article was never liked by user, initialize the value to 0
-        $article_reading_status = (isset($user_like)) ? $user_like->reading_status : '0';
-
         $article->calculateChartData();
 
         // get impact indicators
@@ -648,6 +643,26 @@ class SiteController extends BaseController {
             'article_reading_status' => $article_reading_status,
             'space_model' => $space_model,
         ]);
+    }
+
+    /**
+     * Whether to record a paper view for analytics badges.
+     * Skips known bots and guest requests with no Referer (typical scrapers).
+     */
+    private function shouldRegisterPaperView(): bool {
+        $ua = Yii::$app->request->userAgent ?: '';
+        if (preg_match('/bot|crawl|spider|slurp|semrush|ahrefs|petal|bytespider|gptbot|claudebot|ccbot|facebookexternal|twitterbot|linkedinbot|applebot|yandex|baidu|duckduck|ia_archiver|wget|curl\/|python-requests|scrapy|httpclient|libwww/i', $ua)) {
+            return false;
+        }
+
+        if (Yii::$app->user->isGuest) {
+            $ref = Yii::$app->request->referrer;
+            if ($ref === null || $ref === '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

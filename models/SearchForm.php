@@ -234,6 +234,28 @@ class SearchForm extends Model {
     }
 
     /**
+     * Global work-level score thresholds (from low_category_scores_view).
+     * Cached — changes only when indicator scores are rebuilt.
+     */
+    public static function getLowCategoryScores() {
+        return Yii::$app->cache->getOrSet('low_category_scores_view', function () {
+            return (new \yii\db\Query())->select('*')->from('low_category_scores_view')->one();
+        }, 21600);
+    }
+
+    /**
+     * Per-concept score thresholds, keyed by concept_id.
+     * Cached — changes only when indicator scores are rebuilt.
+     */
+    public static function getConceptsLowCategoryScores() {
+        return Yii::$app->cache->getOrSet('concepts_low_category_scores_view', function () {
+            $res = (new \yii\db\Query())->select('*')->from('concepts_low_category_scores_view')->all();
+
+            return \yii\helpers\ArrayHelper::index($res, 'concept_id');
+        }, 21600);
+    }
+
+    /**
      * Adds the impact class for each entry in $rows.
      *
      * @param $rows The entries (each entry is a paper).
@@ -242,7 +264,7 @@ class SearchForm extends Model {
      * @author Thanasis Vergoulis
      */
     public static function get_impact_class($rows) {
-        $res = (new \yii\db\Query())->select('*')->from('low_category_scores_view')->one();
+        $res = self::getLowCategoryScores();
 
         foreach ($rows as $key => $row) {
             $rows[$key]['pop_class'] = self::assignClass($rows[$key], 'attrank', $res, 'popularity');
@@ -255,8 +277,7 @@ class SearchForm extends Model {
     }
 
     public static function get_concepts_impact_class($rows) {
-        $res = (new \yii\db\Query())->select('*')->from('concepts_low_category_scores_view')->all();
-        $res = \yii\helpers\ArrayHelper::index($res, 'concept_id');
+        $res = self::getConceptsLowCategoryScores();
 
         foreach ($rows as $key => $row) {
             foreach ($row['concepts'] as $concept_data) {
@@ -300,32 +321,26 @@ class SearchForm extends Model {
         $last_impulse_score = 0;
         $last_cc_score = 0;
 
+        $res = self::getLowCategoryScores();
+
         // if influence filter is set, find the appropriate min influence score to be used in the following queries
         if ($this->influence != 'all') {
-            // find the lowest influence score in that category
             $field = 'influence_' . $this->influence;
-            $res = (new \yii\db\Query())->select($field)->from('low_category_scores_view')->one();
             $last_influence_score = $res[$field];
         }
 
         if ($this->popularity != 'all') {
-            // find the lowest popularity score in that category
             $field = 'popularity_' . $this->popularity;
-            $res = (new \yii\db\Query())->select($field)->from('low_category_scores_view')->one();
             $last_popularity_score = $res[$field];
         }
 
         if ($this->impulse != 'all') {
-            // find the lowest impulse score in that category
             $field = 'impulse_' . $this->impulse;
-            $res = (new \yii\db\Query())->select($field)->from('low_category_scores_view')->one();
             $last_impulse_score = $res[$field];
         }
 
         if ($this->cc != 'all') {
-            // find the lowest impulse score in that category
             $field = 'cc_' . $this->cc;
-            $res = (new \yii\db\Query())->select($field)->from('low_category_scores_view')->one();
             $last_cc_score = $res[$field];
         }
 
