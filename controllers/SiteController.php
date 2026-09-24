@@ -43,6 +43,8 @@ use yii\filters\VerbFilter;
 use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
+use yii\web\Cookie;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -519,6 +521,10 @@ class SiteController extends BaseController {
      * Displays the details of a particular article.
      */
     public function actionDetails() {
+        if (($gate = $this->enforceHumanGate()) !== null) {
+            return $gate;
+        }
+
         $id = Yii::$app->request->get('id');
         $space_url_suffix = Yii::$app->request->get('space_url_suffix');
         $space_model = Spaces::fetchSpacesBySuffix($space_url_suffix);
@@ -663,6 +669,65 @@ class SiteController extends BaseController {
         }
 
         return true;
+    }
+
+    /**
+     * Soft human check for guests with no Referer and no confirmation cookie.
+     * Returns a challenge page (or null if the request may proceed).
+     */
+    private function enforceHumanGate() {
+        if (! Yii::$app->user->isGuest) {
+            return null;
+        }
+
+        if (Yii::$app->request->cookies->getValue('bip_browser_ok') === '1') {
+            return null;
+        }
+
+        $ref = Yii::$app->request->referrer;
+        if ($ref !== null && $ref !== '') {
+            return null;
+        }
+
+        if (Yii::$app->request->isAjax) {
+            throw new ForbiddenHttpException('Please open this page in a browser and confirm you are human.');
+        }
+
+        return $this->render('confirm_human', [
+            'returnUrl' => Yii::$app->request->absoluteUrl,
+        ]);
+    }
+
+    /**
+     * Sets a short-lived cookie after the human confirmation interstitial.
+     */
+    public function actionConfirmHuman() {
+        if (! Yii::$app->request->isPost) {
+            return $this->redirect(['site/index']);
+        }
+
+        $returnUrl = Yii::$app->request->post('returnUrl', Url::to(['site/index'], true));
+        $host = parse_url($returnUrl, PHP_URL_HOST);
+        $allowedHosts = [
+            'bip.imsi.athenarc.gr',
+            'bip.athenarc.gr',
+            'bip.imis.athena-innovation.gr',
+            Yii::$app->request->hostName,
+        ];
+        if (! $host || ! in_array($host, array_filter($allowedHosts), true)) {
+            $returnUrl = Url::to(['site/index'], true);
+        }
+
+        Yii::$app->response->cookies->add(new Cookie([
+            'name' => 'bip_browser_ok',
+            'value' => '1',
+            'expire' => time() + 7 * 86400,
+            'httpOnly' => true,
+            'secure' => Yii::$app->request->isSecureConnection,
+            'sameSite' => Cookie::SAME_SITE_LAX,
+        ]));
+
+        return $this->redirect($returnUrl);
     }
 
     /**
@@ -1267,6 +1332,10 @@ class SiteController extends BaseController {
     }
 
     public function actionGetVersions() {
+        if (($gate = $this->enforceHumanGate()) !== null) {
+            return $gate;
+        }
+
         $openaire_id = Yii::$app->request->get('openaire_id');
         $versions = Article::getVersions($openaire_id);
         $versions = SearchForm::get_impact_class($versions);
@@ -1405,6 +1474,10 @@ class SiteController extends BaseController {
     }
 
     public function actionDownloadBibtex() {
+        if (($gate = $this->enforceHumanGate()) !== null) {
+            return $gate;
+        }
+
         $doi = Yii::$app->request->get('doi');
         $bibtex = Article::getBibtex($doi);
 
@@ -1423,6 +1496,10 @@ class SiteController extends BaseController {
     }
 
     public function actionGetPdfLink() {
+        if (($gate = $this->enforceHumanGate()) !== null) {
+            return $gate;
+        }
+
         $doi = Yii::$app->request->get('doi');
 
         return Article::getPDFLink($doi);
