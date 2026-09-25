@@ -79,7 +79,12 @@ $currentUserId = (int) Yii::$app->user->id;
             [
                 'attribute' => 'scholar_is_public',
                 'label' => 'Scholar profile',
-                'filter' => false,
+                'filter' => [
+                    '' => 'All',
+                    'public' => 'Public',
+                    'private' => 'Private',
+                    'none' => 'None',
+                ],
                 'format' => 'raw',
                 'value' => static function (User $model) {
                     if ($model instanceof UserSearch) {

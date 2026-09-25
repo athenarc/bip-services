@@ -36,7 +36,13 @@ class UserSearch extends User {
     public function rules() {
         return [
             [['id'], 'integer'],
-            [['username', 'email', 'role'], 'safe'],
+            [['username', 'email', 'role', 'scholar_is_public'], 'safe'],
+            [
+                'scholar_is_public',
+                'in',
+                'range' => ['public', 'private', 'none'],
+                'skipOnEmpty' => true,
+            ],
         ];
     }
 
@@ -171,6 +177,8 @@ class UserSearch extends User {
         $query->andFilterWhere(['like', 'u.username', $this->username])
             ->andFilterWhere(['like', 'u.email', $this->email]);
 
+        $this->applyScholarProfileFilter($query);
+
         return $dataProvider;
     }
 
@@ -205,6 +213,40 @@ class UserSearch extends User {
                     'encode' => false,
                 ]
             );
+    }
+
+    /**
+     * Filter users by Scholar profile status: public, private, or none.
+     */
+    private function applyScholarProfileFilter(Query $query): void {
+        $filter = (string) $this->scholar_is_public;
+
+        if ($filter === '') {
+            return;
+        }
+
+        $researcherExists = (new Query())
+            ->from(['r' => Researcher::tableName()])
+            ->where('r.user_id = u.id');
+
+        if ($filter === 'none') {
+            $query->andWhere(['not exists', $researcherExists]);
+
+            return;
+        }
+
+        if ($filter === 'public') {
+            $query->andWhere(['exists', (clone $researcherExists)->andWhere(['r.is_public' => 1])]);
+
+            return;
+        }
+
+        if ($filter === 'private') {
+            $query->andWhere([
+                'exists',
+                (clone $researcherExists)->andWhere(['or', ['r.is_public' => 0], ['r.is_public' => null]]),
+            ]);
+        }
     }
 
     private function countSubquery(string $table, string $alias, string $where): Query {
