@@ -447,7 +447,13 @@ h3{
     width: auto;
     opacity: 0.7; /* Make it grey by default (reduces brightness) */
     filter: brightness(0.8) grayscale(0.2); /* Add grey tint */
-    transition: opacity 0.3s ease, filter 0.3s ease;
+    transition: opacity 0.3s ease, filter 0.3s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: center center;
+    will-change: transform;
+}
+
+.navbar-brand:hover img {
+    transition: opacity 0.3s ease, filter 0.3s ease, transform 0.15s ease-out;
 }
 
 .navbar-brand:hover img,
