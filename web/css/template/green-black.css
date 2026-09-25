@@ -637,3 +637,80 @@ table.element-table > thead {
     background-color: var(--transparent-color); /* Light gray background */
     color: var(--darker-color) !important; 
 }
+
+/* Login Link hover effect */
+.login-nav-link {
+    transition: transform 0.2s ease, color 0.2s ease !important;
+    position: relative;
+    display: inline-block;
+}
+
+.login-nav-link:hover {
+    transform: scale(1.1);
+}
+
+/* Comic dialog balloon tooltip */
+.login-nav-link::before,
+.login-nav-link::after,
+.btn-balloon::before,
+.btn-balloon::after {
+    position: absolute;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 1050; /* Above navbar */
+    pointer-events: none;
+}
+
+/* The balloon tail (triangle) */
+.login-nav-link::before,
+.btn-balloon::before {
+    content: '';
+    border: 8px solid transparent;
+    border-bottom-color: rgba(33, 47, 61, 0.95);
+    top: 100%;
+    left: 50%;
+    margin-left: -8px;
+    transform: translateY(0px);
+}
+
+/* The balloon body */
+.login-nav-link::after,
+.btn-balloon::after {
+    content: attr(data-balloon);
+    top: 100%;
+    left: 50%;
+    transform: translateX(-80%) translateY(16px);
+    width: 250px; 
+    background-color: rgba(33, 47, 61, 0.95);
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    font-weight: normal;
+    white-space: normal;
+    text-transform: none;
+}
+
+/* Hover state */
+.login-nav-link:hover::before,
+.btn-balloon:hover::before {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(8px);
+}
+
+.login-nav-link:hover::after,
+.btn-balloon:hover::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(24px); /* Center tooltip for buttons */
+}
+
+/* For login nav link, keep it slightly offset to not go offscreen */
+.login-nav-link:hover::after {
+    transform: translateX(-80%) translateY(24px);
+}
