@@ -19,23 +19,23 @@ class SummaryUsage extends ActiveRecord {
     }
 
     public static function logAndCheckQuota($userId) {
-        if (User::isSuperAdminUserId((int) $userId)) {
-            return true;
-        }
+        $isSuperAdmin = User::isSuperAdminUserId((int) $userId);
 
-        $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40);
+        if (! $isSuperAdmin) {
+            $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40);
 
-        $count = self::find()
-            ->where(['user_id' => $userId])
-            ->andWhere(['DATE(created_at)' => date('Y-m-d')])
-            ->count();
+            $count = self::find()
+                ->where(['user_id' => $userId])
+                ->andWhere(['DATE(created_at)' => date('Y-m-d')])
+                ->count();
 
-        error_log("CHECK_QUOTA: user ${userId} has ${count} / ${threshold}");
+            error_log("CHECK_QUOTA: user ${userId} has ${count} / ${threshold}");
 
-        if ($count >= $threshold) {
-            error_log("QUOTA REACHED for user ${userId}");
+            if ($count >= $threshold) {
+                error_log("QUOTA REACHED for user ${userId}");
 
-            return false;
+                return false;
+            }
         }
 
         $log = new self();
