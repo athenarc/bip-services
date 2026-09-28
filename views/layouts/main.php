@@ -103,7 +103,14 @@ AppAsset::register($this);
         if (Yii::$app->user->isGuest) {
             array_push(
                 $items,
-                ['label' => 'Log In', 'url' => ['/site/login']]
+                [
+                    'label' => 'Log In', 
+                    'url' => ['/site/login'],
+                    'linkOptions' => [
+                        'class' => 'login-nav-link',
+                        'data-balloon' => 'Log in or register to unlock advanced features, including creating a researcher profile, personalising your UI experience, using AI-powered tools, and creating reading lists.'
+                    ]
+                ]
             );
         } else {
             $item = [

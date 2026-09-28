@@ -652,53 +652,6 @@ class SiteController extends BaseController {
     }
 
     /**
-     * Whether to record a paper view for analytics badges.
-     * Skips known bots and guest requests with no Referer (typical scrapers).
-     */
-    private function shouldRegisterPaperView(): bool {
-        $ua = Yii::$app->request->userAgent ?: '';
-        if (preg_match('/bot|crawl|spider|slurp|semrush|ahrefs|petal|bytespider|gptbot|claudebot|ccbot|facebookexternal|twitterbot|linkedinbot|applebot|yandex|baidu|duckduck|ia_archiver|wget|curl\/|python-requests|scrapy|httpclient|libwww/i', $ua)) {
-            return false;
-        }
-
-        if (Yii::$app->user->isGuest) {
-            $ref = Yii::$app->request->referrer;
-            if ($ref === null || $ref === '') {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Soft human check for guests with no Referer and no confirmation cookie.
-     * Returns a challenge page (or null if the request may proceed).
-     */
-    private function enforceHumanGate() {
-        if (! Yii::$app->user->isGuest) {
-            return null;
-        }
-
-        if (Yii::$app->request->cookies->getValue('bip_browser_ok') === '1') {
-            return null;
-        }
-
-        $ref = Yii::$app->request->referrer;
-        if ($ref !== null && $ref !== '') {
-            return null;
-        }
-
-        if (Yii::$app->request->isAjax) {
-            throw new ForbiddenHttpException('Please open this page in a browser and confirm you are human.');
-        }
-
-        return $this->render('confirm_human', [
-            'returnUrl' => Yii::$app->request->absoluteUrl,
-        ]);
-    }
-
-    /**
      * Sets a short-lived cookie after the human confirmation interstitial.
      */
     public function actionConfirmHuman() {
@@ -714,6 +667,7 @@ class SiteController extends BaseController {
             'bip.imis.athena-innovation.gr',
             Yii::$app->request->hostName,
         ];
+
         if (! $host || ! in_array($host, array_filter($allowedHosts), true)) {
             $returnUrl = Url::to(['site/index'], true);
         }
@@ -844,7 +798,14 @@ class SiteController extends BaseController {
             return $this->goBack();
         }
 
-        return $this->render('login', ['model' => $model]);
+        $signupModel = new SignupForm();
+        $signupModel->auth_provider = Yii::$app->session->get('auth_provider');
+        $signupModel->auth_id = Yii::$app->session->get('auth_id');
+
+        return $this->render('login', [
+            'model' => $model,
+            'signupModel' => $signupModel,
+        ]);
     }
 
     /*
@@ -864,10 +825,12 @@ class SiteController extends BaseController {
             $model->password_repeat = $model->password;
         }
 
-        // Prefill hidden ORCID fields from session on GET
+        // Prefill hidden ORCID fields from session on GET, then use login/register UI
         if (! $model_loaded) {
             $model->auth_provider = Yii::$app->session->get('auth_provider');
             $model->auth_id = Yii::$app->session->get('auth_id');
+
+            return $this->redirect(['site/login', 'signup' => 1]);
         }
 
         if ($model_loaded && ($user = $model->signup())) {
@@ -894,7 +857,13 @@ class SiteController extends BaseController {
             ]);
         }
 
-        return $this->render('signup', ['model' => $model]);
+        // Failed validation: stay on the integrated login/register UI
+        $loginModel = new LoginForm();
+
+        return $this->render('login', [
+            'model' => $loginModel,
+            'signupModel' => $model,
+        ]);
     }
 
     /**
@@ -1945,7 +1914,7 @@ class SiteController extends BaseController {
                 Yii::$app->session->set('orcid_access_token', $orcid_data->access_token ?? '');
                 Yii::$app->session->set('orcid_name', $orcid_data->name ?? '');
 
-                return $this->redirect(['site/signup']);
+                return $this->redirect(['site/login', 'signup' => 1]);
             }
 
             if (! $user->isEmailVerified()) {
@@ -2145,6 +2114,56 @@ class SiteController extends BaseController {
         }
 
         return $this->render('change_password', ['model' => $model]);
+    }
+
+    /**
+     * Whether to record a paper view for analytics badges.
+     * Skips known bots and guest requests with no Referer (typical scrapers).
+     */
+    private function shouldRegisterPaperView(): bool {
+        $ua = Yii::$app->request->userAgent ?: '';
+
+        if (preg_match('/bot|crawl|spider|slurp|semrush|ahrefs|petal|bytespider|gptbot|claudebot|ccbot|facebookexternal|twitterbot|linkedinbot|applebot|yandex|baidu|duckduck|ia_archiver|wget|curl\/|python-requests|scrapy|httpclient|libwww/i', $ua)) {
+            return false;
+        }
+
+        if (Yii::$app->user->isGuest) {
+            $ref = Yii::$app->request->referrer;
+
+            if ($ref === null || $ref === '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Soft human check for guests with no Referer and no confirmation cookie.
+     * Returns a challenge page (or null if the request may proceed).
+     */
+    private function enforceHumanGate() {
+        if (! Yii::$app->user->isGuest) {
+            return null;
+        }
+
+        if (Yii::$app->request->cookies->getValue('bip_browser_ok') === '1') {
+            return null;
+        }
+
+        $ref = Yii::$app->request->referrer;
+
+        if ($ref !== null && $ref !== '') {
+            return null;
+        }
+
+        if (Yii::$app->request->isAjax) {
+            throw new ForbiddenHttpException('Please open this page in a browser and confirm you are human.');
+        }
+
+        return $this->render('confirm_human', [
+            'returnUrl' => Yii::$app->request->absoluteUrl,
+        ]);
     }
 
     private function sendEmailVerificationMail(User $user): void {
