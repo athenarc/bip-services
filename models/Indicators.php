@@ -101,10 +101,7 @@ class Indicators extends \yii\db\ActiveRecord {
             $work_types_num[$type_key]++;
         }
 
-        $score_thresholds = (new \yii\db\Query())
-            ->select('*')
-            ->from('low_category_scores_view')
-            ->one();
+        $score_thresholds = \app\models\SearchForm::getLowCategoryScores();
 
         foreach ($papers as &$p) {
             $p['pop_class'] = \app\models\SearchForm::assignClass($p, 'attrank', $score_thresholds, 'popularity');

@@ -15,6 +15,7 @@ class ChangePasswordForm extends Model {
     public function rules() {
         return [
             [['oldPassword', 'newPassword', 'confirmPassword'], 'required'],
+            ['newPassword', 'string', 'min' => User::PASSWORD_MIN_LENGTH],
             ['confirmPassword', 'compare', 'compareAttribute' => 'newPassword', 'message' => "Passwords don't match."],
         ];
     }

@@ -19,7 +19,7 @@ class UserController extends Controller {
 
         $setting_name = Yii::$app->request->post('settingName');
         $setting_value = Yii::$app->request->post('settingValue');
-        $allowed_settings = ['keyword_relevance', 'ai_features'];
+        $allowed_settings = ['keyword_relevance', 'ai_features', 'ai_model'];
 
         if (! in_array($setting_name, $allowed_settings, true)) {
             return ['success' => false, 'error' => 'Invalid setting name.'];
@@ -32,6 +32,13 @@ class UserController extends Controller {
                 $setting_value = (int) $setting_value;
                 if (! array_key_exists($setting_value, User::keywordRelevanceModes())) {
                     return ['success' => false, 'error' => 'Invalid keyword relevance value.'];
+                }
+            }
+
+            if ($setting_name === 'ai_model') {
+                $setting_value = trim((string) $setting_value);
+                if (! $user->canUseAiModel($setting_value)) {
+                    return ['success' => false, 'error' => 'Invalid AI model.'];
                 }
             }
 

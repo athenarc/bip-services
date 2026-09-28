@@ -311,7 +311,8 @@ if ($in_space) {
                         </div>
 
                         <?php
-                            $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 20;
+                            $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
+                            $aiModelLabel = SummaryUsage::currentAiModelLabel();
                         ?>
 
                         <div class='col-sm-12 col-md-3 text-center' style="margin-bottom: 15px;">
@@ -322,6 +323,7 @@ if ($in_space) {
                         }, $results['rows'])) ?>'
                                         data-keywords='<?= $keywords ?>'
                                         data-threshold="<?= $threshold ?>"
+                                        data-ai-model-label="<?= Html::encode($aiModelLabel) ?>"
                                     >
                                     <i class="fa-solid fa-wand-magic-sparkles"></i> Summarize top results
                                 </button>

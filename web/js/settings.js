@@ -5,6 +5,11 @@ $(document).ready(() => {
         }
     });
 
+    $('#ai-model-toggle-link').on('click', function (e) {
+        e.preventDefault();
+        $('#ai-model-setting').slideToggle(150);
+    });
+
     const $createApiTokenBtn = $('#create-api-token-btn');
     const $copyApiTokenBtn = $('#copy-api-token-btn');
     const $apiTokenInput = $('#api-token-input');
@@ -127,6 +132,15 @@ function confirmAiAssistantToggle(elem, url) {
             elem.checked = false;
             return;
         }
+    }
+
+    const $chooser = $('#ai-model-chooser');
+    const $modelSetting = $('#ai-model-setting');
+    if ($chooser.length) {
+        $chooser.toggle(elem.checked);
+    }
+    if ($modelSetting.length && !elem.checked) {
+        $modelSetting.hide();
     }
 
     toggleSwitch(elem, 'ai_features', url);

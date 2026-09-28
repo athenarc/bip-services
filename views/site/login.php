@@ -19,14 +19,19 @@ $auth_provider = Yii::$app->session->get('auth_provider');
 $auth_id = Yii::$app->session->get('auth_id');
 ?>
 <div class="container site-login" style="margin-top: 40px; margin-bottom: 60px;">
-    
-    <?php if ($model->postMsg != '' && $model->postMsg != null): ?>
-        <?= "<div class='alert alert-warning'>{$model->postMsg}</div>" ?>
+
+    <?php if (Yii::$app->session->hasFlash('success')): ?>
+        <div class="alert alert-success"><?= Yii::$app->session->getFlash('success') ?></div>
     <?php endif; ?>
     <?php if (Yii::$app->session->hasFlash('error')): ?>
-        <div class="alert alert-danger">
-            <?= Yii::$app->session->getFlash('error') ?>
-        </div>
+        <div class="alert alert-danger"><?= Yii::$app->session->getFlash('error') ?></div>
+    <?php endif; ?>
+    <?php if (Yii::$app->session->hasFlash('warning')): ?>
+        <div class="alert alert-warning"><?= Yii::$app->session->getFlash('warning') ?></div>
+    <?php endif; ?>
+
+    <?php if ($model->postMsg != '' && $model->postMsg != null): ?>
+        <div class="alert alert-warning"><?= Html::encode($model->postMsg) ?></div>
     <?php endif; ?>
 
     <div class="row" style="display: flex; flex-wrap: wrap; align-items: stretch;">
@@ -38,7 +43,7 @@ $auth_id = Yii::$app->session->get('auth_id');
                     Log in or register to unlock advanced features, including creating a researcher profile, personalising your UI experience, using AI-powered tools, and creating reading lists.
                 </p>
             </div>
-            
+
             <div class="panel panel-default" style="border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: none; flex: 1; display: flex; flex-direction: column;">
                 <div class="panel-body" style="padding: 0; display: flex; flex-direction: column; flex: 1; justify-content: center;">
                     <div class="bip-carousel" style="padding: 20px;">
@@ -71,7 +76,7 @@ $auth_id = Yii::$app->session->get('auth_id');
                     </div>
                 </div>
             </div>
-            
+
             <div style="margin-top: 20px; text-align: center; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
                 <a href="<?= Url::to(['/site/help', '#' => 'bip-account']) ?>" class="btn btn-default" style="border-radius: 6px; font-weight: bold; border-color: var(--main-color); color: var(--main-color); padding: 10px 20px; transition: all 0.3s ease;">
                     <i class="fa fa-info-circle"></i> Learn more about BIP! Services accounts
@@ -85,11 +90,11 @@ $auth_id = Yii::$app->session->get('auth_id');
         <!-- RIGHT COLUMN: Forms -->
         <div class="col-md-5">
             <div class="panel panel-default" style="border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #eaeaea; background: #fff; overflow: visible;">
-                
+
                 <!-- LOGIN CONTAINER -->
                 <div id="login-container" class="panel-body" style="padding: 40px 30px;">
                     <h2 style="margin-top: 0; margin-bottom: 25px; color: #333; text-align: center; font-weight: bold;">Account Login</h2>
-                    
+
                     <?php $form = ActiveForm::begin([
                         'id' => 'login-form',
                         'options' => ['class' => 'form-vertical'],
@@ -100,24 +105,53 @@ $auth_id = Yii::$app->session->get('auth_id');
                         ],
                     ]); ?>
 
-                    <?= $form->field($model, 'username')->textInput(['autofocus' => true, 'maxlength' => 30, 'class' => 'form-control search-box', 'style' => 'border-radius: 6px; padding: 10px; height: auto;', 'placeholder' => 'Username or Email']) ?>
+                    <?php if ($model->needsEmailVerification): ?>
+                        <?php
+                            $user = $model->getUser();
+                            $resendEmail = $user ? $user->email : '';
+                        ?>
+                        <div class="alert alert-warning">
+                            Please verify your email before logging in. Check your inbox for the confirmation link.
+                            <?= Html::a('Resend verification email', ['site/resend-verification', 'email' => $resendEmail], [
+                                'class' => 'main-green',
+                                'style' => 'margin-left: 6px;',
+                            ]) ?>
+                        </div>
+                    <?php else: ?>
+                        <?= $form->errorSummary($model, ['class' => 'alert alert-danger']) ?>
+                    <?php endif; ?>
 
-                    <?= $form->field($model, 'password')->passwordInput(['maxlength' => 50, 'class' => 'form-control search-box', 'style' => 'border-radius: 6px; padding: 10px; height: auto;', 'placeholder' => 'Password']) ?>
-                    
+                    <?= $form->field($model, 'username')->textInput([
+                        'autofocus' => true,
+                        'maxlength' => 30,
+                        'class' => 'form-control search-box',
+                        'style' => 'border-radius: 6px; padding: 10px; height: auto;',
+                        'placeholder' => 'Username or Email',
+                        'autocomplete' => 'username',
+                    ]) ?>
+
+                    <?= $form->field($model, 'password')->passwordInput([
+                        'maxlength' => 50,
+                        'class' => 'form-control search-box',
+                        'style' => 'border-radius: 6px; padding: 10px; height: auto;',
+                        'placeholder' => 'Password',
+                        'autocomplete' => 'current-password',
+                    ]) ?>
+
                     <div style="text-align: right; margin-top: -10px; margin-bottom: 15px;">
                         <a href="<?= Url::to(['site/requestreset']) ?>" class="main-green" style="font-size: 0.9em; font-weight: 600;">Forgot Password?</a>
-                    </div> 
+                    </div>
 
                     <div style="margin-bottom: 25px; white-space: nowrap;">
                         <?= CustomBootstrapCheckboxList::widget(['name' => 'rememberMe', 'model' => $model, 'form' => $form, 'item_class' => 'checkbox checkbox-custom checkbox-inline']); ?>
                     </div>
-                 
+
                     <div class="form-group" style="margin-bottom: 25px;">
                         <?= Html::submitButton('Log In', ['class' => 'btn btn-custom-color btn-block', 'name' => 'login-button', 'style' => 'border-radius: 6px; font-weight: bold; font-size: 1.1em; padding: 12px;']) ?>
                     </div>
 
                     <div style="text-align: center; border-bottom: 1px solid #eee; padding-bottom: 25px; margin-bottom: 25px;">
-                        <span style="color: #777;">Don't have an account?</span> 
+                        <span style="color: #777;">Don't have an account?</span>
                         <a href="javascript:void(0);" onclick="document.getElementById('login-container').style.display='none'; document.getElementById('signup-container').style.display='block';" class="main-green" style="font-weight: bold; font-size: 1.1em;">Sign up</a>
                     </div>
 
@@ -136,7 +170,7 @@ $auth_id = Yii::$app->session->get('auth_id');
                 <!-- SIGNUP CONTAINER -->
                 <div id="signup-container" class="panel-body" style="display: none; padding: 40px 30px;">
                     <h2 style="margin-top: 0; margin-bottom: 25px; color: #333; text-align: center; font-weight: bold;">Create Account</h2>
-                    
+
                     <?php $signupForm = ActiveForm::begin([
                         'id' => 'signup-form',
                         'action' => Url::to(['site/signup']),
@@ -172,7 +206,7 @@ $auth_id = Yii::$app->session->get('auth_id');
                     </div>
 
                     <div style="text-align: center; border-top: 1px solid #eee; padding-top: 25px;">
-                        <span style="color: #777;">Already have an account?</span> 
+                        <span style="color: #777;">Already have an account?</span>
                         <a href="javascript:void(0);" onclick="document.getElementById('signup-container').style.display='none'; document.getElementById('login-container').style.display='block';" class="main-green" style="font-weight: bold; font-size: 1.1em;">Log In</a>
                     </div>
 

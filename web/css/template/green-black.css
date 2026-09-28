@@ -608,7 +608,7 @@ table.element-table > thead {
 .second-navbar {
     background-image: url(../../img/crossword.png);
     margin-top: 50px; /* Adjust this value to match your first navbar's height */
-    z-index: 2;
+    z-index: 1020;
     font-size: 1.3em;
 }
 

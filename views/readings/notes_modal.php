@@ -39,11 +39,12 @@
         </div>
 
         <div class="text-right">
+            <?php /*
             <span id="insights-loading" style="display:none; margin-left:10px;">
                 <i class="fa fa-spinner fa-pulse"></i> Generating insights... this may take a few minutes
             </span>
-            <button 
-            type="button" 
+            <button
+            type="button"
             class="btn btn-default btn-xs"
             id="generate-insights"
             data-pdf-url=""
@@ -52,7 +53,7 @@
             >
             <i class="fa-solid fa-wand-magic-sparkles"></i> Generate AI Insights
             </button>
-
+            */ ?>
         </div>
 
 

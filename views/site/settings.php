@@ -117,6 +117,30 @@ $this->registerJsFile('@web/js/settings.js', ['depends' => [\yii\web\JqueryAsset
                                 <label for="ai-features-toggle" class="my-switch-slider"></label>
                             </div>
                         </div>
+                        <div id="ai-model-chooser" class="ai-model-chooser"<?= $user->ai_features ? '' : ' style="display:none;"' ?>>
+                            <a href="#" id="ai-model-toggle-link" class="main-green">Choose model</a>
+                            <div id="ai-model-setting" class="ai-model-subsetting" style="display:none;">
+                                <div class="flex-wrap items-center justify-between">
+                                    <div>
+                                        <span class="grey-text"><b>AI model</b></span>
+                                        <div class="text-muted-settings">Local models run on BIP! infrastructure.</div>
+                                    </div>
+                                    <div>
+                                        <?= Html::dropDownList(
+                                            'ai_model',
+                                            $user->getAiModel(),
+                                            $user->aiModelOptions(),
+                                            [
+                                                'id' => 'ai-model-select',
+                                                'class' => 'form-control',
+                                                'style' => 'min-width: 260px;',
+                                                'onchange' => "updateSettingSelect(this, 'ai_model', '" . Url::to(['/user/update-setting']) . "')",
+                                            ]
+                                        ) ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div class="list-group-item">
                         <div class="flex-wrap items-center justify-between">

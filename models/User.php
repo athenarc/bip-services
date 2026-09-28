@@ -15,6 +15,9 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
 
     public const ROLE_TEMPLATE_EDITOR = 'template-editor';
 
+    /** Minimum password length for signup, reset, and change-password. */
+    public const PASSWORD_MIN_LENGTH = 8;
+
     /** @var int Sort by impact indicator only (no keyword relevance). */
     public const KEYWORD_RELEVANCE_IMPACT_ONLY = 0;
 
@@ -49,6 +52,9 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
             [['role'], 'in', 'range' => self::roles()],
             [['keyword_relevance'], 'default', 'value' => self::KEYWORD_RELEVANCE_COMBINED],
             [['keyword_relevance'], 'in', 'range' => array_keys(self::keywordRelevanceModes())],
+            [['ai_model'], 'string', 'max' => 100],
+            [['ai_model'], 'default', 'value' => null],
+            [['ai_model'], 'in', 'range' => array_keys(Yii::$app->params['aiModels']), 'skipOnEmpty' => true],
         ];
     }
 
@@ -147,6 +153,39 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         $this->password = \Yii::$app->security->generatePasswordHash($password);
     }
 
+    public function isEmailVerified(): bool {
+        return ! empty($this->email_verified_at);
+    }
+
+    public function generateEmailVerificationToken(): void {
+        $this->email_verify_token = Yii::$app->security->generateRandomString(64);
+        $this->email_verify_expires = date('Y-m-d H:i:s', strtotime('+24 hours'));
+    }
+
+    public function clearEmailVerificationToken(): void {
+        $this->email_verify_token = null;
+        $this->email_verify_expires = null;
+    }
+
+    public function markEmailVerified(): void {
+        $this->email_verified_at = date('Y-m-d H:i:s');
+        $this->clearEmailVerificationToken();
+    }
+
+    /**
+     * @return static|null
+     */
+    public static function findByEmailVerifyToken(string $token) {
+        if ($token === '') {
+            return null;
+        }
+
+        return static::find()
+            ->where(['email_verify_token' => $token])
+            ->andWhere(['>', 'email_verify_expires', date('Y-m-d H:i:s')])
+            ->one();
+    }
+
     public function getAuthKey() {
         return $this->authKey;
     }
@@ -160,6 +199,90 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
             self::KEYWORD_RELEVANCE_IMPACT_ONLY => 'Impact only',
             self::KEYWORD_RELEVANCE_KEYWORDS_ONLY => 'Keywords only',
         ];
+    }
+
+    /**
+     * Whether this user may use the given model id.
+     */
+    public function canUseAiModel(string $modelId): bool {
+        $models = Yii::$app->params['aiModels'];
+
+        if (! isset($models[$modelId])) {
+            return false;
+        }
+
+        $meta = $models[$modelId];
+        $adminOnly = is_array($meta) && ! empty($meta['adminOnly']);
+
+        return ! $adminOnly || $this->hasAdminPanelAccess();
+    }
+
+    /**
+     * Display label for a model id (Settings dropdown / summarize buttons).
+     */
+    public static function formatAiModelLabel(string $modelId): string {
+        $meta = Yii::$app->params['aiModels'][$modelId] ?? null;
+        $name = is_array($meta) ? (string) ($meta['name'] ?? $modelId) : (string) ($meta ?: $modelId);
+        $local = is_array($meta) && ! empty($meta['local']);
+
+        return $local ? ($name . ' (on BIP! Services servers)') : $name;
+    }
+
+    /**
+     * Dropdown options for Settings (id => display label).
+     * Local models note they run on BIP! Services servers. Admin-only models are omitted for non-admins.
+     */
+    public function aiModelOptions(): array {
+        $options = [];
+
+        foreach (array_keys(Yii::$app->params['aiModels']) as $id) {
+            if (! $this->canUseAiModel($id)) {
+                continue;
+            }
+            $options[$id] = self::formatAiModelLabel($id);
+        }
+
+        return $options;
+    }
+
+    public static function defaultAiModel(): string {
+        $default = (string) (Yii::$app->params['defaultAiModel'] ?? '');
+        $models = Yii::$app->params['aiModels'];
+
+        if ($default !== '' && isset($models[$default])) {
+            return $default;
+        }
+
+        // Prefer a non-admin-only model as fallback.
+        foreach ($models as $id => $meta) {
+            if (! is_array($meta) || empty($meta['adminOnly'])) {
+                return $id;
+            }
+        }
+
+        $ids = array_keys($models);
+
+        return $ids[0] ?? 'qwen2.5:14b';
+    }
+
+    /**
+     * Resolved model id for summarization API calls.
+     */
+    public function getAiModel(): string {
+        $model = trim((string) ($this->ai_model ?? ''));
+
+        if ($model !== '' && $this->canUseAiModel($model)) {
+            return $model;
+        }
+
+        return self::defaultAiModel();
+    }
+
+    /**
+     * Display label for the resolved summarization model (matches Settings dropdown).
+     */
+    public function getAiModelLabel(): string {
+        return self::formatAiModelLabel($this->getAiModel());
     }
 
     /**

@@ -256,6 +256,7 @@ $item = $this->context;
                             'data-size' => '7',
                             'data-multiple-separator' => ' ',
                             'data-dropup-auto' => 'false',
+                            'data-container' => 'body',
                             'data-width' => 'fit',
                             'style' => 'display:none',
                             'options' => $options_inv

@@ -49,3 +49,8 @@ We kindly ask that any published research using **BIP! Finder**, **BIP! Scholar*
 
 Thank you for supporting these tools and datasets by acknowledging their respective publications.
 
+
+## Acknowledgments
+
+This work was supported by the European Union's Horizon Europe research and innovation programme under grant agreement No. 101058573 (SciLake)[https://scilake.eu/].
+

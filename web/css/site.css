@@ -139,6 +139,21 @@ a.desc:after {
     white-space: nowrap;
 }
 
+/* Keep column widths stable when the active sort icon appears */
+.grid-view th a {
+    display: inline-block;
+    position: relative;
+    padding-right: 1em;
+}
+
+.grid-view th a.asc:after,
+.grid-view th a.desc:after {
+    position: absolute;
+    right: 0;
+    top: 1px;
+    padding-left: 0;
+}
+
 .hint-block {
     display: block;
     margin-top: 5px;
@@ -782,6 +797,17 @@ input[type="checkbox"].checkbox_filter:checked+label {
 .text-muted-settings {
     color: #aeb0b4;
     font-size: 0.9em;
+}
+
+.ai-model-chooser {
+    margin-top: 10px;
+}
+
+.ai-model-subsetting {
+    margin-top: 12px;
+    margin-left: 18px;
+    padding-left: 14px;
+    border-left: 2px solid #e0e0e0;
 }
 
 .vcenter {

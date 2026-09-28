@@ -297,9 +297,10 @@ if ($space_model->enable_like_dislike_annotations) {
                     <a href="<?= Url::to(['site/download-bibtex', 'doi' => $article->doi]) ?>" modal-title="<i class=&quot;fas fa-quote-right&quot; aria-hidden=&quot;true&quot;></i> BibTex" data-remote="false" data-toggle="modal" data-target="#bibtex-modal" class="btn btn-sm btn-custom-color <?= $article_pid_info['label'] === 'DOI' ? '' : 'disabled' ?>">
                             <i class="fas fa-quote-right" aria-hidden="true"></i> BibTex
                     </a>
-                    <a id="pdf_button" href="#" class="btn btn-sm btn-custom-color disabled" target='_blank' onclick="getPDFLink('<?= Url::to(['site/get-pdf-link']) ?>', '<?= $article->doi ?>');">
+                    <a id="pdf_button" href="#" class="btn btn-sm btn-custom-color <?= $article_pid_info['label'] === 'DOI' ? '' : 'disabled' ?>" target='_blank' onclick="return getPDFLink('<?= Url::to(['site/get-pdf-link']) ?>', '<?= $article->doi ?>');">
                         <i class="fa fa-download" aria-hidden="true"></i> PDF
                     </a>
+                    <span id="pdf_not_found" class="text-muted" style="display:none; margin-left:6px; font-size:12px;">PDF not found</span>
                 </div>
             </div>
             <div class='col-xs-12'>
