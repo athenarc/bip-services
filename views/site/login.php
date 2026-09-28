@@ -3,20 +3,26 @@
 /* @var $this yii\web\View */
 /* @var $form yii\bootstrap\ActiveForm */
 /* @var $model app\models\LoginForm */
+/* @var $signupModel app\models\SignupForm|null */
 
 use app\components\CustomBootstrapCheckboxList;
 use yii\bootstrap\ActiveForm;
 use yii\helpers\Html;
 use yii\helpers\Url;
-use yii\web\View;
 
 $this->title = 'Login or Register';
 $this->registerJsFile('@web/js/indexCarousel.js', ['depends' => [\yii\web\JqueryAsset::className()]]);
 
 // Prepare signup model for the inline form
-$signupModel = new \app\models\SignupForm();
-$auth_provider = Yii::$app->session->get('auth_provider');
-$auth_id = Yii::$app->session->get('auth_id');
+if (! isset($signupModel)) {
+    $signupModel = new \app\models\SignupForm();
+}
+$auth_provider = $signupModel->auth_provider ?: Yii::$app->session->get('auth_provider');
+$auth_id = $signupModel->auth_id ?: Yii::$app->session->get('auth_id');
+$isOrcidSignup = ! empty($auth_id);
+$showSignup = $isOrcidSignup ||
+    $signupModel->hasErrors() ||
+    (string) Yii::$app->request->get('signup', '') === '1';
 ?>
 <div class="container site-login" style="margin-top: 40px; margin-bottom: 60px;">
 
@@ -92,7 +98,7 @@ $auth_id = Yii::$app->session->get('auth_id');
             <div class="panel panel-default" style="border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #eaeaea; background: #fff; overflow: visible;">
 
                 <!-- LOGIN CONTAINER -->
-                <div id="login-container" class="panel-body" style="padding: 40px 30px;">
+                <div id="login-container" class="panel-body" style="padding: 40px 30px;<?= $showSignup ? ' display: none;' : '' ?>">
                     <h2 style="margin-top: 0; margin-bottom: 25px; color: #333; text-align: center; font-weight: bold;">Account Login</h2>
 
                     <?php $form = ActiveForm::begin([
@@ -168,8 +174,16 @@ $auth_id = Yii::$app->session->get('auth_id');
                 </div>
 
                 <!-- SIGNUP CONTAINER -->
-                <div id="signup-container" class="panel-body" style="display: none; padding: 40px 30px;">
+                <div id="signup-container" class="panel-body" style="padding: 40px 30px;<?= $showSignup ? '' : ' display: none;' ?>">
                     <h2 style="margin-top: 0; margin-bottom: 25px; color: #333; text-align: center; font-weight: bold;">Create Account</h2>
+
+                    <?php if ($isOrcidSignup): ?>
+                        <div class="alert alert-info" style="margin-bottom: 20px;">
+                            Signing up with ORCID
+                            <i class="fa-brands fa-orcid" style="color: #A6CE39;" aria-hidden="true"></i>
+                            <code><?= Html::encode($auth_id) ?></code>
+                        </div>
+                    <?php endif; ?>
 
                     <?php $signupForm = ActiveForm::begin([
                         'id' => 'signup-form',
@@ -182,20 +196,60 @@ $auth_id = Yii::$app->session->get('auth_id');
                         ],
                     ]); ?>
 
-                    <?= $signupForm->field($signupModel, 'username')->textInput(['maxlength' => 30, 'class' => 'form-control search-box', 'style' => 'border-radius: 6px; padding: 10px; height: auto;', 'placeholder' => 'Username']) ?>
-                    <?= $signupForm->field($signupModel, 'email')->textInput(['maxlength' => 50, 'class' => 'form-control search-box', 'style' => 'border-radius: 6px; padding: 10px; height: auto;', 'placeholder' => 'Email address']) ?>
+                    <?= $signupForm->errorSummary($signupModel, ['class' => 'alert alert-danger']) ?>
 
-                    <?php if (! $auth_id): ?>
-                        <?= $signupForm->field($signupModel, 'password')->passwordInput(['maxlength' => 50, 'class' => 'form-control search-box', 'style' => 'border-radius: 6px; padding: 10px; height: auto;', 'placeholder' => 'Password']) ?>
+                    <?= $signupForm->field($signupModel, 'username')->textInput([
+                        'maxlength' => 30,
+                        'class' => 'form-control search-box',
+                        'style' => 'border-radius: 6px; padding: 10px; height: auto;',
+                        'placeholder' => 'Username',
+                        'autocomplete' => 'username',
+                    ]) ?>
+                    <?= $signupForm->field($signupModel, 'email')->textInput([
+                        'type' => 'email',
+                        'maxlength' => 50,
+                        'class' => 'form-control search-box',
+                        'style' => 'border-radius: 6px; padding: 10px; height: auto;',
+                        'placeholder' => 'Email address',
+                        'autocomplete' => 'email',
+                    ]) ?>
+
+                    <?php if (! $isOrcidSignup): ?>
+                        <?= $signupForm->field($signupModel, 'password')->passwordInput([
+                            'maxlength' => 50,
+                            'class' => 'form-control search-box',
+                            'style' => 'border-radius: 6px; padding: 10px; height: auto;',
+                            'placeholder' => 'Password',
+                            'autocomplete' => 'new-password',
+                        ]) ?>
+                        <?= $signupForm->field($signupModel, 'password_repeat')->passwordInput([
+                            'maxlength' => 50,
+                            'class' => 'form-control search-box',
+                            'style' => 'border-radius: 6px; padding: 10px; height: auto;',
+                            'placeholder' => 'Confirm password',
+                            'autocomplete' => 'new-password',
+                        ]) ?>
                     <?php else: ?>
-                        <?= $signupForm->field($signupModel, 'auth_provider')->textInput(['value' => $auth_provider, 'readonly' => true, 'class' => 'form-control search-box', 'style' => 'border-radius: 6px; padding: 10px; height: auto;']) ?>
-                        <?= $signupForm->field($signupModel, 'auth_id')->textInput(['value' => $auth_id, 'readonly' => true, 'class' => 'form-control search-box', 'style' => 'border-radius: 6px; padding: 10px; height: auto;']) ?>
+                        <?= Html::activeHiddenInput($signupModel, 'auth_provider', ['value' => $auth_provider]) ?>
+                        <?= Html::activeHiddenInput($signupModel, 'auth_id', ['value' => $auth_id]) ?>
                     <?php endif; ?>
 
                     <?= $signupForm->field($signupModel, 'captcha')->widget(\yii\captcha\Captcha::className(), [
                         'options' => ['class' => 'form-control', 'style' => 'border-radius: 6px; padding: 10px; height: auto;']
                     ]) ?>
                     <p style="font-size: 0.9em; color: #777; margin-top: -10px; margin-bottom: 20px;">Click on the captcha image to refresh it.</p>
+
+                    <?php if ($isOrcidSignup): ?>
+                        <div style="margin-bottom: 20px;">
+                            <?= $signupForm->field($signupModel, 'create_scholar_profile')->checkbox([
+                                'template' => "{input} {label}\n{error}",
+                            ]) ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <p style="font-size: 0.9em; color: #777; margin-bottom: 20px;">
+                        After signing up, we’ll send a confirmation link to your email. You must verify it before logging in.
+                    </p>
 
                     <div class="form-group" style="margin-bottom: 25px;">
                         <?= Html::submitButton('Sign Up', ['class' => 'btn btn-custom-color btn-block', 'name' => 'signup-button', 'style' => 'border-radius: 6px; font-weight: bold; font-size: 1.1em; padding: 12px;']) ?>
@@ -205,12 +259,23 @@ $auth_id = Yii::$app->session->get('auth_id');
                         You can review our Privacy and Personal Data Settings <a href="<?= Url::toRoute(['site/data-policy', '#' => 'personal_data_settings']) ?>" class="main-green">here</a>.
                     </div>
 
-                    <div style="text-align: center; border-top: 1px solid #eee; padding-top: 25px;">
+                    <div style="text-align: center; border-top: 1px solid #eee; padding-top: 25px;<?= $isOrcidSignup ? '' : ' border-bottom: 1px solid #eee; padding-bottom: 25px; margin-bottom: 25px;' ?>">
                         <span style="color: #777;">Already have an account?</span>
                         <a href="javascript:void(0);" onclick="document.getElementById('signup-container').style.display='none'; document.getElementById('login-container').style.display='block';" class="main-green" style="font-weight: bold; font-size: 1.1em;">Log In</a>
                     </div>
 
                     <?php ActiveForm::end(); ?>
+
+                    <?php if (! $isOrcidSignup): ?>
+                        <div class="orcid-login" style="text-align: center;">
+                            <p style="color: #777; margin-bottom: 15px; font-weight: 600;">Or sign up with</p>
+                            <?= Html::a('ORCID <i class="fa-brands fa-orcid" style="color: #A6CE39;" title="Sign up with ORCID"></i>', ['site/orcid-login'], [
+                                'class' => 'btn btn-default btn-block btn-balloon',
+                                'style' => 'position: relative; border-radius: 6px; padding: 12px; font-weight: bold; border-color: #ddd; color: #555; background-color: #f9f9f9;',
+                                'data-balloon' => 'Create your account securely using your ORCID iD'
+                            ]) ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
             </div>

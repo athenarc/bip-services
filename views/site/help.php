@@ -87,7 +87,7 @@ $this->title = 'BIP! Services - Help';
 	
 	<p class="help-text">
 		<em>A) Local credentials approach.</em> Click the "<?= Html::a('Log In', Url::to(['site/login']), ['class' => 'main-green']) ?>" button in the top-right of the BIP! Services website. 
-		Then, click the "<?= Html::a('Sign up', Url::to(['site/signup']), ['class' => 'main-green']) ?>" option that exists in the Login page.
+		Then, click the "<?= Html::a('Sign up', Url::to(['site/login', 'signup' => 1]), ['class' => 'main-green']) ?>" option that exists in the Login page.
 	</p>
 
 	<?= Html::img('@web/img/help/help-2.png', ['alt' => 'Sign up', 'class' => 'img-responsive screenshot center-block', 'width' => 630, 'height' => 345]) ?>
