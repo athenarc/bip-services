@@ -20,9 +20,14 @@ if (! isset($signupModel)) {
 $auth_provider = $signupModel->auth_provider ?: Yii::$app->session->get('auth_provider');
 $auth_id = $signupModel->auth_id ?: Yii::$app->session->get('auth_id');
 $isOrcidSignup = ! empty($auth_id);
-$showSignup = $isOrcidSignup ||
+// Prefer the login panel whenever a login attempt produced errors/verification state,
+// even if ?signup=1 or an ORCID signup session is still active.
+$forceLogin = $model->hasErrors() || ! empty($model->needsEmailVerification);
+$showSignup = ! $forceLogin && (
+    $isOrcidSignup ||
     $signupModel->hasErrors() ||
-    (string) Yii::$app->request->get('signup', '') === '1';
+    (string) Yii::$app->request->get('signup', '') === '1'
+);
 ?>
 <div class="container site-login" style="margin-top: 40px; margin-bottom: 60px;">
 
@@ -103,6 +108,7 @@ $showSignup = $isOrcidSignup ||
 
                     <?php $form = ActiveForm::begin([
                         'id' => 'login-form',
+                        'action' => Url::to(['site/login']),
                         'options' => ['class' => 'form-vertical'],
                         'validateOnBlur' => false,
                         'fieldConfig' => [
