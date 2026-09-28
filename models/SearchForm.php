@@ -358,7 +358,6 @@ class SearchForm extends Model {
 
         // use edismax query parser and query specific fields
         $edismax = $query->getEDisMax();
-        $edismax->setQueryFields('title abstract authors doi');
 
         // return only paper ids and score
         $query->setFields(['internal_id', 'influence', 'popularity', 'impulse', 'citation_count', 'score']);
@@ -370,8 +369,18 @@ class SearchForm extends Model {
         // removing this param will try to match all the keywords in the same field, which is not what we want.
         $query->addParam('sow', 'true');
 
-        // set Solr query 'q' parameterer after escaping keywords
-        $query->setQuery($this->keywords);
+        // Do not include `doi` in free-text qf: doi uses KeywordTokenizer (no stopwords),
+        // so stopwords like "of"/"the" become required doi:of clauses under q.op=AND and
+        // zero out title searches. Search doi only for standalone DOI-like queries.
+        $doi = self::extractStandaloneDoi($this->keywords);
+
+        if ($doi !== null) {
+            $edismax->setQueryFields('doi');
+            $query->setQuery($query->getHelper()->escapePhrase($doi));
+        } else {
+            $edismax->setQueryFields('title abstract authors');
+            $query->setQuery($this->keywords);
+        }
 
         // add appropriate filters
         if ($this->start_year != 0) {
@@ -1234,6 +1243,29 @@ class SearchForm extends Model {
         $works = self::get_concepts_impact_class($works);
 
         return $works;
+    }
+
+    /**
+     * If $keywords is only a DOI (optionally with doi.org / doi: prefix), return the DOI;
+     * otherwise null so free-text search does not query the doi field.
+     */
+    public static function extractStandaloneDoi(?string $keywords): ?string {
+        if ($keywords === null) {
+            return null;
+        }
+
+        $k = trim($keywords);
+        $k = trim($k, "\"'");
+
+        if ($k === '') {
+            return null;
+        }
+
+        if (! preg_match('~^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)$~i', $k, $m)) {
+            return null;
+        }
+
+        return rtrim($m[1], '.,;)');
     }
 
     /**
