@@ -672,10 +672,22 @@ class SiteController extends BaseController {
             $returnUrl = Url::to(['site/index'], true);
         }
 
+        $captcha = Yii::$app->request->post('captcha');
+        /** @var \yii\captcha\CaptchaAction $captchaAction */
+        $captchaAction = $this->createAction('captcha');
+
+        if ($captcha === null || $captcha === '' || ! $captchaAction->validate($captcha, false)) {
+            Yii::$app->session->setFlash('error', 'Incorrect verification code. Please try again.');
+
+            return $this->render('confirm_human', [
+                'returnUrl' => $returnUrl,
+            ]);
+        }
+
         Yii::$app->response->cookies->add(new Cookie([
             'name' => 'bip_browser_ok',
             'value' => '1',
-            'expire' => time() + 7 * 86400,
+            'expire' => time() + 86400,
             'httpOnly' => true,
             'secure' => Yii::$app->request->isSecureConnection,
             'sameSite' => Cookie::SAME_SITE_LAX,
