@@ -1,9 +1,53 @@
+# BIP! Finder — https://bip.imsi.athenarc.gr/
+# Polite crawlers: allow site, block expensive AJAX endpoints.
+# Abusive / SEO scrapers that burn workers: disallow entirely.
+# Note: robots.txt is voluntary; firewall/UA rules still apply for non-compliant bots.
+
 User-agent: *
 Disallow: /site/get-citations
 Disallow: /site/get-references
+Disallow: /site/download-bibtex
+Disallow: /site/get-versions
+Disallow: /site/get-pdf-link
+Disallow: /site/confirm-human
+Disallow: /site/captcha
 
-User-agent: DataForSeoBot
-Crawl-delay: 10
+# --- Disallow noisy scrapers site-wide ---
+User-agent: DotBot
+Disallow: /
 
 User-agent: SemrushBot
-Crawl-delay: 10
+Disallow: /
+
+User-agent: DataForSeoBot
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: KeenableBot
+Disallow: /
+
+User-agent: SleepBot
+Disallow: /
+
+User-agent: Sogou
+Disallow: /
+
+User-agent: Sogou web spider
+Disallow: /
+
+User-agent: SERankingBacklinksBot
+Disallow: /
+
+User-agent: Qwantbot
+Disallow: /
