@@ -30,47 +30,17 @@ function RadarChart(id, data, options, actual_values) {
     }// if
 
     // If the supplied maxValue is smaller than the actual one, replace by the max in the data
-    // var maxValue = Math.max(cfg.maxValue, d3.max(data, function(i){return d3.max(i.map(function(o){return o.value;}))}));
-    const maxValue = 1; //
+    const maxValue = Math.max(cfg.maxValue, d3.max(data, (i) => d3.max(i.map((o) => o.value))) || 0) || 1;
     const allAxis = (data[0].map((i, j) => i.axis)),	// Names of each axis
         total = allAxis.length,					// The number of different axes
         radius = Math.min(cfg.w / 2, cfg.h / 2), 	// Radius of the outermost circle
-        Format = d3.format('%'),			 	// Percentage formatting
+        Format = d3.format('d'),
         angleSlice = Math.PI * 2 / total;		// The width in radians of each "slice"
 
-    // Scale for the radius; for linear scale uncomment this and comment below
-    // var rScale = d3.scaleLinear()
-    // 	.range([0, radius])
-    // 	.domain([0, maxValue]);
-
-    // ranges [1,5,10,50,100]
-    // var rScale = d3.scaleSequential(function(t) {
-    // 	if(t < 0.01){
-    // 		return (t / 0.01 * 0.2) * radius;
-    // 	}else if(0.01 <= t && t < 0.05){
-    // 		return ((t - 0.01) / 0.04 * 0.2 + 0.2) * radius;
-    // 	}else if(0.05 <= t && t < 0.1){
-    // 		return ((t - 0.05) / 0.05 * 0.2 + 0.4) * radius;
-    // 	}else if(0.1 <= t && t < 0.5){
-    // 		return ((t - 0.1) / 0.4 * 0.2 + 0.6) * radius;
-    // 	}else if(0.5 <= t && t <= 1){
-    // 		return ((t - 0.5)  / 0.5 * 0.2 + 0.8) * radius;
-    // 	}
-    // }).domain([0, maxValue]);
-
-    const rScale = d3.scaleSequential(t => {
-        if (t < 0.0001) {
-            return (t / 0.0001 * 0.2) * radius;
-        } else if (t >= 0.0001 && t < 0.001) {
-            return ((t - 0.0001) / (0.001 - 0.0001) * 0.2 + 0.2) * radius;
-        } else if (t >= 0.001 && t < 0.01) {
-            return ((t - 0.001) / (0.01 - 0.001) * 0.2 + 0.4) * radius;
-        } else if (t >= 0.01 && t < 0.1) {
-            return ((t - 0.01) / (0.1 - 0.01) * 0.2 + 0.6) * radius;
-        } else if (t >= 0.1 && t <= 1) {
-            return ((t - 0.1) / (1 - 0.1) * 0.2 + 0.8) * radius;
-        }
-    }).domain([0, maxValue]);
+    // Linear scale for impact class chart scores (1–5)
+    const rScale = d3.scaleLinear()
+        .range([0, radius])
+        .domain([0, maxValue]);
 
     /// //////////////////////////////////////////////////////
     /// ///////// Create the container SVG and g /////////////
@@ -118,16 +88,16 @@ function RadarChart(id, data, options, actual_values) {
         .style('fill-opacity', cfg.opacityCircles)
         .style('filter', 'url(#glow)');
 
-    // used to rename axis labels
+    // Ring labels for impact classes (1=E … 5=A), matching impact_classes_to_chart_scores
     const axisLabelNames = {
-        1: 0.01,
-        2: 0.1,
-        3: 1,
-        4: 10,
-        5: 100,
+        1: 'E',
+        2: 'D',
+        3: 'C',
+        4: 'B',
+        5: 'A',
     };
 
-    // Text indicating at what % each level is
+    // Text indicating at what class each level is
     axisGrid.selectAll('.axisLabel')
 	   .data(d3.range(1, (cfg.levels + 1)).reverse())
 	   .enter().append('text')
@@ -137,7 +107,7 @@ function RadarChart(id, data, options, actual_values) {
 	   .attr('dy', '0.4em')
 	   .style('font-size', '10px')
 	   .attr('fill', '#737373')
-	   .text((d, i) => `${axisLabelNames[d] }%`);
+	   .text((d) => axisLabelNames[d] || Format(d * maxValue / cfg.levels));
 
     /// //////////////////////////////////////////////////////
     /// ///////////////// Draw the axes //////////////////////
