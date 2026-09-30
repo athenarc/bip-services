@@ -114,3 +114,24 @@ iptables -A INPUT -s 150.109.15.0/24 -j DROP
 
 # added 2026-09-29T19:14:19+03:00 via propose-and-block-scrapers.sh
 iptables -A INPUT -s 69.5.21.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 112.86.225.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 223.109.252.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 121.229.156.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 216.244.66.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 180.102.110.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 223.109.255.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 43.133.40.0/24 -j DROP
