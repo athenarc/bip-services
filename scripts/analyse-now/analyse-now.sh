@@ -1,28 +1,94 @@
 #!/bin/bash
-# Snapshot of who is filling workers. Run: sudo bash /data/www/bip/tmp/analyse-now.sh [minutes]
+# Snapshot of who is filling workers.
+# Run: sudo bash /data/www/bip/scripts/analyse-now/analyse-now.sh [window]
+#
+# Window examples:
+#   10      last 10 minutes (default)
+#   120     last 120 minutes
+#   24h     last 24 hours
+#   1d      last 1 day (= 24h)
+#
 # Writes /tmp/bip-now-report.txt (world-readable).
 set -uo pipefail
-MIN=${1:-10}
-LOG=/var/log/apache2/bip-access.log
+
+ARG=${1:-10}
+LOGDIR=/var/log/apache2
 OUT=/tmp/bip-now-report.txt
+
+# Resolve window to minutes + human label + match granularity
+if [[ "$ARG" =~ ^([0-9]+)[dD]$ ]]; then
+  MIN=$(( ${BASH_REMATCH[1]} * 24 * 60 ))
+  LABEL="${BASH_REMATCH[1]}d"
+  GRAIN=hour
+elif [[ "$ARG" =~ ^([0-9]+)[hH]$ ]]; then
+  MIN=$(( ${BASH_REMATCH[1]} * 60 ))
+  LABEL="${BASH_REMATCH[1]}h"
+  GRAIN=hour
+elif [[ "$ARG" =~ ^[0-9]+$ ]]; then
+  MIN=$ARG
+  LABEL="${MIN} min"
+  if [[ "$MIN" -ge 180 ]]; then
+    GRAIN=hour
+  else
+    GRAIN=minute
+  fi
+else
+  echo "Usage: $0 [minutes|Nh|Nd]  e.g. 10, 24h, 1d" >&2
+  exit 1
+fi
+
+if [[ "$(id -u)" -ne 0 ]]; then
+  echo "Run with sudo (needs access logs + iptables): sudo bash $0 $*" >&2
+  exit 1
+fi
+
 PATTERNS=()
-for ((i=0; i<MIN; i++)); do
-  PATTERNS+=("$(date -d "$i minutes ago" '+%d/%b/%Y:%H:%M')")
+if [[ "$GRAIN" == "hour" ]]; then
+  HOURS=$(( (MIN + 59) / 60 ))
+  for ((i=0; i<HOURS; i++)); do
+    PATTERNS+=("$(date -d "$i hours ago" '+%d/%b/%Y:%H')")
+  done
+else
+  for ((i=0; i<MIN; i++)); do
+    PATTERNS+=("$(date -d "$i minutes ago" '+%d/%b/%Y:%H:%M')")
+  done
+fi
+
+# Current + recent rotated (plain or gz)
+LOGS=()
+for f in "$LOGDIR"/bip-access.log "$LOGDIR"/bip-access.log.1 "$LOGDIR"/bip-access.log.1.gz; do
+  [[ -f "$f" ]] && LOGS+=("$f")
 done
+# For multi-day, include a few more rotated files
+if [[ "$MIN" -ge 1440 ]]; then
+  for f in "$LOGDIR"/bip-access.log.[2-5] "$LOGDIR"/bip-access.log.[2-5].gz; do
+    [[ -f "$f" ]] && LOGS+=("$f")
+  done
+fi
 
 {
   echo "=== BIP load snapshot ==="
   echo "Generated: $(date)"
   echo "workers: $(pgrep -c apache2)  load: $(cut -d' ' -f1-3 /proc/loadavg)"
-  echo "window: last ~${MIN} min"
-  echo "patterns: ${PATTERNS[*]}"
+  echo "window: last ~${LABEL} (${MIN} min, grain=${GRAIN})"
+  echo "logs: ${LOGS[*]}"
+  echo "patterns: ${#PATTERNS[@]} keys"
   echo
 
   TMP=$(mktemp)
-  awk -v pats="${PATTERNS[*]}" '
+  # Stream matching lines from all logs
+  {
+    for f in "${LOGS[@]}"; do
+      if [[ "$f" == *.gz ]]; then
+        zcat -f -- "$f" 2>/dev/null || gzip -dc "$f"
+      else
+        cat -- "$f"
+      fi
+    done
+  } | awk -v pats="${PATTERNS[*]}" '
   BEGIN{n=split(pats,p," ")}
   { for(i=1;i<=n;i++) if (index($0, "[" p[i])>0) { print; next } }
-  ' "$LOG" > "$TMP"
+  ' > "$TMP"
 
   echo "lines in window: $(wc -l < "$TMP")"
   echo
@@ -115,7 +181,7 @@ done
   echo
 
   echo "=== iptables DROP counters (scraper ranges) ==="
-  iptables -L INPUT -n -v 2>/dev/null | grep -E '43\.(172|173)\.|87\.|46\.18\.90|146\.103|162\.141|5\.135\.131' | head -20 \
+  iptables -L INPUT -n -v 2>/dev/null | grep -E 'DROP' | head -40 \
     || echo '(no matching rules or no access)'
   echo
   echo DONE
