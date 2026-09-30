@@ -1011,7 +1011,7 @@ class SearchForm extends Model {
         $current_user = (Yii::$app->user->id ? Yii::$app->user->id : 0);
         //Build the search query.
         $query = (new \yii\db\Query())
-            ->select(['internal_id', 'doi', 'openaire_id', 'title', 'journal', 'year', 'pagerank', 'pagerank_normalized', 'attrank', 'attrank_normalized', '3y_cc', '3y_cc_normalized', 'citation_count', 'citation_count_normalized', 'user_id'])
+            ->select(['internal_id', 'doi', 'openaire_id', 'title', 'journal', 'year', 'pagerank', 'attrank', '3y_cc', 'citation_count', 'user_id'])
             ->from('pmc_paper')
             ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->leftJoin('users_likes', 'users_likes.paper_id = pmc_paper.internal_id AND users_likes.user_id = ' . addslashes($current_user) . ' AND showit = true')
