@@ -12,3 +12,7 @@
   .missing-publications-toggle[aria-expanded="true"]::after {
     content: "\f106";
   }
+.missing-work-hidden .missing-work-details {
+    text-decoration: line-through;
+    opacity: 0.6;
+}

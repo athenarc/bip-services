@@ -24,6 +24,7 @@ use app\models\Orcid;
 use app\models\ProfileReportForm;
 use app\models\ProfileTemplateCategories;
 use app\models\ProfileTemplateFeedbackForm;
+use app\models\MissingWork;
 use app\models\ReportedScholarTopic;
 use app\models\Researcher;
 use app\models\ResponsibleAcadAge;
@@ -317,6 +318,7 @@ class ScholarController extends BaseController {
         $facets_selected = null;
         $rag_data = '';
         $missing_papers = [];
+        $hidden_missing_papers = [];
         $work_types_num = ['papers' => 0, 'datasets' => 0];
         // $cv_narrative_works = [];
         // $cv_narratives = [];
@@ -477,9 +479,13 @@ class ScholarController extends BaseController {
 
                 $scholar->fetchWorksLimited($sort_field_local, $top_k);
 
-                // Initialize missing papers after first fetchWorksLimited call
+                // Initialize missing papers after first fetchWorksLimited call:
+                // push them into the missing_works table and use that table's records
                 if (! $missing_papers_initialized) {
+                    $scholar->persistMissingWorks();
                     $missing_papers = $scholar->missing_papers;
+                    // hidden missing works are exposed only to the profile owner
+                    $hidden_missing_papers = $edit_perm ? $scholar->hidden_missing_papers : [];
                     $missing_papers_initialized = true;
                 }
 
@@ -964,6 +970,7 @@ class ScholarController extends BaseController {
             'responsible_academic_age' => $indicators['responsible_academic_age'],
             'rag_data' => $rag_data,
             'missing_papers' => $missing_papers,
+            'hidden_missing_papers' => $hidden_missing_papers,
             'highlight_key' => 'Profile',
             'orderings' => [
                 'year' => 'Publication year',
@@ -1194,6 +1201,35 @@ class ScholarController extends BaseController {
         }
 
         return ['success' => true, 'action' => 'reported'];
+    }
+
+    /**
+     * Toggles the is_hidden flag of a missing work. Only the researcher the
+     * missing work belongs to (i.e. the connected user) is allowed to do so.
+     */
+    public function actionToggleMissingWorkHidden() {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        $user_id = Yii::$app->user->id;
+
+        if (! $user_id) {
+            return ['success' => false, 'message' => 'You must be logged in.'];
+        }
+
+        $missing_work = MissingWork::findOne((int) Yii::$app->request->post('missing_work_id'));
+        $researcher = $missing_work ? Researcher::findOne($missing_work->researcher_id) : null;
+
+        if (! $researcher || (int) $researcher->user_id !== (int) $user_id) {
+            return ['success' => false, 'message' => 'Only the profile owner can hide or unhide missing works.'];
+        }
+
+        $missing_work->is_hidden = $missing_work->is_hidden ? 0 : 1;
+        // only the flag is written; metadata and updated_at stay untouched
+        if (! $missing_work->save(false, ['is_hidden'])) {
+            return ['success' => false, 'message' => 'Unable to update the missing work.'];
+        }
+
+        return ['success' => true, 'is_hidden' => (bool) $missing_work->is_hidden];
     }
 
     public function actionSaveCvNarrative() {
