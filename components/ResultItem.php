@@ -113,11 +113,19 @@ class ResultItem extends Widget {
 
     public $profile_owner_user_id;
 
+    /** Workflow class (e.g. CWL, Galaxy) for software works with a WorkflowHub DOI */
+    public $workflow_class;
+
     /*
      * Widget initialisation a.k.a. setting widget properties
      */
     public function init() {
         parent::init();
+
+        // Show the workflow class (from main-tech) only for software works whose DOI is minted by WorkflowHub
+        if ($this->workflow_class === null) {
+            $this->workflow_class = WorkflowHubHelper::getWorkflowClassForWork($this->doi, $this->type, $this->software_metadata);
+        }
     }
 
     /*
