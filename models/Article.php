@@ -809,10 +809,10 @@ namespace app\models;
         }
 
         /**
-         * Attaches code_repo, license, and version from software_metadata table to rows.
+         * Attaches code_repo, license, version and main-tech (as 'main_tech') from software_metadata table to rows.
          *
          * @param array $rows Array of rows, each row must have an 'internal_id' key
-         * @return array The same rows array with 'code_repo', 'license', and 'version' attached to each row
+         * @return array The same rows array with 'code_repo', 'license', 'version' and 'main_tech' attached to each row
          */
         public static function getCodeRepoUrls($rows) {
             if (empty($rows)) {
@@ -826,7 +826,7 @@ namespace app\models;
             }
 
             $metadata_rows = (new \yii\db\Query())
-                ->select(['paper_id', 'code_repo', 'license', 'version'])
+                ->select(['paper_id', 'code_repo', 'license', 'version', 'main_tech' => 'main-tech'])
                 ->from('software_metadata')
                 ->where(['paper_id' => $internal_ids])
                 ->all();
@@ -839,6 +839,7 @@ namespace app\models;
                     'code_repo' => $metadata['code_repo'] ?? null,
                     'license' => $metadata['license'] ?? null,
                     'version' => $metadata['version'] ?? null,
+                    'main_tech' => $metadata['main_tech'] ?? null,
                 ];
             }
 
