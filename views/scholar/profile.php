@@ -34,6 +34,7 @@ $this->registerJsFile('@web/js/responsibleAcadAge.js', ['position' => View::POS_
 $this->registerJsFile('@web/js/cvNarrative.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/profile_visibility.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/scholar-topic-report.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/missing-works-hide.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/scholarPdfExport.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/papersSelection.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -848,6 +849,13 @@ use yii\widgets\Pjax;
                         default:
                             break;
                     }
+                }
+                if (! empty($missing_papers) || ! empty($hidden_missing_papers)) {
+                    echo $this->render('_missing_works', [
+                        'missing_papers' => $missing_papers,
+                        'hidden_missing_papers' => $hidden_missing_papers ?? [],
+                        'edit_perm' => $edit_perm,
+                    ]);
                 }
                 echo '</div>'; // end main-content
                 echo '</div>'; // end profile-toc-wrap

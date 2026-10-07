@@ -46,6 +46,14 @@ class Orcid extends Model {
         return $response;
     }
 
+    /**
+     * Put-codes of all works found in the response of the last get_works() call,
+     * or null if that call did not return a valid response.
+     *
+     * @var int[]|null
+     */
+    public static $last_put_codes = null;
+
     public static function get_works($orcid, $access_token) {
         $authorization = 'Authorization: Bearer ' . $access_token;
 
@@ -65,8 +73,22 @@ class Orcid extends Model {
 
         $works = [];
 
+        // reset: stays null unless a valid works response was received
+        self::$last_put_codes = null;
+
         if (! isset($response['group'])) {
             return [];
+        }
+
+        // every put-code present in the response, regardless of the work's metadata
+        self::$last_put_codes = [];
+
+        foreach ($response['group'] as $group) {
+            foreach ($group['work-summary'] ?? [] as $summary) {
+                if (isset($summary['put-code'])) {
+                    self::$last_put_codes[] = (int) $summary['put-code'];
+                }
+            }
         }
 
         foreach ($response['group'] as $work) {
@@ -83,6 +105,9 @@ class Orcid extends Model {
                 }
 
                 $paper['title'] = $metadata['title']['title']['value'];
+                $paper['put_code'] = $metadata['put-code'] ?? null;
+                $paper['type'] = $metadata['type'] ?? null;
+                $paper['journal'] = $metadata['journal-title']['value'] ?? null;
 
                 if (! isset($metadata['publication-date']['year']['value'])) {
                     continue;
@@ -91,16 +116,19 @@ class Orcid extends Model {
                 $paper['year'] = $metadata['publication-date']['year']['value'];
             }
 
-            // check if external-id data exist
-            if (! isset($work['external-ids']['external-id'])) {
-                continue;
+            // check if external-id data exist (works without a DOI are still returned)
+            if (isset($work['external-ids']['external-id'])) {
+                foreach ($work['external-ids']['external-id'] as $external_id) {
+                    if ($external_id['external-id-type'] == 'doi') {
+                        $paper['doi'] = strtolower($external_id['external-id-value']);
+                        break;
+                    }
+                }
             }
 
-            foreach ($work['external-ids']['external-id'] as $external_id) {
-                if ($external_id['external-id-type'] == 'doi') {
-                    $paper['doi'] = strtolower($external_id['external-id-value']);
-                    break;
-                }
+            // nothing useful could be extracted from this group
+            if (empty($paper)) {
+                continue;
             }
 
             array_push($works, $paper);
