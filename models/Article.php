@@ -658,8 +658,7 @@ namespace app\models;
             return $pdf_link;
         }
 
-        public static function validatePDFLink($pdfUrl)
-        {
+        public static function validatePDFLink($pdfUrl) {
             $ch = curl_init($pdfUrl);
 
             curl_setopt($ch, CURLOPT_NOBODY, true); // HEAD request only
@@ -809,10 +808,10 @@ namespace app\models;
         }
 
         /**
-         * Attaches code_repo, license, version and main-tech (as 'main_tech') from software_metadata table to rows.
+         * Attaches code_repo, license, version, main_tech and source from software_metadata table to rows.
          *
          * @param array $rows Array of rows, each row must have an 'internal_id' key
-         * @return array The same rows array with 'code_repo', 'license', 'version' and 'main_tech' attached to each row
+         * @return array The same rows array with software_metadata attached to each row
          */
         public static function getCodeRepoUrls($rows) {
             if (empty($rows)) {
@@ -826,7 +825,7 @@ namespace app\models;
             }
 
             $metadata_rows = (new \yii\db\Query())
-                ->select(['paper_id', 'code_repo', 'license', 'version', 'main_tech' => 'main-tech'])
+                ->select(['paper_id', 'code_repo', 'license', 'version', 'main_tech', 'source'])
                 ->from('software_metadata')
                 ->where(['paper_id' => $internal_ids])
                 ->all();
@@ -840,6 +839,7 @@ namespace app\models;
                     'license' => $metadata['license'] ?? null,
                     'version' => $metadata['version'] ?? null,
                     'main_tech' => $metadata['main_tech'] ?? null,
+                    'source' => $metadata['source'] ?? null,
                 ];
             }
 

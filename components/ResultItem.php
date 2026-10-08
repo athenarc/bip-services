@@ -113,7 +113,7 @@ class ResultItem extends Widget {
 
     public $profile_owner_user_id;
 
-    /** Workflow class (e.g. CWL, Galaxy) for software works with a WorkflowHub DOI */
+    /** Workflow class (e.g. CWL, Galaxy); derived from software_metadata.main_tech when source = workflowhub */
     public $workflow_class;
 
     /*
@@ -122,9 +122,9 @@ class ResultItem extends Widget {
     public function init() {
         parent::init();
 
-        // Show the workflow class (from main-tech) only for software works whose DOI is minted by WorkflowHub
+        // main_tech is fetched with other software_metadata fields; expose as workflow_class only for WorkflowHub
         if ($this->workflow_class === null) {
-            $this->workflow_class = WorkflowHubHelper::getWorkflowClassForWork($this->doi, $this->type, $this->software_metadata);
+            $this->workflow_class = WorkflowHubHelper::getWorkflowClass($this->software_metadata);
         }
     }
 
