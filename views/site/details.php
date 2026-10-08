@@ -1,12 +1,12 @@
 <?php
 use app\assets\TinyColorAsset;
 use app\components\AnnotationPopover;
+use app\components\ArticleHelper;
 use app\components\BookmarkIcon;
 use app\components\ConceptPopover;
 use app\components\CustomBootstrapModal;
 use app\components\ImpactIcons;
 use app\components\ReproducibilityBadges;
-use app\components\ArticleHelper;
 use bigpaulie\social\share\Share;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -234,6 +234,14 @@ if ($space_model->enable_like_dislike_annotations) {
         <?php if (! empty($article->software_metadata['license'])): ?>
             <div class='article-info'>
                 <b>License:</b> <?= Html::encode($article->software_metadata['license']) ?>
+            </div>
+        <?php endif; ?>
+        <?php
+            $workflow_class = \app\components\WorkflowHubHelper::getWorkflowClass($article->software_metadata ?? null);
+        ?>
+        <?php if (! empty($workflow_class)): ?>
+            <div class='article-info'>
+                <b>Workflow type:</b> <?= Html::encode($workflow_class) ?>
             </div>
         <?php endif; ?>
         <div class='row'>
