@@ -14,6 +14,48 @@ $scholar_search_model = new ScholarSearchForm();
 
 <div id="scholar-landing">
     <h1 class="text-center">BIP! Scholar</h1>
+    <div class="scholar-landing-banner__actions" role="toolbar" aria-label="Scholar quick actions">
+        <div class="row scholar-landing-banner__actions-row">
+            <div class="col-xs-12 col-md-offset-3 col-md-6 scholar-landing-banner__search-col">
+                <?php
+                $form = ActiveForm::begin([
+                    'id' => 'search-form',
+                    'method' => 'GET',
+                    'action' => Url::to(['scholar/search']),
+                    'options' => ['class' => 'scholar-landing-banner__search-form', 'role' => 'search'],
+                    'enableClientValidation' => false,
+                    'enableAjaxValidation' => false,
+                ]);
+                ?>
+                <div class="has-search">
+                    <?= $form->field($scholar_search_model, 'keywords', [
+                        'template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback'></span>",
+                        'enableClientValidation' => false,
+                    ])
+                        ->input('search', [
+                            'aria-label' => 'Search',
+                            'placeholder' => 'Search existing open profiles',
+                            'class' => 'search-box form-control',
+                        ]) ?>
+                    <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                </div>
+                <?php ActiveForm::end(); ?>
+            </div>
+            <div class="col-xs-12 col-md-3 text-right scholar-landing-banner__profile-col">
+                <a href="<?= Url::to(['scholar/profile']) ?>" class="btn btn-default scholar-landing-banner__btn scholar-landing-banner__profile-btn">
+                    <?php
+                    if (Yii::$app->user->isGuest) {
+                        echo 'Sign In';
+                    } elseif (! isset($researcher->orcid)) {
+                        echo 'Create Profile';
+                    } else {
+                        echo 'My profile';
+                    }
+                    ?>
+                </a>
+            </div>
+        </div>
+    </div>
     <div class="scholar-landing-banner">
         <?= Html::img('@web/img/scholar/bip-scholar.jpg', [
             'class' => 'img-responsive scholar-landing-banner__img',
@@ -21,48 +63,6 @@ $scholar_search_model = new ScholarSearchForm();
             'width' => 1536,
             'height' => 1024,
         ]) ?>
-        <div class="scholar-landing-banner__actions" role="toolbar" aria-label="Scholar quick actions">
-            <div class="row scholar-landing-banner__actions-row">
-                <div class="col-xs-12 col-md-offset-3 col-md-6 scholar-landing-banner__search-col">
-                    <?php
-                    $form = ActiveForm::begin([
-                        'id' => 'search-form',
-                        'method' => 'GET',
-                        'action' => Url::to(['scholar/search']),
-                        'options' => ['class' => 'scholar-landing-banner__search-form', 'role' => 'search'],
-                        'enableClientValidation' => false,
-                        'enableAjaxValidation' => false,
-                    ]);
-                    ?>
-                    <div class="has-search">
-                        <?= $form->field($scholar_search_model, 'keywords', [
-                            'template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback'></span>",
-                            'enableClientValidation' => false,
-                        ])
-                            ->input('search', [
-                                'aria-label' => 'Search',
-                                'placeholder' => 'Search existing open profiles',
-                                'class' => 'search-box form-control',
-                            ]) ?>
-                        <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
-                    </div>
-                    <?php ActiveForm::end(); ?>
-                </div>
-                <div class="col-xs-12 col-md-3 text-right scholar-landing-banner__profile-col">
-                    <a href="<?= Url::to(['scholar/profile']) ?>" class="btn btn-default scholar-landing-banner__btn scholar-landing-banner__profile-btn">
-                        <?php
-                        if (Yii::$app->user->isGuest) {
-                            echo 'Sign In';
-                        } elseif (! isset($researcher->orcid)) {
-                            echo 'Create Profile';
-                        } else {
-                            echo 'My profile';
-                        }
-                        ?>
-                    </a>
-                </div>
-            </div>
-        </div>
     </div>
 
     <ul class="list-unstyled scholar-landing-tab-buttons" role="tablist">
