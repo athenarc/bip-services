@@ -51,15 +51,16 @@ $hasOwnReadingLists = ! empty($own_reading_lists);
 $hasSavedOthersReadingLists = ! empty($saved_reading_lists_others);
 $can_save_current_list = ! empty($can_save_current_list);
 $libraryResultCount = (int) ($result['pagination']->totalCount ?? $papers_num);
-$hasActiveLibraryFilters = ! empty($selected_topics)
-    || ! empty($selected_tags)
-    || ! empty($selected_rd_status)
-    || ! empty($selected_accesses)
-    || ! empty($selected_types);
+$hasActiveLibraryFilters = ! empty($selected_topics) ||
+    ! empty($selected_tags) ||
+    ! empty($selected_rd_status) ||
+    ! empty($selected_accesses) ||
+    ! empty($selected_types);
 $showCreateListFromFiltersBtn = $edit_perm && ! isset($current_reading_list);
-$canCreateListFromFilters = $showCreateListFromFiltersBtn
-    && $hasActiveLibraryFilters
-    && $libraryResultCount > 0;
+$canCreateListFromFilters = $showCreateListFromFiltersBtn &&
+    $hasActiveLibraryFilters &&
+    $libraryResultCount > 0;
+
 if ($canCreateListFromFilters) {
     $createListFromFiltersTitle = 'Create a new list containing the '
         . Yii::$app->formatter->asDecimal($libraryResultCount, 0)
@@ -461,7 +462,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     ?>
                 </div>
 
-                <?php // tags facet (also on list views — filters within membership) ?>
+                <?php // tags facet (also on list views — filters within membership)?>
                     <div class="facet-row">
                         <div class="facet-header grey-text">
                             <i class="fa fa-tags" aria-hidden="true" title="User-defined tags"></i> <strong>
@@ -674,7 +675,20 @@ $renderFacetToggle = static function (int $itemsCount): string {
             </div>
         </div>
         <?php else: ?>
-            <span><?= isset($current_reading_list) ? 'This reading list has no papers yet. Use the list icon on a paper to add it.' : 'You do not have any papers in My Library yet. Bookmark publications to get started.' ?></span>
+            <p class="text-center grey-text reading-list-empty-message"><?php if (isset($current_reading_list)): ?>
+                This reading list has no papers yet.
+                Get started by opening a paper's
+                <i class="fa-regular fa-bookmark" aria-hidden="true"></i> bookmark menu
+                in <a href="<?= Url::to(['/library/list']) ?>" class="main-green">All bookmarks</a>
+                or <a href="<?= Url::to(['/site/index']) ?>" class="main-green">Finder</a>
+                and organising it into this list.
+            <?php else: ?>
+                You do not have any papers in My Library yet.
+                Get started by using the
+                <i class="fa-regular fa-bookmark" aria-hidden="true"></i> bookmark menu
+                in <a href="<?= Url::to(['/site/index']) ?>" class="main-green">Finder</a>
+                to save publications.
+            <?php endif; ?></p>
         <?php endif; ?>
     </div>
     </div>
