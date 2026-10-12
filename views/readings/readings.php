@@ -50,7 +50,25 @@ $current_reading_list_owner_label = $current_reading_list_owner_label ?? null;
 $hasOwnReadingLists = ! empty($own_reading_lists);
 $hasSavedOthersReadingLists = ! empty($saved_reading_lists_others);
 $can_save_current_list = ! empty($can_save_current_list);
-$showCreateReadingListAction = $edit_perm && ! isset($current_reading_list);
+$libraryResultCount = (int) ($result['pagination']->totalCount ?? $papers_num);
+$hasActiveLibraryFilters = ! empty($selected_topics)
+    || ! empty($selected_tags)
+    || ! empty($selected_rd_status)
+    || ! empty($selected_accesses)
+    || ! empty($selected_types);
+$showCreateListFromFiltersBtn = $edit_perm && ! isset($current_reading_list);
+$canCreateListFromFilters = $showCreateListFromFiltersBtn
+    && $hasActiveLibraryFilters
+    && $libraryResultCount > 0;
+if ($canCreateListFromFilters) {
+    $createListFromFiltersTitle = 'Create a new list containing the '
+        . Yii::$app->formatter->asDecimal($libraryResultCount, 0)
+        . ' filtered paper' . ($libraryResultCount === 1 ? '' : 's');
+} elseif (! $hasActiveLibraryFilters) {
+    $createListFromFiltersTitle = 'Apply filters to enable creating a list from matching papers';
+} else {
+    $createListFromFiltersTitle = 'No papers match the current filters';
+}
 $renderFacetToggle = static function (int $itemsCount): string {
     if ($itemsCount <= 10) {
         return '';
@@ -132,17 +150,26 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     All bookmarks
                 <?php endif; ?>
                 </span>
-                <?php if ($showCreateReadingListAction): ?>
+                <?php if ($showCreateListFromFiltersBtn): ?>
                     <small class="readings-title-action">
-                        <span role="button"
-                              class="grey-link"
-                              data-toggle="modal"
-                              data-target="#new-reading-list-modal"
-                              data-mode="create"
-                              title="Create new reading list">
-                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                            Create new reading list
-                        </span>
+                        <?php if ($canCreateListFromFilters): ?>
+                            <span role="button"
+                                  class="grey-link"
+                                  data-toggle="modal"
+                                  data-target="#new-reading-list-modal"
+                                  data-mode="create-from-filters"
+                                  title="<?= Html::encode($createListFromFiltersTitle) ?>">
+                                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                                Create list from filtered papers
+                            </span>
+                        <?php else: ?>
+                            <span class="grey-link create-list-from-filters-disabled"
+                                  title="<?= Html::encode($createListFromFiltersTitle) ?>"
+                                  aria-disabled="true">
+                                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                                Create list from filtered papers
+                            </span>
+                        <?php endif; ?>
                     </small>
                 <?php elseif (! empty($can_save_current_list)): ?>
                     <small class="readings-title-action">
@@ -238,6 +265,15 @@ $renderFacetToggle = static function (int $itemsCount): string {
                                     <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                                 </span>
                             </span>
+                            <span role="button"
+                                  class="grey-link pull-right reading-lists-new-list-btn"
+                                  data-toggle="modal"
+                                  data-target="#new-reading-list-modal"
+                                  data-mode="create"
+                                  title="Create new reading list">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                New list
+                            </span>
                         </h5>
 
                         <?php if ($hasOwnReadingLists): ?>
@@ -311,6 +347,15 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     <span role="button" data-toggle="popover" data-placement="auto" title="<b>My lists</b>" data-content="<div><span class='green-bip'></span> Your personal reading lists.</div>">
                         <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                     </span>
+                </span>
+                <span role="button"
+                      class="grey-link pull-right reading-lists-new-list-btn"
+                      data-toggle="modal"
+                      data-target="#new-reading-list-modal"
+                      data-mode="create"
+                      title="Create new reading list">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    New list
                 </span>
             </h5>
 
@@ -668,23 +713,25 @@ $renderFacetToggle = static function (int $itemsCount): string {
         <div class="modal-body">
             <input id="reading_list_id" name="reading_list_id" type="hidden" value="" />
             <input id="source_reading_list_id" name="source_reading_list_id" type="hidden" value="" />
-            <?php if ($showCreateReadingListAction): ?>
-                <input type="hidden" name="seed_from_library" value="1" />
-                <?php foreach ((array) ($selected_topics ?? []) as $topicId): ?>
-                    <input type="hidden" name="topics[]" value="<?= Html::encode($topicId) ?>" />
-                <?php endforeach; ?>
-                <?php foreach ((array) ($selected_tags ?? []) as $tagId): ?>
-                    <input type="hidden" name="tags[]" value="<?= Html::encode($tagId) ?>" />
-                <?php endforeach; ?>
-                <?php foreach ((array) ($selected_rd_status ?? []) as $status): ?>
-                    <input type="hidden" name="rd_status[]" value="<?= Html::encode($status) ?>" />
-                <?php endforeach; ?>
-                <?php foreach ((array) ($selected_accesses ?? []) as $access): ?>
-                    <input type="hidden" name="accesses[]" value="<?= Html::encode($access === null ? '' : $access) ?>" />
-                <?php endforeach; ?>
-                <?php foreach ((array) ($selected_types ?? []) as $type): ?>
-                    <input type="hidden" name="types[]" value="<?= Html::encode($type) ?>" />
-                <?php endforeach; ?>
+            <?php if ($canCreateListFromFilters): ?>
+                <div id="seed-from-library-fields" style="display:none;">
+                    <input type="hidden" name="seed_from_library" id="seed_from_library" value="1" disabled />
+                    <?php foreach ((array) ($selected_topics ?? []) as $topicId): ?>
+                        <input type="hidden" name="topics[]" value="<?= Html::encode($topicId) ?>" disabled />
+                    <?php endforeach; ?>
+                    <?php foreach ((array) ($selected_tags ?? []) as $tagId): ?>
+                        <input type="hidden" name="tags[]" value="<?= Html::encode($tagId) ?>" disabled />
+                    <?php endforeach; ?>
+                    <?php foreach ((array) ($selected_rd_status ?? []) as $status): ?>
+                        <input type="hidden" name="rd_status[]" value="<?= Html::encode($status) ?>" disabled />
+                    <?php endforeach; ?>
+                    <?php foreach ((array) ($selected_accesses ?? []) as $access): ?>
+                        <input type="hidden" name="accesses[]" value="<?= Html::encode($access === null ? '' : $access) ?>" disabled />
+                    <?php endforeach; ?>
+                    <?php foreach ((array) ($selected_types ?? []) as $type): ?>
+                        <input type="hidden" name="types[]" value="<?= Html::encode($type) ?>" disabled />
+                    <?php endforeach; ?>
+                </div>
             <?php endif; ?>
             <div class="form-group bip-focus">
                 <label for="new_reading_list_title">Name:</label>
@@ -714,15 +761,11 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     Choose carefully — it cannot be changed once saved.
                 </p>
             </div>
-            <?php if ($showCreateReadingListAction): ?>
-                <div id="seed-from-library-note" class="alert alert-warning" role="alert" style="margin-bottom:0;">
-                    All <strong><?= Yii::$app->formatter->asDecimal((int) ($result['pagination']->totalCount ?? $papers_num), 0) ?></strong>
-                    paper<?= ((int) ($result['pagination']->totalCount ?? $papers_num) === 1) ? '' : 's' ?>
-                    currently visible in My Library
-                    <?= (! empty($selected_topics) || ! empty($selected_tags) || ! empty($selected_rd_status) || ! empty($selected_accesses) || ! empty($selected_types))
-                        ? '(matching your current filters)'
-                        : '' ?>
-                    will be added to this list.
+            <?php if ($canCreateListFromFilters): ?>
+                <div id="seed-from-library-note" class="alert alert-warning" role="alert" style="margin-bottom:0; display:none;">
+                    All <strong><?= Yii::$app->formatter->asDecimal($libraryResultCount, 0) ?></strong>
+                    filtered paper<?= $libraryResultCount === 1 ? '' : 's' ?>
+                    currently matching your filters will be added to this list.
                 </div>
             <?php endif; ?>
             <input id="new_reading_list_default_sort" name="new_reading_list_default_sort" type="hidden" value="<?= Html::encode($sort_field) ?>" />

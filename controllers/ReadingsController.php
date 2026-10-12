@@ -410,7 +410,7 @@ class ReadingsController extends BaseController {
                 }
             }
         } elseif (empty($reading_list_id) && Yii::$app->request->post('seed_from_library')) {
-            // Create from My Library: add all papers matching the current library filters.
+            // Create from All bookmarks filters: add all papers matching the posted filters.
             $topics = Yii::$app->request->post('topics');
             $tags = Yii::$app->request->post('tags');
             $rd_status = Yii::$app->request->post('rd_status');

@@ -15,6 +15,14 @@ function updateReadingListSummaryUsage() {
     });
 }
 
+function setSeedFromLibraryEnabled(enabled) {
+    const fields = $('#seed-from-library-fields');
+    if (!fields.length) { return; }
+
+    fields.find('input').prop('disabled', !enabled);
+    $('#seed-from-library-note').toggle(!!enabled);
+}
+
 $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     const relatedTarget = /** @type {any} */ (event).relatedTarget;
     const trigger = $(relatedTarget || []);
@@ -38,7 +46,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         const slugValue = trigger.data('reading-list-slug') || '';
         slugInput.val(slugValue);
         slugInput.prop('readonly', !!slugValue);
-        $('#seed-from-library-note').hide();
+        setSeedFromLibraryEnabled(false);
         return;
     }
 
@@ -50,7 +58,26 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         titleInput.val('');
         descriptionInput.val(trigger.data('reading-list-description') || '');
         slugInput.prop('readonly', false).val('');
-        $('#seed-from-library-note').hide();
+        setSeedFromLibraryEnabled(false);
+        return;
+    }
+
+    if (mode === 'create-from-filters') {
+        modalTitle.text('Create list from filtered papers');
+        modalSubmit.text('Save');
+        listIdInput.val('');
+        sourceListIdInput.val('');
+        titleInput.val('');
+        descriptionInput.val('');
+        slugInput.prop('readonly', false).val('');
+        setSeedFromLibraryEnabled(true);
+
+        readingListSummaryQuotaReached = false;
+        $('#reading-list-summarize-btn')
+            .removeClass('disabled')
+            .attr('aria-disabled', 'false')
+            .attr('title', 'Use AI to summarize top results and fill the description automatically.');
+        updateReadingListSummaryUsage();
         return;
     }
 
@@ -61,7 +88,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     titleInput.val('');
     descriptionInput.val('');
     slugInput.prop('readonly', false).val('');
-    $('#seed-from-library-note').show();
+    setSeedFromLibraryEnabled(false);
 
     readingListSummaryQuotaReached = false;
     $('#reading-list-summarize-btn')
