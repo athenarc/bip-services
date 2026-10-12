@@ -29,6 +29,10 @@ $this->title = 'BIP! Services - Help';
 	<div class="row">
 		<div class="col-md-3 sidebar">
 			<div id="toc-panel">
+				<div class="toc-header">
+					<span class="toc-header-title"><i class="fa-solid fa-list-ul"></i> Table of contents</span>
+					<span class="toc-header-toggle"><i class="fa-solid fa-chevron-down"></i></span>
+				</div>
 				<div class="sidebar-body">
 					<h5 class="toc-heading"><a href="#bip-account" class="green-bip">BIP! Services account</a></h5>
 					<ul>
@@ -67,7 +71,7 @@ $this->title = 'BIP! Services - Help';
 
 	<a href="#bip-account" class="no-underline"><h3 id="bip-account">BIP! Services account</h3></a>
 
-	<a href="#bip-account-in-a-nutshell" class="no-underline"><h4 id="#bip-account-in-a-nutshell">In a nutshell</h3></a>
+	<a href="#bip-account-in-a-nutshell" class="no-underline"><h4 id="bip-account-in-a-nutshell">In a nutshell</h4></a>
 	
 	<p class='help-text'>
 		A BIP! Services account is free of charge and provides access to advanced functionalities (e.g., AI features), as well as options for 
@@ -77,7 +81,7 @@ $this->title = 'BIP! Services - Help';
 		as well.
 	</p>
 
-	<a href="#create-bip-services-account" class="no-underline"><h4 id="create-bip-services-account">Create a BIP! Services account</h3></a>
+	<a href="#create-bip-services-account" class="no-underline"><h4 id="create-bip-services-account">Create a BIP! Services account</h4></a>
 	
 	<p class='help-text'>
 	There are two options for creating a BIP! Scholar account: using local credentials or linking your <a href="https://orcid.org/" class="main-green" target="_blank">ORCID</a> 
@@ -94,7 +98,7 @@ $this->title = 'BIP! Services - Help';
 
 	<p class='help-text'>
 		Fill out the required fields in the form, select whether you would like to create a <a href="https://bip.imsi.athenarc.gr/scholar" class="main-green" 
-		target="_blank"">BIP! Scholar</a> profile, and click the "Sign Up" button. After you confirm your email address, you will have your own BIP! Services 
+		target="_blank">BIP! Scholar</a> profile, and click the "Sign Up" button. After you confirm your email address, you will have your own BIP! Services 
 		account. 
 	</p>
 
@@ -109,7 +113,7 @@ $this->title = 'BIP! Services - Help';
 	sharing. BIP! Scholar uses this information to sign you in and associate your ORCID identity with your BIP! Scholar account.
 	</p>
 
-	<a href="#customise-bip-services-account" class="no-underline"><h4 id="customise-bip-services-account">Customise a BIP! Services account</h3></a>
+	<a href="#customise-bip-services-account" class="no-underline"><h4 id="customise-bip-services-account">Customise a BIP! Services account</h4></a>
 
 	<p class='help-text'>
 	You can customise various parameters related to the functionality and behaviour of the BIP! Services to create a personalised experience that better suits 
@@ -119,7 +123,7 @@ $this->title = 'BIP! Services - Help';
 	"Settings". This will open a range of customisation options that allow you to adjust the BIP! Services according to your preferences and requirements.
 	</p>
 
-	<a href="#delete-bip-services-account" class="no-underline"><h4 id="delete-bip-services-account">Delete your BIP! Services account</h3></a>
+	<a href="#delete-bip-services-account" class="no-underline"><h4 id="delete-bip-services-account">Delete your BIP! Services account</h4></a>
 
 	<p class='help-text'>
 		If you wish to delete your account and all data associated with it that is stored by the BIP! Services, please submit your request to 
@@ -128,7 +132,7 @@ $this->title = 'BIP! Services - Help';
 	</p>	
 
 
-	<a href="#reset-password" class="no-underline"><h4 id="reset-password">Reset your password</h3></a>
+	<a href="#reset-password" class="no-underline"><h4 id="reset-password">Reset your password</h4></a>
 
 	<p class='help-text'>
 		Click the "<?= Html::a('Log In', Url::to(['site/login']), ['class' => 'main-green']) ?>" button in the top-right corner of the BIP! Services 
