@@ -205,34 +205,54 @@
                 return;
             }
 
-            const $newOption = $(
-                '<li class="js-reading-list-option">' +
-                    '<label class="reading-list-paper-option grey-text">' +
-                        '<input type="checkbox" class="js-reading-list-paper-toggle" ' +
-                            'data-reading-list-id="' + list.id + '" ' +
-                            'data-paper-id="' + paperId + '" checked />' +
-                        '<span class="reading-list-paper-option-text">' + escapeHtml(list.title) + '</span>' +
-                    '</label>' +
-                '</li>'
-            );
-            $item.before($newOption);
+            // Add the new list to every paper's bookmark organise menu (not only this paper).
+            $('.reading-list-paper-menu').each(function () {
+                const $targetMenu = $(this);
+                if ($targetMenu.find('.js-reading-list-paper-toggle[data-reading-list-id="' + list.id + '"]').length) {
+                    return;
+                }
+                const $addItem = $targetMenu.find('.js-add-new-list-item');
+                if (!$addItem.length) {
+                    return;
+                }
+                const menuPaperId = parseInt(String($targetMenu.data('paper-id') || '0'), 10);
+                if (!menuPaperId) {
+                    return;
+                }
+
+                const isThisPaper = menuPaperId === paperId;
+                const $existingToggle = $targetMenu.find('.js-reading-list-paper-toggle').first();
+                let shouldDisable = false;
+                if (!isThisPaper) {
+                    if ($existingToggle.length) {
+                        shouldDisable = !!$existingToggle.prop('disabled');
+                    } else {
+                        // No lists yet: disable when organise section is hidden (not bookmarked).
+                        shouldDisable = !$targetMenu.find('.js-add-new-list-item').is(':visible')
+                            && !$targetMenu.find('.js-bookmark-lists-header').is(':visible');
+                    }
+                }
+
+                const $option = $(
+                    '<li class="js-reading-list-option">' +
+                        '<label class="reading-list-paper-option grey-text">' +
+                            '<input type="checkbox" class="js-reading-list-paper-toggle" ' +
+                                'data-reading-list-id="' + list.id + '" ' +
+                                'data-paper-id="' + menuPaperId + '"' +
+                                (isThisPaper ? ' checked' : '') +
+                                (shouldDisable ? ' disabled' : '') + ' />' +
+                            '<span class="reading-list-paper-option-text">' + escapeHtml(list.title) + '</span>' +
+                        '</label>' +
+                    '</li>'
+                );
+                $addItem.before($option);
+            });
+
+            // Hide empty-state across all menus once any list exists.
+            $('.js-no-lists-yet-item').hide();
+
             $item.find('.js-add-new-list-form').hide();
             $input.val('');
-
-            // Keep other Finder dropdowns in sync for the same paper when possible
-            $('.reading-list-paper-menu[data-paper-id="' + paperId + '"]').each(function () {
-                const $otherMenu = $(this);
-                if ($otherMenu.is($menu)) {
-                    return;
-                }
-                if ($otherMenu.find('.js-reading-list-paper-toggle[data-reading-list-id="' + list.id + '"]').length) {
-                    return;
-                }
-                const $otherAdd = $otherMenu.find('.js-add-new-list-item');
-                if ($otherAdd.length) {
-                    $otherAdd.before($newOption.clone());
-                }
-            });
         }).fail(function (xhr) {
             const msg = (xhr.responseJSON && xhr.responseJSON.message)
                 ? xhr.responseJSON.message

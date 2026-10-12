@@ -48,7 +48,14 @@ $(document).ready(() => {
             $listsDivider.show();
             $dropdown.find('.js-bookmark-lists-header').show();
             $dropdown.find('.js-add-new-list-item').show();
-            $listToggles.prop('disabled', false);
+            // Refresh toggle set in case lists were added dynamically after open.
+            const $toggles = $dropdown.find('.js-reading-list-paper-toggle');
+            $toggles.prop('disabled', false);
+            if ($toggles.length) {
+                $dropdown.find('.js-no-lists-yet-item').hide();
+            } else {
+                $dropdown.find('.js-no-lists-yet-item').show();
+            }
         };
 
         const hideStatus = function () {
@@ -125,6 +132,7 @@ $(document).ready(() => {
                 $dropdown.find('.js-bookmark-remove-item').hide();
                 $dropdown.find('.js-bookmark-lists-divider').hide();
                 $dropdown.find('.js-bookmark-lists-header').hide();
+                $dropdown.find('.js-no-lists-yet-item').hide();
                 $dropdown.find('.js-add-new-list-item').hide();
                 $dropdown.find('.js-add-new-list-form').hide();
                 $dropdown.find('.js-reading-list-paper-toggle').prop('disabled', true).prop('checked', false);

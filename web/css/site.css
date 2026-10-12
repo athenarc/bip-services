@@ -797,6 +797,14 @@ input[type="checkbox"].checkbox_filter:checked+label {
     word-break: break-word;
 }
 
+.reading-list-paper-empty {
+    display: block;
+    padding: 4px 14px 8px;
+    font-size: 13px;
+    font-style: italic;
+    cursor: default;
+}
+
 .reading-list-paper-option:hover {
     background-color: #f5f5f5;
 }

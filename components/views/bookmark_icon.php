@@ -60,6 +60,11 @@ $show_add_new_list = ! empty($show_add_new_list);
             <?php else: ?>
                 <li role="separator" class="divider js-bookmark-lists-divider"<?= $isLiked ? '' : ' style="display:none;"' ?>></li>
                 <li class="dropdown-header reading-list-paper-menu-header js-bookmark-lists-header main-green"<?= $isLiked ? '' : ' style="display:none;"' ?>>Organise in lists</li>
+                <?php if (empty($own_reading_lists)): ?>
+                <li class="js-no-lists-yet-item"<?= $isLiked ? '' : ' style="display:none;"' ?>>
+                    <span class="reading-list-paper-empty grey-text">No lists yet</span>
+                </li>
+                <?php endif; ?>
                 <?php foreach ($own_reading_lists as $rl): ?>
                     <?php $checked = in_array((int) $rl->id, $paper_reading_list_ids, true); ?>
                     <li class="js-reading-list-option">
