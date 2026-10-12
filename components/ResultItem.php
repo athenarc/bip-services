@@ -113,6 +113,24 @@ class ResultItem extends Widget {
 
     public $profile_owner_user_id;
 
+    /** @var array<\app\models\ReadingList> */
+    public $own_reading_lists = [];
+
+    /** @var int[] reading list ids that already contain this paper (for the current user) */
+    public $paper_reading_list_ids = [];
+
+    /** @var int|null list currently being viewed (label in add-to-list menu) */
+    public $current_reading_list_id;
+
+    /**
+     * When true (Finder / Library), bookmark opens a combined remove + reading-lists menu.
+     * When false, bookmark is a direct like/unlike control.
+     */
+    public $bookmark_with_menu = false;
+
+    /** Show "Add new list" inside the bookmark organise menu (Finder only). */
+    public $show_add_new_list = false;
+
     /** Workflow class (e.g. CWL, Galaxy); derived from software_metadata.main_tech when source = workflowhub */
     public $workflow_class;
 

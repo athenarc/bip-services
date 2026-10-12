@@ -10,7 +10,7 @@ use yii\web\View;
 use yii\widgets\ActiveForm;
 use yii\widgets\LinkPager;
 
-$this->title = 'BIP! Services - My readings';
+$this->title = 'BIP! Services - My Library';
 
 $this->registerJsFile('@web/js/third-party/bootstrap-tagsinput/bootstrap-tagsinput.min.js', ['position' => View::POS_END]);
 $this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -23,6 +23,7 @@ $this->registerJsFile('https://code.jquery.com/ui/1.12.1/jquery-ui.min.js', ['de
 $this->registerJsFile('https://cdnjs.cloudflare.com/ajax/libs/jqueryui-touch-punch/0.2.3/jquery.ui.touch-punch.min.js', ['depends' => ['yii\web\JqueryAsset']]);
 $this->registerJsFile('https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js', ['position' => View::POS_END]);
 $this->registerJsFile('@web/js/readings.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/reading-list-papers.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/scholarInvolvement.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJs('window.bipScholarFacetConfig = ' . json_encode(['softwareRoleIds' => array_map('strval', array_keys(\Yii::$app->params['involvement_fields']['software'] ?? []))]) . ';', View::POS_END);
 
@@ -38,9 +39,10 @@ $papers = $result['papers'];
 $summaryThreshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
 $paperIdsForSummary = json_encode(array_map(function ($p) { return $p['internal_id']; }, $papers));
 $facetPreviewLimit = 10;
-$readingListSaveDisabledTitle = 'Reading lists are created using user-defined tags only. Please clear any selected Topics, Availability, Reading status, or Work type filters.';
+$readingListSaveDisabledTitle = '';
 $canShowReadingListsSidebar = ! Yii::$app->user->isGuest;
 $own_reading_lists = $own_reading_lists ?? [];
+$paper_reading_list_ids = $paper_reading_list_ids ?? [];
 $saved_reading_lists_others = $saved_reading_lists_others ?? [];
 $reading_list_save_counts_by_others = $reading_list_save_counts_by_others ?? [];
 $reading_list_owner_labels = $reading_list_owner_labels ?? [];
@@ -48,7 +50,26 @@ $current_reading_list_owner_label = $current_reading_list_owner_label ?? null;
 $hasOwnReadingLists = ! empty($own_reading_lists);
 $hasSavedOthersReadingLists = ! empty($saved_reading_lists_others);
 $can_save_current_list = ! empty($can_save_current_list);
-$showCreateReadingListAction = $edit_perm && ! isset($current_reading_list);
+$libraryResultCount = (int) ($result['pagination']->totalCount ?? $papers_num);
+$hasActiveLibraryFilters = ! empty($selected_topics) ||
+    ! empty($selected_tags) ||
+    ! empty($selected_rd_status) ||
+    ! empty($selected_accesses) ||
+    ! empty($selected_types);
+$showCreateListFromFiltersBtn = $edit_perm && ! isset($current_reading_list);
+$canCreateListFromFilters = $showCreateListFromFiltersBtn &&
+    $hasActiveLibraryFilters &&
+    $libraryResultCount > 0;
+
+if ($canCreateListFromFilters) {
+    $createListFromFiltersTitle = 'Create a new list containing the '
+        . Yii::$app->formatter->asDecimal($libraryResultCount, 0)
+        . ' filtered paper' . ($libraryResultCount === 1 ? '' : 's');
+} elseif (! $hasActiveLibraryFilters) {
+    $createListFromFiltersTitle = 'Apply filters to enable creating a list from matching papers';
+} else {
+    $createListFromFiltersTitle = 'No papers match the current filters';
+}
 $renderFacetToggle = static function (int $itemsCount): string {
     if ($itemsCount <= 10) {
         return '';
@@ -78,6 +99,9 @@ $renderFacetToggle = static function (int $itemsCount): string {
 </span>
 
 <div id="readings" class="container-fluid">
+    <?php if ($flashError = Yii::$app->session->getFlash('error')): ?>
+        <div class="alert alert-danger"><?= Html::encode($flashError) ?></div>
+    <?php endif; ?>
     <?php /* Title row outside TOC wrap */ ?>
     <div class="row readings-page-heading">
         <div class="col-xs-12">
@@ -108,55 +132,49 @@ $renderFacetToggle = static function (int $itemsCount): string {
                               title="Edit current list">
                             <i class="fa-solid fa-pen-to-square fa-2xs"></i>
                         </span>
-                        <a href="<?= Url::to(['readings/delete-reading-list/', 'selected_list_id' => $current_reading_list->id]) ?>" class="grey-link small" title="Delete current list" onclick="return confirm('Are you sure you want to delete this reading list?');"><i class="fa-solid fa-trash fa-2xs"></i></a>
-                        <?php if ($reading_list_enable): ?>
-                            <span role="button"
-                                  data-toggle="modal"
-                                  data-target="#new-reading-list-modal"
-                                  data-mode="duplicate"
-                                  data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
-                                  data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
-                                  data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
-                                  class="grey-link small"
-                                  title="Copy list to new">
-                                <i class="fa-solid fa-copy fa-2xs"></i>
-                            </span>
-                        <?php else: ?>
-                            <span class="grey-link small disabled" title="<?= Html::encode($readingListSaveDisabledTitle) ?>">
-                                <i class="fa-solid fa-copy fa-2xs"></i>
-                            </span>
-                        <?php endif; ?>
+                        <a href="<?= Url::to(['/library/delete-reading-list', 'selected_list_id' => $current_reading_list->id]) ?>" class="grey-link small" title="Delete current list" onclick="return confirm('Are you sure you want to delete this reading list?');"><i class="fa-solid fa-trash fa-2xs"></i></a>
+                        <span role="button"
+                              data-toggle="modal"
+                              data-target="#new-reading-list-modal"
+                              data-mode="duplicate"
+                              data-source-reading-list-id="<?= (int) $current_reading_list->id ?>"
+                              data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
+                              data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
+                              data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
+                              class="grey-link small"
+                              title="Copy list to new">
+                            <i class="fa-solid fa-copy fa-2xs"></i>
+                        </span>
                     <?php endif; ?>
-                    <small class="grey-text reading-powered-by">Powered-by <a href="<?= Url::to(['readings/index']) ?>" class="green-bip"><?= Html::img('@web/img/bip-minimal.png', ['alt' => 'BIP! Readings', 'style' => 'height:14px; width:auto;']) ?></a></small>
+                    <small class="grey-text reading-powered-by">Powered-by <a href="<?= Url::to(['/library']) ?>" class="green-bip"><?= Html::img('@web/img/bip-minimal.png', ['alt' => 'BIP! Library', 'style' => 'height:14px; width:auto;']) ?></a></small>
                 <?php else: ?>
-                    My readings
+                    All bookmarks
                 <?php endif; ?>
                 </span>
-                <?php if ($showCreateReadingListAction): ?>
+                <?php if ($showCreateListFromFiltersBtn): ?>
                     <small class="readings-title-action">
-                        <?php if ($reading_list_enable): ?>
+                        <?php if ($canCreateListFromFilters): ?>
                             <span role="button"
                                   class="grey-link"
                                   data-toggle="modal"
                                   data-target="#new-reading-list-modal"
-                                  data-mode="create"
-                                  data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
-                                  data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
-                                  data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
-                                  title="Create new reading list">
-                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                Create new reading list
+                                  data-mode="create-from-filters"
+                                  title="<?= Html::encode($createListFromFiltersTitle) ?>">
+                                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                                Create list from filtered papers
                             </span>
                         <?php else: ?>
-                            <span class="grey-link disabled" title="<?= Html::encode($readingListSaveDisabledTitle) ?>">
-                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                Create new reading list
+                            <span class="grey-link create-list-from-filters-disabled"
+                                  title="<?= Html::encode($createListFromFiltersTitle) ?>"
+                                  aria-disabled="true">
+                                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                                Create list from filtered papers
                             </span>
                         <?php endif; ?>
                     </small>
                 <?php elseif (! empty($can_save_current_list)): ?>
                     <small class="readings-title-action">
-                        <form method="POST" action="<?= Url::to(['readings/save-shared-reading-list']) ?>" class="reading-inline-form">
+                        <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-inline-form">
                             <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
                             <button type="submit" class="grey-link reading-inline-action-btn">
                                 <i class="fa-solid fa-plus" aria-hidden="true"></i>
@@ -166,7 +184,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     </small>
                 <?php elseif (! empty($is_current_list_saved)): ?>
                     <small class="readings-title-action">
-                        <form method="POST" action="<?= Url::to(['readings/remove-saved-reading-list']) ?>" class="reading-inline-form">
+                        <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-inline-form">
                             <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
                             <button type="submit" class="grey-link reading-inline-action-btn">
                                 <i class="fa-solid fa-minus" aria-hidden="true"></i>
@@ -236,8 +254,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
                 <div id="reading-lists-nav-collapse" class="collapse reading-lists-nav-compact-panel">
                     <div class="well well-sm reading-lists-nav-compact-well">
                         <h5 class="toc-heading reading-lists-main-heading">
-                            <a class="green-bip" href="<?= Url::to(['readings/list']) ?>"><strong>My readings</strong></a>
-                            <span role="button" data-toggle="popover" data-placement="auto" title="<b>My readings</b>" data-content="<div><span class='green-bip'></span> All your saved works.</div>">
+                            <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>All bookmarks</strong></a>
+                            <span role="button" data-toggle="popover" data-placement="auto" title="<b>All bookmarks</b>" data-content="<div><span class='green-bip'></span> Your complete bookmark collection — filter and organise from here.</div>">
                                 <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                             </span>
                         </h5>
@@ -247,6 +265,15 @@ $renderFacetToggle = static function (int $itemsCount): string {
                                 <span role="button" data-toggle="popover" data-placement="auto" title="<b>My lists</b>" data-content="<div><span class='green-bip'></span> Your personal reading lists.</div>">
                                     <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                                 </span>
+                            </span>
+                            <span role="button"
+                                  class="grey-link pull-right reading-lists-new-list-btn"
+                                  data-toggle="modal"
+                                  data-target="#new-reading-list-modal"
+                                  data-mode="create"
+                                  title="Create new reading list">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                New list
                             </span>
                         </h5>
 
@@ -310,8 +337,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
     <div class="sidebar">
         <div id="toc-panel" class="sidebar-body">
             <h5 class="toc-heading reading-lists-main-heading">
-                <a class="green-bip" href="<?= Url::to(['readings/list']) ?>"><strong>My readings</strong></a>
-                <span role="button" data-toggle="popover" data-placement="auto" title="<b>My readings</b>" data-content="<div><span class='green-bip'></span> All your saved works.</div>">
+                <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>All bookmarks</strong></a>
+                <span role="button" data-toggle="popover" data-placement="auto" title="<b>All bookmarks</b>" data-content="<div><span class='green-bip'></span> Your complete bookmark collection — filter and organize from here.</div>">
                     <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                 </span>
             </h5>
@@ -321,6 +348,15 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     <span role="button" data-toggle="popover" data-placement="auto" title="<b>My lists</b>" data-content="<div><span class='green-bip'></span> Your personal reading lists.</div>">
                         <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                     </span>
+                </span>
+                <span role="button"
+                      class="grey-link pull-right reading-lists-new-list-btn"
+                      data-toggle="modal"
+                      data-target="#new-reading-list-modal"
+                      data-mode="create"
+                      title="Create new reading list">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    New list
                 </span>
             </h5>
 
@@ -387,8 +423,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     'id' => 'scholar-form',
                     'method' => 'get',
                     'action' => isset($current_reading_list)
-                        ? Url::to(['readings/list/' . $current_reading_list->id])
-                        : Url::to(['readings/list']),
+                        ? Url::to(['/library/list/' . $current_reading_list->id])
+                        : Url::to(['/library/list']),
                     'options' => ['data-selected_list_id' => isset($current_reading_list) ? $current_reading_list->id : '']
                 ]); ?>
 
@@ -426,11 +462,11 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     ?>
                 </div>
 
-                <?php if (! isset($current_reading_list)): ?>
+                <?php // tags facet (also on list views — filters within membership)?>
                     <div class="facet-row">
                         <div class="facet-header grey-text">
                             <i class="fa fa-tags" aria-hidden="true" title="User-defined tags"></i> <strong>
-                                <span role="button" data-toggle="popover" data-placement="auto" title="<b>User-defined tags</b>" data-content="<div><span class='green-bip'></span> User-defined tags are labels assigned to the readings by the end-user that can help searching for particular works and/or organizing them into reading lists.</div>"> User-defined tags <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i></span>
+                                <span role="button" data-toggle="popover" data-placement="auto" title="<b>User-defined tags</b>" data-content="<div><span class='green-bip'></span> User-defined tags are labels assigned to papers by the end-user.</div>"> User-defined tags <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i></span>
                             </strong>
                             <?= (! empty($selected_tags)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'tags[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
                         </div>
@@ -459,7 +495,6 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     }
                         ?>
                     </div>
-                <?php endif; ?>
                 <?php if ($edit_perm): ?>
                     <div class="facet-row">
                         <div class="facet-header grey-text">
@@ -566,13 +601,19 @@ $renderFacetToggle = static function (int $itemsCount): string {
     <?php if ($papers_num > 0): ?>
         <div id="publications">
             <div class='row readings-results-toolbar'>
-                <div class='col-md-4 col-sm-12 text-left results-header readings-results-left'>
-                    <?= Yii::$app->formatter->asDecimal($result['pagination']->totalCount, 0) ?> results
-                    <?php if ($result['pagination']->pageCount > 1): ?>
-                        (<?=  Yii::$app->formatter->asDecimal($result['pagination']->pageCount, 0) ?> pages)
-                    <?php endif; ?>
+                <div class='col-md-4 col-sm-12 text-left results-header readings-results-left'
+                     id="readings-results-count"
+                     data-total-count="<?= (int) $result['pagination']->totalCount ?>"
+                     data-page-size="<?= (int) $result['pagination']->pageSize ?>"
+                     data-page-param="<?= Html::encode($result['pagination']->pageParam) ?>">
+                    <span class="js-readings-results-label">
+                        <?= Yii::$app->formatter->asDecimal($result['pagination']->totalCount, 0) ?> results
+                        <?php if ($result['pagination']->pageCount > 1): ?>
+                            (<?= Yii::$app->formatter->asDecimal($result['pagination']->pageCount, 0) ?> pages)
+                        <?php endif; ?>
+                    </span>
                 </div>
-                <div class='col-md-4 col-sm-12 text-center readings-results-center'><?= LinkPager::widget([
+                <div class='col-md-4 col-sm-12 text-center readings-results-center' id="readings-results-pager"><?= LinkPager::widget([
                     'pagination' => $result['pagination'],
                     'maxButtonCount' => 5,
                     'options' => ['class' => 'pagination bip-link-pager']
@@ -587,6 +628,7 @@ $renderFacetToggle = static function (int $itemsCount): string {
             </div>
             <div id='results_tbl' class='row'>
                 <?php foreach ($papers as $paper) {
+                        $pid = (int) $paper['internal_id'];
                         echo ResultItem::widget([
                         'impact_indicators' => $impact_indicators,
                         'internal_id' => $paper['internal_id'],
@@ -596,7 +638,9 @@ $renderFacetToggle = static function (int $itemsCount): string {
                         'authors' => $paper['authors'],
                         'journal' => $paper['journal'],
                         'year' => $paper['year'],
-                        'user_id' => true,
+                        'user_id' => isset($current_reading_list)
+                            ? ($paper['liked_by_user_id'] ?? null)
+                            : true,
                         'concepts' => $paper['concepts'],
                         'reading_status' => $paper['reading_status'],
                         'reading_status_choices' => Yii::$app->params['reading_fields'],
@@ -615,9 +659,13 @@ $renderFacetToggle = static function (int $itemsCount): string {
                         'is_oa' => $paper['is_oa'],
                         'type' => $paper['type'],
                         'software_metadata' => $paper['software_metadata'] ?? null,
+                        'own_reading_lists' => $edit_perm ? $own_reading_lists : [],
+                        'paper_reading_list_ids' => $paper_reading_list_ids[$pid] ?? [],
+                        'current_reading_list_id' => isset($current_reading_list) ? (int) $current_reading_list->id : null,
+                        'bookmark_with_menu' => (bool) $edit_perm,
                         'show' => [
                             'concepts' => true,
-                            'tags' => ! isset($current_reading_list),
+                            'tags' => true,
                             'reading_status' => true,
                             'notes' => true,
                             'bookmark' => true,
@@ -627,7 +675,20 @@ $renderFacetToggle = static function (int $itemsCount): string {
             </div>
         </div>
         <?php else: ?>
-            <span>You do not have any readings to BIP! Scholar. Please add publications to your readings first.</span>
+            <p class="text-center grey-text reading-list-empty-message"><?php if (isset($current_reading_list)): ?>
+                This reading list has no papers yet.
+                Get started by opening a paper's
+                <i class="fa-regular fa-bookmark" aria-hidden="true"></i> bookmark menu
+                in <a href="<?= Url::to(['/library/list']) ?>" class="main-green">All bookmarks</a>
+                or <a href="<?= Url::to(['/site/index']) ?>" class="main-green">Finder</a>
+                and organising it into this list.
+            <?php else: ?>
+                You do not have any papers in My Library yet.
+                Get started by using the
+                <i class="fa-regular fa-bookmark" aria-hidden="true"></i> bookmark menu
+                in <a href="<?= Url::to(['/site/index']) ?>" class="main-green">Finder</a>
+                to save publications.
+            <?php endif; ?></p>
         <?php endif; ?>
     </div>
     </div>
@@ -662,12 +723,34 @@ $renderFacetToggle = static function (int $itemsCount): string {
             Create new reading list
         </h4>
       </div>
-      <form id="save-reading-list-form" autocomplete="off" method="POST" action="<?= Url::to(['readings/save-reading-list'])?>">
+      <form id="save-reading-list-form" autocomplete="off" method="POST" action="<?= Url::to(['/library/save-reading-list'])?>">
         <div class="modal-body">
             <input id="reading_list_id" name="reading_list_id" type="hidden" value="" />
+            <input id="source_reading_list_id" name="source_reading_list_id" type="hidden" value="" />
+            <?php if ($canCreateListFromFilters): ?>
+                <div id="seed-from-library-fields" style="display:none;">
+                    <input type="hidden" name="seed_from_library" id="seed_from_library" value="1" disabled />
+                    <?php foreach ((array) ($selected_topics ?? []) as $topicId): ?>
+                        <input type="hidden" name="topics[]" value="<?= Html::encode($topicId) ?>" disabled />
+                    <?php endforeach; ?>
+                    <?php foreach ((array) ($selected_tags ?? []) as $tagId): ?>
+                        <input type="hidden" name="tags[]" value="<?= Html::encode($tagId) ?>" disabled />
+                    <?php endforeach; ?>
+                    <?php foreach ((array) ($selected_rd_status ?? []) as $status): ?>
+                        <input type="hidden" name="rd_status[]" value="<?= Html::encode($status) ?>" disabled />
+                    <?php endforeach; ?>
+                    <?php foreach ((array) ($selected_accesses ?? []) as $access): ?>
+                        <input type="hidden" name="accesses[]" value="<?= Html::encode($access === null ? '' : $access) ?>" disabled />
+                    <?php endforeach; ?>
+                    <?php foreach ((array) ($selected_types ?? []) as $type): ?>
+                        <input type="hidden" name="types[]" value="<?= Html::encode($type) ?>" disabled />
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
             <div class="form-group bip-focus">
                 <label for="new_reading_list_title">Name:</label>
-                <input id="new_reading_list_title" name="new_reading_list_title" class = "form-control" required="true"/>
+                <input id="new_reading_list_title" name="new_reading_list_title" class="form-control" required="true" maxlength="100"/>
+                <p class="help-block">Maximum 100 characters.</p>
             </div>
             <div class="form-group bip-focus">
                 <label for="new_reading_list_description" style="display:flex;align-items:center;justify-content:space-between;">
@@ -684,19 +767,22 @@ $renderFacetToggle = static function (int $itemsCount): string {
                 <textarea id="new_reading_list_description" name="new_reading_list_description" class = "form-control" style = "resize: vertical; min-height: 180px;"></textarea>
             </div>
             <div class="form-group bip-focus">
-                <label for="new_reading_list_slug">Custom URL suffix:</label>
-                <input id="new_reading_list_slug" name="new_reading_list_slug" class = "form-control"/>
-                <p class="help-block">
-                    Optional field. Adds a custom name to your reading list URL. Once saved, this value cannot be changed. Your text will be converted to a URL-friendly format. For example, entering <code>My Favorite Articles!</code> will create a URL ending in <code>-my-favorite-articles</code>.
+                <label for="new_reading_list_slug">URL suffix:</label>
+                <input id="new_reading_list_slug" name="new_reading_list_slug" class="form-control" maxlength="100"/>
+                <p class="help-block reading-list-slug-note">
+                    Want a memorable link? Add an optional URL name here. We convert it automatically
+                    (e.g. <code>My Favorite Articles</code> → <code>my-favorite-articles</code>).
+                    Choose carefully — it cannot be changed once saved.
                 </p>
             </div>
-            <input id='new_reading_list_facets' name='new_reading_list_facets' type='hidden' value='<?= json_encode([
-                'tags' => $selected_tags,
-                'accesses' => $selected_accesses,
-                'rd_status' => $selected_rd_status,
-                'types' => $selected_types,
-                'sort' => $sort_field,
-            ]) ?>' />
+            <?php if ($canCreateListFromFilters): ?>
+                <div id="seed-from-library-note" class="alert alert-warning" role="alert" style="margin-bottom:0; display:none;">
+                    All <strong><?= Yii::$app->formatter->asDecimal($libraryResultCount, 0) ?></strong>
+                    filtered paper<?= $libraryResultCount === 1 ? '' : 's' ?>
+                    currently matching your filters will be added to this list.
+                </div>
+            <?php endif; ?>
+            <input id="new_reading_list_default_sort" name="new_reading_list_default_sort" type="hidden" value="<?= Html::encode($sort_field) ?>" />
             <input id="reading-list-summarize-paper-ids" type="hidden" value='<?= Html::encode($paperIdsForSummary) ?>' />
             <input id="reading-list-summarize-threshold" type="hidden" value="<?= (int) $summaryThreshold ?>" />
         </div>

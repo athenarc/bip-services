@@ -1,0 +1,266 @@
+(function ($) {
+    'use strict';
+
+    function csrfToken() {
+        return $('meta[name="csrf-token"]').attr('content') ||
+            (window.yii && window.yii.getCsrfToken ? window.yii.getCsrfToken() : '');
+    }
+
+    function postListAction(url, data) {
+        return $.ajax({
+            url: url,
+            method: 'POST',
+            dataType: 'json',
+            data: $.extend({}, data, { _csrf: csrfToken() }),
+        });
+    }
+
+    function currentReadingListId() {
+        const raw = $('#current_reading_list_id').val();
+        if (raw === undefined || raw === null || raw === '') {
+            return 0;
+        }
+        return parseInt(String(raw), 10) || 0;
+    }
+
+    function formatCount(n) {
+        try {
+            return Number(n).toLocaleString();
+        } catch (e) {
+            return String(n);
+        }
+    }
+
+    function updateResultsCountAfterRemove() {
+        const $count = $('#readings-results-count');
+        if (!$count.length) {
+            return { total: 0, pageCount: 0 };
+        }
+
+        const pageSize = parseInt(String($count.data('page-size') || '20'), 10) || 20;
+        let total = parseInt(String($count.data('total-count') || '0'), 10) || 0;
+        total = Math.max(0, total - 1);
+        $count.data('total-count', total);
+
+        const pageCount = total === 0 ? 0 : Math.ceil(total / pageSize);
+        let label = formatCount(total) + ' results';
+        if (pageCount > 1) {
+            label += ' (' + formatCount(pageCount) + ' pages)';
+        }
+        $count.find('.js-readings-results-label').text(label);
+
+        // Page-number links stay until navigation; hide pager when only one page left.
+        if (pageCount <= 1) {
+            $('#readings-results-pager').empty();
+        }
+
+        return { total: total, pageCount: pageCount };
+    }
+
+    function goToPreviousPageOrReload() {
+        const $count = $('#readings-results-count');
+        const pageParam = String($count.data('page-param') || 'page');
+        const url = new URL(window.location.href);
+        const currentPage = parseInt(String(url.searchParams.get(pageParam) || '1'), 10) || 1;
+
+        if (currentPage > 1) {
+            if (currentPage === 2) {
+                url.searchParams.delete(pageParam);
+            } else {
+                url.searchParams.set(pageParam, String(currentPage - 1));
+            }
+            window.location.href = url.toString();
+            return;
+        }
+
+        window.location.reload();
+    }
+
+    function fadeOutPaper(paperId) {
+        $('#res_' + paperId).fadeOut(200, function () {
+            $(this).remove();
+            const stats = updateResultsCountAfterRemove();
+            const remainingOnPage = $('#results_tbl .panel').length;
+
+            if (stats.total === 0 || remainingOnPage === 0) {
+                goToPreviousPageOrReload();
+            }
+        });
+    }
+
+    $(document).on('change', '.js-reading-list-paper-toggle', function (e) {
+        e.stopPropagation();
+        const $input = $(this);
+        const listId = parseInt(String($input.data('reading-list-id') || '0'), 10);
+        const paperId = parseInt(String($input.data('paper-id') || '0'), 10);
+        if (!listId || !paperId) {
+            return;
+        }
+
+        const checked = $input.is(':checked');
+        const url = appBaseUrl + (checked
+            ? '/library/add-paper-to-reading-list'
+            : '/library/remove-paper-from-reading-list');
+
+        $input.prop('disabled', true);
+        postListAction(url, {
+            reading_list_id: listId,
+            paper_id: paperId,
+        }).done(function () {
+            // On a list page, unchecking the current list removes the paper from view.
+            if (!checked && listId === currentReadingListId()) {
+                fadeOutPaper(paperId);
+            }
+        }).fail(function () {
+            $input.prop('checked', !checked);
+        }).always(function () {
+            $input.prop('disabled', false);
+        });
+    });
+
+    // Keep dropdown open while toggling checkboxes
+    $(document).on('click', '.reading-list-paper-menu', function (e) {
+        e.stopPropagation();
+    });
+
+    // Explicit "Remove from this list" (list page bookmark menu)
+    $(document).on('click', '.js-bookmark-remove-from-list', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const $link = $(this);
+        const listId = parseInt(String($link.data('reading-list-id') || '0'), 10);
+        const paperId = parseInt(String($link.data('paper-id') || '0'), 10);
+        if (!listId || !paperId) {
+            return;
+        }
+
+        $link.addClass('disabled').css('pointer-events', 'none');
+        postListAction(appBaseUrl + '/library/remove-paper-from-reading-list', {
+            reading_list_id: listId,
+            paper_id: paperId,
+        }).done(function () {
+            // Uncheck the matching list checkbox if present
+            $('.js-reading-list-paper-toggle[data-reading-list-id="' + listId + '"][data-paper-id="' + paperId + '"]')
+                .prop('checked', false);
+            if (listId === currentReadingListId()) {
+                fadeOutPaper(paperId);
+            }
+        }).fail(function () {
+            $link.removeClass('disabled').css('pointer-events', '');
+        });
+    });
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // Inline "Add new list" in bookmark organise menu
+    $(document).on('click', '.js-add-new-list-toggle', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const $item = $(this).closest('.js-add-new-list-item');
+        const $form = $item.find('.js-add-new-list-form');
+        $form.toggle();
+        if ($form.is(':visible')) {
+            $item.find('.js-add-new-list-title').val('').focus();
+        }
+    });
+
+    $(document).on('keydown', '.js-add-new-list-title', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            $(this).closest('.js-add-new-list-item').find('.js-add-new-list-submit').trigger('click');
+        }
+    });
+
+    $(document).on('click', '.js-add-new-list-submit', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const $btn = $(this);
+        const $dropdown = $btn.closest('.bookmark-library-dropdown');
+        const $menu = $dropdown.find('.reading-list-paper-menu');
+        const $item = $btn.closest('.js-add-new-list-item');
+        const $input = $item.find('.js-add-new-list-title');
+        const title = String($input.val() || '').trim();
+        const paperId = parseInt(String($menu.data('paper-id') || '0'), 10);
+
+        if (!paperId || !title) {
+            $input.focus();
+            return;
+        }
+
+        $btn.prop('disabled', true);
+        $input.prop('disabled', true);
+        postListAction(appBaseUrl + '/library/create-reading-list-with-paper', {
+            paper_id: paperId,
+            title: title,
+        }).done(function (data) {
+            const list = data && data.reading_list ? data.reading_list : null;
+            if (!list || !list.id) {
+                return;
+            }
+
+            // Add the new list to every paper's bookmark organise menu (not only this paper).
+            $('.reading-list-paper-menu').each(function () {
+                const $targetMenu = $(this);
+                if ($targetMenu.find('.js-reading-list-paper-toggle[data-reading-list-id="' + list.id + '"]').length) {
+                    return;
+                }
+                const $addItem = $targetMenu.find('.js-add-new-list-item');
+                if (!$addItem.length) {
+                    return;
+                }
+                const menuPaperId = parseInt(String($targetMenu.data('paper-id') || '0'), 10);
+                if (!menuPaperId) {
+                    return;
+                }
+
+                const isThisPaper = menuPaperId === paperId;
+                const $existingToggle = $targetMenu.find('.js-reading-list-paper-toggle').first();
+                let shouldDisable = false;
+                if (!isThisPaper) {
+                    if ($existingToggle.length) {
+                        shouldDisable = !!$existingToggle.prop('disabled');
+                    } else {
+                        // No lists yet: disable when organise section is hidden (not bookmarked).
+                        shouldDisable = !$targetMenu.find('.js-add-new-list-item').is(':visible')
+                            && !$targetMenu.find('.js-bookmark-lists-header').is(':visible');
+                    }
+                }
+
+                const $option = $(
+                    '<li class="js-reading-list-option">' +
+                        '<label class="reading-list-paper-option grey-text">' +
+                            '<input type="checkbox" class="js-reading-list-paper-toggle" ' +
+                                'data-reading-list-id="' + list.id + '" ' +
+                                'data-paper-id="' + menuPaperId + '"' +
+                                (isThisPaper ? ' checked' : '') +
+                                (shouldDisable ? ' disabled' : '') + ' />' +
+                            '<span class="reading-list-paper-option-text">' + escapeHtml(list.title) + '</span>' +
+                        '</label>' +
+                    '</li>'
+                );
+                $addItem.before($option);
+            });
+
+            // Hide empty-state across all menus once any list exists.
+            $('.js-no-lists-yet-item').hide();
+
+            $item.find('.js-add-new-list-form').hide();
+            $input.val('');
+        }).fail(function (xhr) {
+            const msg = (xhr.responseJSON && xhr.responseJSON.message)
+                ? xhr.responseJSON.message
+                : 'Could not create the list. Please try again.';
+            window.alert(msg);
+        }).always(function () {
+            $btn.prop('disabled', false);
+            $input.prop('disabled', false);
+        });
+    });
+})(jQuery);

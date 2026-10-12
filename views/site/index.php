@@ -31,6 +31,10 @@ $this->registerJsFile('@web/js/toggleFiltersSidebar.js', ['position' => View::PO
 $this->registerJsFile('@web/js/remove_filters.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/beforeSearchFormSubmit.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/filtersFocusOutSubmit.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/reading-list-papers.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+
+$own_reading_lists = $own_reading_lists ?? [];
+$paper_reading_list_ids = $paper_reading_list_ids ?? [];
 
 // Register tinycolor.js as an asset bundle
 TinyColorAsset::register($this);
@@ -402,7 +406,11 @@ if ($in_space) {
                                     'paper_rank' => $paper_rank,
                                     'enable_like_dislike_records' => $space_model->enable_like_dislike_records ?? false,
                                     'enable_like_dislike_annotations' => $space_model->enable_like_dislike_annotations ?? false,
-                                    'user_vote_record' => $user_votes[$result['internal_id']] ?? null
+                                    'user_vote_record' => $user_votes[$result['internal_id']] ?? null,
+                                    'own_reading_lists' => $own_reading_lists,
+                                    'paper_reading_list_ids' => $paper_reading_list_ids[(int) $result['internal_id']] ?? [],
+                                    'bookmark_with_menu' => true,
+                                    'show_add_new_list' => true,
                                 ]);
                             } ?>
                         </div>
@@ -503,7 +511,7 @@ if ($in_space) {
                                                                 </div>
                                                                 <div class="bip-carousel-item">
                                                                     <?= Html::img('@web/img/bip-minimal.png', ['class' => 'bip-slide-logo']) ?>
-                                                                    <a href="<?= Url::to(['/readings']) ?>" class="bip-slide-button">Readings</a>
+                                                                    <a href="<?= Url::to(['/library']) ?>" class="bip-slide-button">Library</a>
                                                                 </div>
                                                             </div>
 

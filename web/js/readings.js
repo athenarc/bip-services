@@ -15,6 +15,14 @@ function updateReadingListSummaryUsage() {
     });
 }
 
+function setSeedFromLibraryEnabled(enabled) {
+    const fields = $('#seed-from-library-fields');
+    if (!fields.length) { return; }
+
+    fields.find('input').prop('disabled', !enabled);
+    $('#seed-from-library-note').toggle(!!enabled);
+}
+
 $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     const relatedTarget = /** @type {any} */ (event).relatedTarget;
     const trigger = $(relatedTarget || []);
@@ -23,6 +31,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     const modalTitle = $('#reading-list-modal-title');
     const modalSubmit = $('#reading-list-modal-submit');
     const listIdInput = $('#reading_list_id');
+    const sourceListIdInput = $('#source_reading_list_id');
     const titleInput = $('#new_reading_list_title');
     const descriptionInput = $('#new_reading_list_description');
     const slugInput = $('#new_reading_list_slug');
@@ -31,11 +40,13 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         modalTitle.text('Edit reading list');
         modalSubmit.text('Update');
         listIdInput.val(trigger.data('reading-list-id') || '');
+        sourceListIdInput.val('');
         titleInput.val(trigger.data('reading-list-title') || '');
         descriptionInput.val(trigger.data('reading-list-description') || '');
         const slugValue = trigger.data('reading-list-slug') || '';
         slugInput.val(slugValue);
         slugInput.prop('readonly', !!slugValue);
+        setSeedFromLibraryEnabled(false);
         return;
     }
 
@@ -43,18 +54,41 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         modalTitle.text('Duplicate reading list');
         modalSubmit.text('Save');
         listIdInput.val('');
+        sourceListIdInput.val(trigger.data('source-reading-list-id') || '');
         titleInput.val('');
         descriptionInput.val(trigger.data('reading-list-description') || '');
-        slugInput.prop('readonly', false).val('');        
+        slugInput.prop('readonly', false).val('');
+        setSeedFromLibraryEnabled(false);
+        return;
+    }
+
+    if (mode === 'create-from-filters') {
+        modalTitle.text('Create list from filtered papers');
+        modalSubmit.text('Save');
+        listIdInput.val('');
+        sourceListIdInput.val('');
+        titleInput.val('');
+        descriptionInput.val('');
+        slugInput.prop('readonly', false).val('');
+        setSeedFromLibraryEnabled(true);
+
+        readingListSummaryQuotaReached = false;
+        $('#reading-list-summarize-btn')
+            .removeClass('disabled')
+            .attr('aria-disabled', 'false')
+            .attr('title', 'Use AI to summarize top results and fill the description automatically.');
+        updateReadingListSummaryUsage();
         return;
     }
 
     modalTitle.text('Create new reading list');
     modalSubmit.text('Save');
     listIdInput.val('');
+    sourceListIdInput.val('');
     titleInput.val('');
     descriptionInput.val('');
     slugInput.prop('readonly', false).val('');
+    setSeedFromLibraryEnabled(false);
 
     readingListSummaryQuotaReached = false;
     $('#reading-list-summarize-btn')
@@ -153,7 +187,7 @@ $(function () {
     }
 
     function postReadingListsOrder($list, orderedIds) {
-        $.post(appBaseUrl + '/readings/ajax-update-reading-lists-order', {
+        $.post(appBaseUrl + '/library/ajax-update-reading-lists-order', {
             ordered_ids: orderedIds,
             order_scope: getOrderScope($list)
         });

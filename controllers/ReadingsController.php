@@ -7,6 +7,7 @@ use app\models\Indicators;
 use app\models\Involvement;
 use app\models\Notes;
 use app\models\ReadingList;
+use app\models\ReadingListPaper;
 use app\models\Readings;
 use app\models\SavedReadingList;
 use app\models\SearchForm;
@@ -104,16 +105,13 @@ class ReadingsController extends BaseController {
 
             $owner_user_id = $current_reading_list->user_id;
 
-            // load reading list's stored facet values
-            $facets = json_decode($current_reading_list->facets);
-            $default_sort = $facets->sort ?? 'year';
-            // For list views (including public users), allow ad-hoc facet interaction
-            // by honoring GET filters; fallback to stored list facets when absent.
-            $topics = Yii::$app->request->get('topics', $facets->topics ?? null);
-            $tags = Yii::$app->request->get('tags', $facets->tags ?? null);
-            $rd_status = Yii::$app->request->get('rd_status', $facets->rd_status ?? null);
-            $accesses = Yii::$app->request->get('accesses', $facets->accesses ?? null);
-            $types = Yii::$app->request->get('types', $facets->types ?? null);
+            $default_sort = $current_reading_list->default_sort ?: 'year';
+            // Ad-hoc facet interaction via GET; membership is explicit (reading_list_papers).
+            $topics = Yii::$app->request->get('topics');
+            $tags = Yii::$app->request->get('tags');
+            $rd_status = Yii::$app->request->get('rd_status');
+            $accesses = Yii::$app->request->get('accesses');
+            $types = Yii::$app->request->get('types');
         } else {
             $owner_user_id = $viewer_user_id;
 
@@ -157,20 +155,39 @@ class ReadingsController extends BaseController {
         $readings = new Readings($user);
 
         // fetch papers in current page
-        $result = $readings->get($topics, $tags, $rd_status, $accesses, $types, $sort_field);
+        if (isset($current_reading_list)) {
+            $result = $readings->getByReadingList(
+                (int) $current_reading_list->id,
+                $topics,
+                $tags,
+                $rd_status,
+                $accesses,
+                $types,
+                $sort_field
+            );
+        } else {
+            $result = $readings->get($topics, $tags, $rd_status, $accesses, $types, $sort_field);
+        }
 
-        // Reading lists can be created only from user-defined tags:
-        // at least one tag selected and no other facet selected.
-        $reading_list_enable = ! empty($tags) &&
-            empty($topics) &&
-            empty($accesses) &&
-            empty($rd_status) &&
-            empty($types);
+        // Lists are explicit paper sets; always allow create/duplicate for owners.
+        $reading_list_enable = true;
 
         // get last selected facet field and its value
         $facet_field = Yii::$app->request->get('fct_field');
 
-        $result['facets'] = $readings->getFacets($topics, $tags, $rd_status, $accesses, $types, $facet_field);
+        if (isset($current_reading_list)) {
+            $result['facets'] = $readings->getFacetsByReadingList(
+                (int) $current_reading_list->id,
+                $topics,
+                $tags,
+                $rd_status,
+                $accesses,
+                $types,
+                $facet_field
+            );
+        } else {
+            $result['facets'] = $readings->getFacets($topics, $tags, $rd_status, $accesses, $types, $facet_field);
+        }
 
         // fetch involvement
         $result = Involvement::getInvolvement($result, $owner_user_id);
@@ -183,14 +200,14 @@ class ReadingsController extends BaseController {
         $own_reading_lists = isset($viewer_user_id)
             ? ReadingList::find()
                 ->where(['user_id' => $viewer_user_id])
-                ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_DESC])
+                ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
                 ->all()
             : [];
 
         $saved_links = isset($viewer_user_id)
             ? SavedReadingList::find()
                 ->where(['user_id' => $viewer_user_id])
-                ->orderBy(['sort_order' => SORT_ASC, 'id' => SORT_ASC])
+                ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_ASC])
                 ->all()
             : [];
         $saved_reading_list_ids = array_map(function ($link) {
@@ -292,6 +309,32 @@ class ReadingsController extends BaseController {
 
         $impact_indicators = Indicators::getImpactIndicatorsAsArray('Work');
 
+        $paper_reading_list_ids = [];
+        if (isset($viewer_user_id) && ! empty($result['papers'])) {
+            $paperIds = [];
+            foreach ($result['papers'] as $paper) {
+                $pid = (int) ($paper['internal_id'] ?? 0);
+                if ($pid > 0) {
+                    $paperIds[] = $pid;
+                }
+            }
+            if (! empty($paperIds)) {
+                $rows = (new \yii\db\Query())
+                    ->select(['rlp.paper_id', 'rlp.reading_list_id'])
+                    ->from(['rlp' => 'reading_list_papers'])
+                    ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
+                    ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewer_user_id])
+                    ->all();
+                foreach ($rows as $row) {
+                    $pid = (int) $row['paper_id'];
+                    if (! isset($paper_reading_list_ids[$pid])) {
+                        $paper_reading_list_ids[$pid] = [];
+                    }
+                    $paper_reading_list_ids[$pid][] = (int) $row['reading_list_id'];
+                }
+            }
+        }
+
         return $this->render('readings', [
             'impact_indicators' => $impact_indicators,
             'result' => $result,
@@ -315,6 +358,7 @@ class ReadingsController extends BaseController {
             'current_reading_list' => $current_reading_list,
             'can_save_current_list' => $can_save_current_list,
             'is_current_list_saved' => $is_current_list_saved,
+            'paper_reading_list_ids' => $paper_reading_list_ids,
         ]);
     }
 
@@ -332,17 +376,58 @@ class ReadingsController extends BaseController {
             $reading_list = new ReadingList();
             $reading_list->user_id = $user_id;
             $reading_list->is_public = 0;
-            $maxSortOrder = (int) ReadingList::find()->where(['user_id' => $user_id])->max('sort_order');
-            $reading_list->sort_order = $maxSortOrder + 1;
+            $reading_list->default_sort = 'year';
+            $maxNavOrder = (int) ReadingList::find()->where(['user_id' => $user_id])->max('nav_order');
+            $reading_list->nav_order = $maxNavOrder + 1;
         }
 
+        $source_list_id = Yii::$app->request->post('source_reading_list_id');
         $reading_list->title = Yii::$app->request->post('new_reading_list_title');
         $reading_list->description = Yii::$app->request->post('new_reading_list_description');
-        $reading_list->facets = Yii::$app->request->post('new_reading_list_facets');
         $reading_list->slug = Yii::$app->request->post('new_reading_list_slug');
-        $reading_list->save();
+        $posted_sort = Yii::$app->request->post('new_reading_list_default_sort');
+        if (! empty($posted_sort) && isset(Yii::$app->params['readings_orderings'][$posted_sort])) {
+            $reading_list->default_sort = $posted_sort;
+        }
 
-        return $this->redirect(['readings/list/' . $reading_list->id]);
+        if (! $reading_list->save()) {
+            $errors = $reading_list->getFirstErrors();
+            Yii::$app->session->setFlash('error', reset($errors) ?: 'Could not save reading list.');
+
+            return $this->redirect(Yii::$app->request->referrer ?: ['/library/list']);
+        }
+
+        // Duplicate: copy paper memberships from source list owned by the same user.
+        if (empty($reading_list_id) && ! empty($source_list_id)) {
+            $source = ReadingList::find()->where(['id' => (int) $source_list_id, 'user_id' => $user_id])->one();
+            if ($source) {
+                $rows = ReadingListPaper::find()
+                    ->where(['reading_list_id' => $source->id])
+                    ->orderBy(['position' => SORT_ASC])
+                    ->all();
+                foreach ($rows as $row) {
+                    ReadingListPaper::addPaper((int) $reading_list->id, (int) $row->paper_id);
+                }
+            }
+        } elseif (empty($reading_list_id) && Yii::$app->request->post('seed_from_library')) {
+            // Create from All bookmarks filters: add all papers matching the posted filters.
+            $topics = Yii::$app->request->post('topics');
+            $tags = Yii::$app->request->post('tags');
+            $rd_status = Yii::$app->request->post('rd_status');
+            $accesses = Yii::$app->request->post('accesses');
+            $types = Yii::$app->request->post('types');
+            if (! empty($accesses)) {
+                $accesses = array_map(function ($r) { return ($r === '') ? null : $r; }, (array) $accesses);
+            }
+
+            $user = User::findIdentity($user_id);
+            if ($user) {
+                $paperIds = (new Readings($user))->getFilteredPaperIds($topics, $tags, $rd_status, $accesses, $types);
+                ReadingListPaper::addPapers((int) $reading_list->id, $paperIds);
+            }
+        }
+
+        return $this->redirect(['/library/list/' . $reading_list->id]);
     }
 
     public function actionSaveSharedReadingList() {
@@ -362,7 +447,7 @@ class ReadingsController extends BaseController {
         }
 
         if ((int) $reading_list->user_id === (int) $user_id) {
-            return $this->redirect(['readings/list/' . $reading_list_id]);
+            return $this->redirect(['/library/list/' . $reading_list_id]);
         }
 
         $already_saved = SavedReadingList::find()
@@ -373,12 +458,12 @@ class ReadingsController extends BaseController {
             $saved_reading_list = new SavedReadingList();
             $saved_reading_list->reading_list_id = $reading_list_id;
             $saved_reading_list->user_id = $user_id;
-            $maxSortOrder = (int) SavedReadingList::find()->where(['user_id' => $user_id])->max('sort_order');
-            $saved_reading_list->sort_order = $maxSortOrder + 1;
+            $maxSortOrder = (int) SavedReadingList::find()->where(['user_id' => $user_id])->max('nav_order');
+            $saved_reading_list->nav_order = $maxSortOrder + 1;
             $saved_reading_list->save();
         }
 
-        return $this->redirect(['readings/list/' . $reading_list_id]);
+        return $this->redirect(['/library/list/' . $reading_list_id]);
     }
 
     public function actionRemoveSavedReadingList() {
@@ -410,8 +495,8 @@ class ReadingsController extends BaseController {
         );
 
         return $can_view_list
-            ? $this->redirect(['readings/list/' . $reading_list_id])
-            : $this->redirect(['readings/list']);
+            ? $this->redirect(['/library/list/' . $reading_list_id])
+            : $this->redirect(['/library/list']);
     }
 
     public function actionDeleteReadingList() {
@@ -432,7 +517,7 @@ class ReadingsController extends BaseController {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
 
-        return $this->redirect(['readings/list']);
+        return $this->redirect(['/library/list']);
     }
 
     public function actionAjaxUpdatePublicReadingList() {
@@ -485,11 +570,11 @@ class ReadingsController extends BaseController {
                 }
 
                 // always advance position so values stay distinct even when
-                // the saved row already had the target sort_order (MariaDB's
+                // the saved row already had the target nav_order (MariaDB's
                 // UPDATE returns 0 changed rows in that case, so we can't rely
                 // on updateAll's return value to gate the increment).
                 SavedReadingList::updateAll(
-                    ['sort_order' => $position],
+                    ['nav_order' => $position],
                     ['user_id' => $user_id, 'reading_list_id' => $list_id]
                 );
                 $position++;
@@ -505,7 +590,7 @@ class ReadingsController extends BaseController {
                 }
 
                 ReadingList::updateAll(
-                    ['sort_order' => $position],
+                    ['nav_order' => $position],
                     ['id' => $list_id, 'user_id' => $user_id]
                 );
                 $position++;
@@ -515,6 +600,196 @@ class ReadingsController extends BaseController {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
 
         return ['success' => true];
+    }
+
+    public function actionAddPaperToReadingList() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
+
+        $reading_list_id = (int) Yii::$app->request->post('reading_list_id');
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+
+        if ($reading_list_id <= 0 || $paper_id <= 0) {
+            throw new \yii\web\BadRequestHttpException('Invalid payload.');
+        }
+
+        $list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+        if (! $list) {
+            throw new \yii\web\NotFoundHttpException('Reading list not found.');
+        }
+
+        $isBookmarked = UsersLikes::find()
+            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
+            ->exists();
+        if (! $isBookmarked) {
+            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
+        }
+
+        $paperExists = (new \yii\db\Query())
+            ->from('pmc_paper')
+            ->where(['internal_id' => $paper_id])
+            ->exists();
+        if (! $paperExists) {
+            throw new \yii\web\NotFoundHttpException('Paper not found.');
+        }
+
+        ReadingListPaper::addPaper($reading_list_id, $paper_id);
+
+        return [
+            'success' => true,
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+        ];
+    }
+
+    /**
+     * Create a reading list with a title and add the given bookmarked paper to it.
+     */
+    public function actionCreateReadingListWithPaper() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
+
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+        $title = trim((string) Yii::$app->request->post('title', ''));
+
+        if ($paper_id <= 0 || $title === '') {
+            throw new \yii\web\BadRequestHttpException('Title and paper are required.');
+        }
+
+        if (mb_strlen($title) > 100) {
+            throw new \yii\web\BadRequestHttpException('Title must be at most 100 characters.');
+        }
+
+        $isBookmarked = UsersLikes::find()
+            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
+            ->exists();
+        if (! $isBookmarked) {
+            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
+        }
+
+        $paperExists = (new \yii\db\Query())
+            ->from('pmc_paper')
+            ->where(['internal_id' => $paper_id])
+            ->exists();
+        if (! $paperExists) {
+            throw new \yii\web\NotFoundHttpException('Paper not found.');
+        }
+
+        $reading_list = new ReadingList();
+        $reading_list->user_id = $user_id;
+        $reading_list->title = $title;
+        $reading_list->is_public = 0;
+        $reading_list->default_sort = 'year';
+        $maxNavOrder = (int) ReadingList::find()->where(['user_id' => $user_id])->max('nav_order');
+        $reading_list->nav_order = $maxNavOrder + 1;
+
+        if (! $reading_list->save()) {
+            $errors = $reading_list->getFirstErrors();
+            throw new \yii\web\BadRequestHttpException(reset($errors) ?: 'Could not create reading list.');
+        }
+
+        ReadingListPaper::addPaper((int) $reading_list->id, $paper_id);
+
+        return [
+            'success' => true,
+            'reading_list' => [
+                'id' => (int) $reading_list->id,
+                'title' => $reading_list->title,
+            ],
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+        ];
+    }
+
+    public function actionRemovePaperFromReadingList() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
+
+        $reading_list_id = (int) Yii::$app->request->post('reading_list_id');
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+
+        if ($reading_list_id <= 0 || $paper_id <= 0) {
+            throw new \yii\web\BadRequestHttpException('Invalid payload.');
+        }
+
+        $list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+        if (! $list) {
+            throw new \yii\web\NotFoundHttpException('Reading list not found.');
+        }
+
+        ReadingListPaper::removePaper($reading_list_id, $paper_id);
+
+        return [
+            'success' => true,
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+        ];
+    }
+
+    public function actionSetPaperReadingLists() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
+
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+        $list_ids = Yii::$app->request->post('reading_list_ids', []);
+
+        if ($paper_id <= 0 || ! is_array($list_ids)) {
+            throw new \yii\web\BadRequestHttpException('Invalid payload.');
+        }
+
+        $isBookmarked = UsersLikes::find()
+            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
+            ->exists();
+        if (! $isBookmarked) {
+            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
+        }
+
+        $paperExists = (new \yii\db\Query())
+            ->from('pmc_paper')
+            ->where(['internal_id' => $paper_id])
+            ->exists();
+        if (! $paperExists) {
+            throw new \yii\web\NotFoundHttpException('Paper not found.');
+        }
+
+        $desired = array_values(array_unique(array_map('intval', $list_ids)));
+        $desired = array_filter($desired, function ($id) { return $id > 0; });
+
+        $ownedLists = ReadingList::find()
+            ->select('id')
+            ->where(['user_id' => $user_id])
+            ->column();
+        $ownedSet = array_map('intval', $ownedLists);
+
+        // Only allow owned lists in the desired set
+        $desired = array_values(array_intersect($desired, $ownedSet));
+
+        $current = ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id);
+
+        foreach (array_diff($desired, $current) as $addId) {
+            ReadingListPaper::addPaper((int) $addId, $paper_id);
+        }
+        foreach (array_diff($current, $desired) as $removeId) {
+            ReadingListPaper::removePaper((int) $removeId, $paper_id);
+        }
+
+        return [
+            'success' => true,
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+        ];
     }
 
     /*

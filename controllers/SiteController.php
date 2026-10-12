@@ -22,6 +22,8 @@ use app\models\Orcid;
 use app\models\PassresetForm;
 use app\models\PmcPaperPids;
 use app\models\PreviousUrlChecker;
+use app\models\ReadingList;
+use app\models\ReadingListPaper;
 use app\models\Relations;
 use app\models\RequestresetForm;
 use app\models\Researcher;
@@ -220,6 +222,34 @@ class SiteController extends BaseController {
             $researcher_count = count($scholar_results['rows']);
         }
 
+        $own_reading_lists = [];
+        $paper_reading_list_ids = [];
+        if (! Yii::$app->user->isGuest) {
+            $viewerId = (int) Yii::$app->user->id;
+            $own_reading_lists = ReadingList::find()
+                ->where(['user_id' => $viewerId])
+                ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
+                ->all();
+            if (! empty($results['rows']) && ! empty($own_reading_lists)) {
+                $paperIds = array_map(function ($row) {
+                    return (int) $row['internal_id'];
+                }, $results['rows']);
+                $membershipRows = (new \yii\db\Query())
+                    ->select(['rlp.paper_id', 'rlp.reading_list_id'])
+                    ->from(['rlp' => 'reading_list_papers'])
+                    ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
+                    ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewerId])
+                    ->all();
+                foreach ($membershipRows as $row) {
+                    $pid = (int) $row['paper_id'];
+                    if (! isset($paper_reading_list_ids[$pid])) {
+                        $paper_reading_list_ids[$pid] = [];
+                    }
+                    $paper_reading_list_ids[$pid][] = (int) $row['reading_list_id'];
+                }
+            }
+        }
+
         return $this->render('index', [
             'model' => $search_model,
             'space_model' => $space_model,
@@ -229,6 +259,8 @@ class SiteController extends BaseController {
             'articlesCount' => $articlesCount,
             'user_votes' => $user_votes,
             'synonyms_expansions' => $synonyms_data['synonyms_expansions'] ?? [],
+            'own_reading_lists' => $own_reading_lists,
+            'paper_reading_list_ids' => $paper_reading_list_ids,
         ]);
     }
 
@@ -1124,17 +1156,29 @@ class SiteController extends BaseController {
      */
     public function actionAjaxunlike() {
         $user_id = Yii::$app->user->id;
-        $paper_id = Yii::$app->request->post('paper_id');
-        $exists = UsersLikes::find()->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])->exists();
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+        $user_like = UsersLikes::find()
+            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
+            ->one();
 
-        if ($exists) {
-            $user_like = UsersLikes::find()->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])->one();
-            $user_like->showit = false;
-            $user_like->folder_id = null;
-            $user_like->update();
-        } else {
-            // bookmark doesn't exist
+        if (! $user_like) {
             throw new \yii\base\Exception();
+        }
+
+        $user_like->showit = false;
+        $user_like->folder_id = null;
+        $user_like->update();
+
+        // Also remove the paper from all reading lists owned by this user.
+        $ownedListIds = ReadingList::find()
+            ->select('id')
+            ->where(['user_id' => $user_id])
+            ->column();
+        if (! empty($ownedListIds)) {
+            ReadingListPaper::deleteAll([
+                'reading_list_id' => $ownedListIds,
+                'paper_id' => $paper_id,
+            ]);
         }
     }
 

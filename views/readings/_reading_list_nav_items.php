@@ -72,7 +72,7 @@ foreach ($reading_lists as $reading_list) {
                 </span>
             <?php endif; ?>
             <?php if ((! $is_own_list && $is_saved_list) || $is_orphan): ?>
-                <form method="POST" action="<?= Url::to(['readings/remove-saved-reading-list']) ?>" class="reading-inline-form">
+                <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-inline-form">
                     <input type="hidden" name="reading_list_id" value="<?= (int) $list_id ?>">
                     <button type="submit"
                             class="light-grey-link reading-inline-action-btn"
@@ -83,7 +83,7 @@ foreach ($reading_lists as $reading_list) {
                 </form>
             <?php endif; ?>
             <?php if ($is_own_list): ?>
-                <a href="<?= Url::to(['readings/delete-reading-list/', 'selected_list_id' => $list_id]) ?>"
+                <a href="<?= Url::to(['/library/delete-reading-list', 'selected_list_id' => $list_id]) ?>"
                    class="light-grey-link"
                    title="Delete reading list"
                    onclick="return confirm('Are you sure you want to delete this reading list?');">

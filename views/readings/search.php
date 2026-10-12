@@ -25,7 +25,7 @@ $this->title = 'BIP! Services - Search reading lists';
         
 
         <?php
-            $form = ActiveForm::begin(['id' => 'search-form', 'method' => 'GET', 'action' => Url::to(['readings/search']), 'options' => []]);
+            $form = ActiveForm::begin(['id' => 'search-form', 'method' => 'GET', 'action' => Url::to(['/library/search']), 'options' => []]);
         ?>
 
         <div class='row'>

@@ -21,16 +21,54 @@ $item = $this->context;
 
                 <?php if (strlen($item->title) > 90) { ?> title="<?= $item->title ?>" <?php } ?>>
 
-                <?php if (isset($item->show['bookmark']) && $item->show['bookmark'] &&
-                                (! isset($item->edit_perm) || (isset($item->edit_perm) && $item->edit_perm))): ?>
-                    <!-- bookmark -->
+                <?php
+                    $showBookmark = isset($item->show['bookmark']) && $item->show['bookmark']
+                        && (! isset($item->edit_perm) || (isset($item->edit_perm) && $item->edit_perm));
+                    $bookmarkWithMenu = $showBookmark && ! empty($item->bookmark_with_menu) && ! Yii::$app->user->isGuest;
+                    $showListMenu = ! Yii::$app->user->isGuest && ! empty($item->own_reading_lists) && ! $bookmarkWithMenu;
+                ?>
+                <?php if ($showBookmark): ?>
+                    <!-- bookmark (+ combined reading-lists menu on Finder) -->
                     <span class="bookmark-item" style="cursor: pointer;">
                     <?= BookmarkIcon::widget([
                             'user_liked' => $item->user_id,
                             'user_logged' => Yii::$app->user->id,
-                            'id_bookmark' => $item->internal_id
+                            'id_bookmark' => $item->internal_id,
+                            'with_menu' => $bookmarkWithMenu,
+                            'own_reading_lists' => $item->own_reading_lists ?: [],
+                            'paper_reading_list_ids' => $item->paper_reading_list_ids ?: [],
+                            'current_reading_list_id' => $item->current_reading_list_id ?? null,
+                            'show_add_new_list' => ! empty($item->show_add_new_list),
                         ]);
                     ?>
+                    </span>
+                <?php endif; ?>
+                <?php if ($showListMenu): ?>
+                    <span class="dropdown reading-list-paper-dropdown">
+                        <a href="#" class="grey-link dropdown-toggle" data-toggle="dropdown" title="Add to reading list" aria-haspopup="true" aria-expanded="false">
+                            <i class="fa-solid fa-list"></i>
+                        </a>
+                        <ul class="dropdown-menu reading-list-paper-menu grey-text" data-paper-id="<?= (int) $item->internal_id ?>">
+                            <li class="dropdown-header reading-list-paper-menu-header main-green">Organise in lists</li>
+                            <?php foreach ($item->own_reading_lists as $rl): ?>
+                                <?php
+                                    $checked = in_array((int) $rl->id, array_map('intval', $item->paper_reading_list_ids ?: []), true);
+                                    $isCurrent = ! empty($item->current_reading_list_id) && (int) $rl->id === (int) $item->current_reading_list_id;
+                                ?>
+                                <li>
+                                    <label class="reading-list-paper-option grey-text">
+                                        <input type="checkbox"
+                                               class="js-reading-list-paper-toggle"
+                                               data-reading-list-id="<?= (int) $rl->id ?>"
+                                               data-paper-id="<?= (int) $item->internal_id ?>"
+                                               <?= $checked ? 'checked' : '' ?> />
+                                        <span class="reading-list-paper-option-text">
+                                            <?php if ($isCurrent): ?><span class="reading-list-paper-current-label">(THIS LIST)</span> <?php endif; ?><?= Html::encode($rl->title) ?>
+                                        </span>
+                                    </label>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
                     </span>
                 <?php endif; ?>
                 <?php
@@ -370,7 +408,7 @@ $item = $this->context;
                 <!-- notes -->
                 <div class="flex-b-18 no-white-space text-center">
                     <?php
-                        echo Html::a((! empty($item->notes)) ? '<i class="fa-solid fa-pen-to-square"></i> Edit notes' : '<i class="fa-regular fa-pen-to-square"></i> Add notes', Url::to(['readings/load-notes', 'paper_id' => $item->internal_id]), ['class' => 'show-notes btn btn-default btn-xs fs-inherit grey-link', 'id' => 'notes-' . $item->internal_id, 'title' => 'Notes on the article', 'data-toggle' => 'modal',  'data-target' => '#text-editor-modal']);
+                        echo Html::a((! empty($item->notes)) ? '<i class="fa-solid fa-pen-to-square"></i> Edit notes' : '<i class="fa-regular fa-pen-to-square"></i> Add notes', Url::to(['/library/load-notes', 'paper_id' => $item->internal_id]), ['class' => 'show-notes btn btn-default btn-xs fs-inherit grey-link', 'id' => 'notes-' . $item->internal_id, 'title' => 'Notes on the article', 'data-toggle' => 'modal',  'data-target' => '#text-editor-modal']);
                     ?>
                 </div>
             <?php endif; ?>
