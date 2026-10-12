@@ -42,8 +42,11 @@ use Yii;
 use yii\data\Pagination;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\helpers\Html;
 use yii\helpers\Json;
 use yii\helpers\Url;
+use yii\web\Cookie;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
@@ -550,6 +553,10 @@ class SiteController extends BaseController {
      * Displays the details of a particular article.
      */
     public function actionDetails() {
+        if (($gate = $this->enforceHumanGate()) !== null) {
+            return $gate;
+        }
+
         $id = Yii::$app->request->get('id');
         $space_url_suffix = Yii::$app->request->get('space_url_suffix');
         $space_model = Spaces::fetchSpacesBySuffix($space_url_suffix);
@@ -595,15 +602,19 @@ class SiteController extends BaseController {
         // properly format article details (authors, journal, abstract etc)
         $article->formatDetails();
 
-        // Register a new user/guest view in database
-        if (Yii::$app->user->isGuest) {
-            Yii::$app->viewregister->registerGuestView(Yii::$app->getRequest()->getUserIP(), $article['internal_id']);
-        } else {
-            Yii::$app->viewregister->registerUserView(Yii::$app->user->id, $article['internal_id']);
+        // Register a new user/guest view in database (skip bots / no-referrer guest scrapers)
+        if ($this->shouldRegisterPaperView()) {
+            if (Yii::$app->user->isGuest) {
+                Yii::$app->viewregister->registerGuestView(Yii::$app->getRequest()->getUserIP(), $article['internal_id']);
+            } else {
+                Yii::$app->viewregister->registerUserView(Yii::$app->user->id, $article['internal_id']);
+            }
         }
 
-        // find if the paper has been liked
-        $article_is_liked = $article->getUsersLikes()->where(['user_id' => Yii::$app->user->id, 'showit' => true])->exists();
+        // find if the paper has been liked / reading status (single users_likes query)
+        $user_like = $article->getUsersLikes()->where(['user_id' => Yii::$app->user->id])->one();
+        $article_is_liked = $user_like && (bool) $user_like->showit;
+        $article_reading_status = $user_like ? $user_like->reading_status : '0';
 
         // add concepts
         [ $article ] = Concepts::getConcepts([$article], 'internal_id');
@@ -644,15 +655,6 @@ class SiteController extends BaseController {
         // keep track of the max magnitude of readers
         // $readers_magnitude = Article::roundUpToNearestMagnitude($article->readers);
 
-        // get paper reading status
-        // $user_like:
-        // -returns null if user is not logged in or if paper was never liked (showit: 0 or 1)
-        // -returns reading_status value (0,1,2) otherwise
-        $user_like = $article->getUsersLikes()->where(['user_id' => Yii::$app->user->id])->one();
-
-        // if the article was never liked by user, initialize the value to 0
-        $article_reading_status = (isset($user_like)) ? $user_like->reading_status : '0';
-
         $article->calculateChartData();
 
         // get impact indicators
@@ -679,6 +681,51 @@ class SiteController extends BaseController {
             'article_reading_status' => $article_reading_status,
             'space_model' => $space_model,
         ]);
+    }
+
+    /**
+     * Sets a short-lived cookie after the human confirmation interstitial.
+     */
+    public function actionConfirmHuman() {
+        if (! Yii::$app->request->isPost) {
+            return $this->redirect(['site/index']);
+        }
+
+        $returnUrl = Yii::$app->request->post('returnUrl', Url::to(['site/index'], true));
+        $host = parse_url($returnUrl, PHP_URL_HOST);
+        $allowedHosts = [
+            'bip.imsi.athenarc.gr',
+            'bip.athenarc.gr',
+            'bip.imis.athena-innovation.gr',
+            Yii::$app->request->hostName,
+        ];
+
+        if (! $host || ! in_array($host, array_filter($allowedHosts), true)) {
+            $returnUrl = Url::to(['site/index'], true);
+        }
+
+        $captcha = Yii::$app->request->post('captcha');
+        /** @var \yii\captcha\CaptchaAction $captchaAction */
+        $captchaAction = $this->createAction('captcha');
+
+        if ($captcha === null || $captcha === '' || ! $captchaAction->validate($captcha, false)) {
+            Yii::$app->session->setFlash('error', 'Incorrect verification code. Please try again.');
+
+            return $this->render('confirm_human', [
+                'returnUrl' => $returnUrl,
+            ]);
+        }
+
+        Yii::$app->response->cookies->add(new Cookie([
+            'name' => 'bip_browser_ok',
+            'value' => '1',
+            'expire' => time() + 86400,
+            'httpOnly' => true,
+            'secure' => Yii::$app->request->isSecureConnection,
+            'sameSite' => Cookie::SAME_SITE_LAX,
+        ]));
+
+        return $this->redirect($returnUrl);
     }
 
     /**
@@ -795,48 +842,136 @@ class SiteController extends BaseController {
             return $this->goBack();
         }
 
-        return $this->render('login', ['model' => $model]);
+        $signupModel = new SignupForm();
+        $signupModel->auth_provider = Yii::$app->session->get('auth_provider');
+        $signupModel->auth_id = Yii::$app->session->get('auth_id');
+
+        return $this->render('login', [
+            'model' => $model,
+            'signupModel' => $signupModel,
+        ]);
     }
 
     /*
      * Sign Up action
      */
     public function actionSignup() {
-        /*
-         * If we already are not guest, return to homepage
-         */
         if (! Yii::$app->user->isGuest) {
             return $this->goHome();
         }
 
-        //Create sign up form
         $model = new SignupForm();
-
-        // load sign up model with post data
         $model_loaded = $model->load(Yii::$app->request->post());
 
-        // when registering a new user WITH ORCID,
-        // generate a random password so that they can restore it later
+        // ORCID signup: generate a random password (user can reset later)
         if ($model_loaded && ! $model->password) {
-            $model->password = Yii::$app->security->generateRandomString(10);
+            $model->password = Yii::$app->security->generateRandomString(12);
+            $model->password_repeat = $model->password;
+        }
+
+        // Prefill hidden ORCID fields from session on GET, then use login/register UI
+        if (! $model_loaded) {
+            $model->auth_provider = Yii::$app->session->get('auth_provider');
+            $model->auth_id = Yii::$app->session->get('auth_id');
+
+            return $this->redirect(['site/login', 'signup' => 1]);
         }
 
         if ($model_loaded && ($user = $model->signup())) {
-            // After signup is completed, log user in and go back
-            $loginModel = new LoginForm();
-            $loginModel->username = $model->username;
-            $loginModel->password = $model->password;
+            $this->sendEmailVerificationMail($user);
 
-            // Attempt to log the user in
-            if ($loginModel->login()) {
-                return $this->redirect(['site/index']);
+            // Optional Scholar profile for ORCID signup
+            if (! empty($model->auth_id) && $model->create_scholar_profile) {
+                $existing = Researcher::findOne(['orcid' => $model->auth_id]);
+
+                if ($existing) {
+                    Yii::$app->session->setFlash('error', 'This ORCID is already linked to another Scholar profile. Your account was created, but the Scholar profile was not.');
+                } else {
+                    $accessToken = Yii::$app->session->get('orcid_access_token', '');
+                    $name = Yii::$app->session->get('orcid_name', $user->username);
+                    Researcher::add($user->id, $model->auth_id, $accessToken, $name);
+                }
             }
-            // handle the case where login fails after signup
-            Yii::$app->session->setFlash('error', 'Login failed after signup. Please contact the administrators.');
+
+            $this->clearOrcidSignupSession();
+
+            return $this->render('check_email', [
+                'email' => $user->email,
+                'username' => $user->username,
+            ]);
         }
 
-        //Render signup view
-        return $this->render('signup', ['model' => $model]);
+        // Failed validation: stay on the integrated login/register UI
+        $loginModel = new LoginForm();
+
+        return $this->render('login', [
+            'model' => $loginModel,
+            'signupModel' => $model,
+        ]);
+    }
+
+    /**
+     * Confirm email via token from verification mail.
+     */
+    public function actionVerifyEmail($token = null) {
+        $token = $token ?: Yii::$app->request->get('token');
+        $user = User::findByEmailVerifyToken((string) $token);
+
+        if (! $user) {
+            Yii::$app->session->setFlash('error', 'This verification link is invalid or has expired. Please request a new one.');
+
+            return $this->redirect(['site/resend-verification']);
+        }
+
+        $user->markEmailVerified();
+        $user->save(false, ['email_verified_at', 'email_verify_token', 'email_verify_expires']);
+
+        Yii::$app->session->setFlash('success', 'Your email has been verified. You can now log in.');
+
+        return $this->redirect(['site/login']);
+    }
+
+    /**
+     * Resend email verification link.
+     */
+    public function actionResendVerification() {
+        if (! Yii::$app->user->isGuest) {
+            return $this->goHome();
+        }
+
+        $email = trim((string) Yii::$app->request->post('email', Yii::$app->request->get('email', '')));
+        $email = mb_strtolower($email);
+
+        if (Yii::$app->request->isPost) {
+            $lastSent = Yii::$app->session->get('email_verify_resend_at');
+
+            if ($lastSent && (time() - (int) $lastSent) < 60) {
+                Yii::$app->session->setFlash('error', 'Please wait a minute before requesting another verification email.');
+
+                return $this->render('resend_verification', ['email' => $email]);
+            }
+
+            if ($email === '') {
+                Yii::$app->session->setFlash('error', 'Please enter your email address.');
+
+                return $this->render('resend_verification', ['email' => $email]);
+            }
+
+            $user = User::findOne(['email' => $email]);
+            // Always show a generic success to avoid account enumeration
+            if ($user && ! $user->isEmailVerified()) {
+                $user->generateEmailVerificationToken();
+                $user->save(false, ['email_verify_token', 'email_verify_expires']);
+                $this->sendEmailVerificationMail($user);
+            }
+
+            Yii::$app->session->set('email_verify_resend_at', time());
+            Yii::$app->session->setFlash('success', 'If an unverified account exists for that email, a new confirmation link has been sent.');
+
+            return $this->redirect(['site/login']);
+        }
+
+        return $this->render('resend_verification', ['email' => $email]);
     }
 
     /**
@@ -1222,6 +1357,10 @@ class SiteController extends BaseController {
     }
 
     public function actionGetVersions() {
+        if (($gate = $this->enforceHumanGate()) !== null) {
+            return $gate;
+        }
+
         $openaire_id = Yii::$app->request->get('openaire_id');
         $versions = Article::getVersions($openaire_id);
         $versions = SearchForm::get_impact_class($versions);
@@ -1360,6 +1499,10 @@ class SiteController extends BaseController {
     }
 
     public function actionDownloadBibtex() {
+        if (($gate = $this->enforceHumanGate()) !== null) {
+            return $gate;
+        }
+
         $doi = Yii::$app->request->get('doi');
         $bibtex = Article::getBibtex($doi);
 
@@ -1378,6 +1521,10 @@ class SiteController extends BaseController {
     }
 
     public function actionGetPdfLink() {
+        if (($gate = $this->enforceHumanGate()) !== null) {
+            return $gate;
+        }
+
         $doi = Yii::$app->request->get('doi');
 
         return Article::getPDFLink($doi);
@@ -1820,8 +1967,20 @@ class SiteController extends BaseController {
             if (! $user) {
                 Yii::$app->session->set('auth_provider', 'ORCID');
                 Yii::$app->session->set('auth_id', $auth_id);
+                Yii::$app->session->set('orcid_access_token', $orcid_data->access_token ?? '');
+                Yii::$app->session->set('orcid_name', $orcid_data->name ?? '');
 
-                return $this->redirect(['site/signup']);
+                return $this->redirect(['site/login', 'signup' => 1]);
+            }
+
+            if (! $user->isEmailVerified()) {
+                Yii::$app->session->setFlash(
+                    'warning',
+                    'Please verify your email before logging in. Check your inbox for the confirmation link. '
+                    . Html::a('Resend verification email', ['site/resend-verification', 'email' => $user->email], ['class' => 'main-green'])
+                );
+
+                return $this->redirect(['site/login']);
             }
 
             Yii::$app->user->login($user);
@@ -1868,7 +2027,7 @@ class SiteController extends BaseController {
             }
 
             $userId = Yii::$app->user->id;
-            $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 20;
+            $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 40;
 
             if (! SummaryUsage::logAndCheckQuota($userId)) {
                 throw new \Exception("You have reached your daily quota of {$threshold} summarizations.");
@@ -1946,6 +2105,7 @@ class SiteController extends BaseController {
             $summarizePayload = [
                 'papers' => $papers,
                 'topic_name' => $isScholarSummary ? $profileName : $keywords,
+                'model' => Yii::$app->user->identity->getAiModel(),
             ];
 
             if ($isScholarSummary) {
@@ -1981,7 +2141,8 @@ class SiteController extends BaseController {
             return [
                 'quotaReached' => false,
                 'used' => 0,
-                'limit' => (int) (AdminOptions::getValue('summarize_button_threshold') ?? 20),
+                'limit' => (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40),
+                'showQuota' => true,
             ]; //true to block guests
         }
 
@@ -2009,6 +2170,74 @@ class SiteController extends BaseController {
         }
 
         return $this->render('change_password', ['model' => $model]);
+    }
+
+    /**
+     * Whether to record a paper view for analytics badges.
+     * Skips known bots and guest requests with no Referer (typical scrapers).
+     */
+    private function shouldRegisterPaperView(): bool {
+        $ua = Yii::$app->request->userAgent ?: '';
+
+        if (preg_match('/bot|crawl|spider|slurp|semrush|ahrefs|petal|bytespider|gptbot|claudebot|ccbot|facebookexternal|twitterbot|linkedinbot|applebot|yandex|baidu|duckduck|ia_archiver|wget|curl\/|python-requests|scrapy|httpclient|libwww/i', $ua)) {
+            return false;
+        }
+
+        if (Yii::$app->user->isGuest) {
+            $ref = Yii::$app->request->referrer;
+
+            if ($ref === null || $ref === '') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Soft human check for guests with no Referer and no confirmation cookie.
+     * Returns a challenge page (or null if the request may proceed).
+     */
+    private function enforceHumanGate() {
+        if (! Yii::$app->user->isGuest) {
+            return null;
+        }
+
+        if (Yii::$app->request->cookies->getValue('bip_browser_ok') === '1') {
+            return null;
+        }
+
+        $ref = Yii::$app->request->referrer;
+
+        if ($ref !== null && $ref !== '') {
+            return null;
+        }
+
+        if (Yii::$app->request->isAjax) {
+            throw new ForbiddenHttpException('Please open this page in a browser and confirm you are human.');
+        }
+
+        return $this->render('confirm_human', [
+            'returnUrl' => Yii::$app->request->absoluteUrl,
+        ]);
+    }
+
+    private function sendEmailVerificationMail(User $user): void {
+        Yii::$app->mailer->compose('emailVerification', [
+            'username' => $user->username,
+            'token' => $user->email_verify_token,
+        ])
+            ->setFrom([Yii::$app->params['adminEmail'] => 'Bip! Services'])
+            ->setTo($user->email)
+            ->setSubject('Confirm your email on BIP! Services')
+            ->send();
+    }
+
+    private function clearOrcidSignupSession(): void {
+        Yii::$app->session->remove('auth_provider');
+        Yii::$app->session->remove('auth_id');
+        Yii::$app->session->remove('orcid_access_token');
+        Yii::$app->session->remove('orcid_name');
     }
 
     private function prepareSearchModels() {

@@ -144,7 +144,7 @@ $item = $this->context;
                                 }
 
                                 echo Html::dropDownList('res_' . $item->internal_id . '_inv', $item->involved, $item->involvements, [
-                                    'class' => 'selectpicker involvement-dropdown',
+                                    'class' => 'selectpicker involvement-dropdown involvement-dropdown-compact',
                                     'multiple' => '',
                                     'data-live-search' => 'false',
                                     'title' => '',
@@ -152,6 +152,7 @@ $item = $this->context;
                                     'data-size' => '7',
                                     'data-multiple-separator' => ' ',
                                     'data-dropup-auto' => 'false',
+                                    'data-container' => 'body',
                                     'data-width' => 'fit',
                                     'style' => 'display:none',
                                     'options' => $options_inv

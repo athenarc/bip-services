@@ -18,6 +18,12 @@ class Scholar extends Model {
 
     public $missing_papers;
 
+    /** Missing works flagged as hidden by the profile owner (only meant to be shown to the owner). */
+    public $hidden_missing_papers = [];
+
+    /** Put-codes of all works in the last ORCID response (null if the response was invalid). */
+    public $orcid_put_codes;
+
     public function __construct($researcher) {
         parent::__construct();
         $this->researcher = $researcher;
@@ -25,6 +31,7 @@ class Scholar extends Model {
 
     public function fetchWorksLimited($sort_field, $top_k = null) {
         $orcid_works = Orcid::get_works($this->researcher->orcid, $this->researcher->access_token);
+        $this->orcid_put_codes = Orcid::$last_put_codes;
 
         $all_orcid_dois = array_filter(array_map(function ($w) { return $w['doi'] ?? null; }, $orcid_works));
 
@@ -56,15 +63,75 @@ class Scholar extends Model {
 
         $this->dois = array_column($dois_query->all(), 'doi');
 
-        $this->missing_papers = array_udiff($orcid_works, $found_dois, function ($a, $b) {
-            if (! isset($a['doi'])) {
-                return -1;
-            } elseif (! isset($b['doi'])) {
-                return 1;
-            }
+        // ORCID works that could not be matched to a BIP! entry (works without a DOI are always missing)
+        $found_dois_lower = array_flip(array_map('strtolower', array_column($this->found_ids_dois, 'doi')));
 
-            return strcmp($a['doi'], $b['doi']);
-        });
+        $this->missing_papers = array_values(array_filter($orcid_works, function ($w) use ($found_dois_lower) {
+            return empty($w['doi']) || ! isset($found_dois_lower[strtolower($w['doi'])]);
+        }));
+    }
+
+    /**
+     * Pushes the currently missing ORCID works into the missing_works table
+     * (insert new put-codes, update changed ones) and then replaces
+     * $this->missing_papers with the records of that table for this researcher.
+     */
+    public function persistMissingWorks() {
+        $researcher_id = $this->researcher->id;
+        $orcid_missing = $this->missing_papers ?: [];
+
+        MissingWork::sync($researcher_id, $orcid_missing);
+
+        // remove records whose put-code no longer exists in the ORCID profile
+        // (skipped when the ORCID response was not valid, to avoid wiping data on API failures)
+        if ($this->orcid_put_codes !== null) {
+            MissingWork::deleteRemoved($researcher_id, $this->orcid_put_codes);
+        }
+
+        // forward non-hidden missing works that match a BIP! paper (title, year, author last name)
+        MissingWork::linkToPapers($researcher_id, $this->researcher->name);
+
+        // only list works that still exist in the ORCID profile
+        $put_codes = array_values(array_filter(array_map(function ($w) {
+            return isset($w['put_code']) ? (int) $w['put_code'] : null;
+        }, $orcid_missing)));
+
+        $to_array = function ($row) {
+            // alias kept for components that expect the 'journal' key
+            $row['journal'] = $row['journal_title'];
+
+            return $row;
+        };
+
+        $records = array_map($to_array, MissingWork::findForResearcher($researcher_id, $put_codes));
+
+        // extract forwarded IDs to add to normal lists
+        $forwarded_ids = [];
+        foreach ($records as $r) {
+            if (!empty($r['intid_fwd']) && !$r['is_hidden']) {
+                $forwarded_ids[] = (int) $r['intid_fwd'];
+            }
+        }
+        if (!empty($forwarded_ids)) {
+            $forwarded_dois = (new \yii\db\Query())
+                ->select('doi')
+                ->from('pmc_paper_pids')
+                ->where(['paper_id' => $forwarded_ids])
+                ->column();
+            if (!empty($forwarded_dois)) {
+                $this->dois = array_unique(array_merge($this->dois, array_filter($forwarded_dois)));
+            }
+        }
+
+        // hidden works, or forwarded works, are never counted as missing
+        $this->missing_papers = array_values(array_filter($records, function ($r) {
+            return !$r['is_hidden'] && empty($r['intid_fwd']);
+        }));
+        
+        $this->hidden_missing_papers = array_values(array_filter($records, function ($r) {
+            // owner sees hidden works AND mapped works here
+            return (bool) $r['is_hidden'] || !empty($r['intid_fwd']);
+        }));
     }
 
     public function fetchCvNarrativeDois($cv_narrative_ids) {

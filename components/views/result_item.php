@@ -196,31 +196,45 @@ $item = $this->context;
                     </div>
                 </div>
         <?php endif; ?>
-        <?php if (! empty($item->software_metadata['code_repo'])): ?>
+        <?php
+            // Software metadata row: code repo, version, license and (WorkflowHub) workflow class
+            $software_segments = [];
+
+            if (! empty($item->software_metadata['code_repo'])) {
+                $software_segments[] =
+                    '<i class="fa fa-code-branch fa-fw" aria-hidden="true" title="Code Repository"></i> '
+                    . Html::a(
+                        Html::encode($item->software_metadata['code_repo']),
+                        $item->software_metadata['code_repo'],
+                        ['target' => '_blank', 'class' => 'grey-link version-code-repo']
+                    );
+
+                if (! empty($item->software_metadata['version'])) {
+                    $software_segments[] = '<span>'
+                        . '<i class="fa fa-tag fa-fw" aria-hidden="true" title="Version"></i> '
+                        . Html::encode($item->software_metadata['version'])
+                        . '</span>';
+                }
+
+                if (! empty($item->software_metadata['license'])) {
+                    $software_segments[] = '<span>'
+                        . '<i class="fa fa-file-contract fa-fw" aria-hidden="true" title="License"></i> '
+                        . Html::encode($item->software_metadata['license'])
+                        . '</span>';
+                }
+            }
+
+            if (! empty($item->workflow_class)) {
+                $software_segments[] = '<span id="res_' . $item->internal_id . '_wfc" title="Workflow type (WorkflowHub)">'
+                    . '<i class="fa fa-diagram-project fa-fw" aria-hidden="true"></i> '
+                    . Html::encode($item->workflow_class) . ' workflow'
+                    . '</span>';
+            }
+        ?>
+        <?php if (! empty($software_segments)): ?>
             <div class="tag-region grey-text">
                 <div class="bootstrap-tagsinput">
-                    <i class="fa fa-code-branch fa-fw" aria-hidden="true" title="Code Repository"></i>
-                    <a href="<?= Html::encode($item->software_metadata['code_repo']) ?>" target="_blank" class="grey-link version-code-repo">
-                        <?= Html::encode($item->software_metadata['code_repo']) ?>
-                    </a>
-                    <?php if (! empty($item->software_metadata['version']) || ! empty($item->software_metadata['license'])): ?>
-                        &nbsp;&middot;&nbsp;
-                        <?php if (! empty($item->software_metadata['version'])): ?>
-                            <span>
-                                <i class="fa fa-tag fa-fw" aria-hidden="true" title="Version"></i>
-                                <?= Html::encode($item->software_metadata['version']) ?>
-                            </span>
-                        <?php endif; ?>
-                        <?php if (! empty($item->software_metadata['version']) && ! empty($item->software_metadata['license'])): ?>
-                            &nbsp;&middot;&nbsp;
-                        <?php endif; ?>
-                        <?php if (! empty($item->software_metadata['license'])): ?>
-                            <span>
-                                <i class="fa fa-file-contract fa-fw" aria-hidden="true" title="License"></i>
-                                <?= Html::encode($item->software_metadata['license']) ?>
-                            </span>
-                        <?php endif; ?>
-                    <?php endif; ?>
+                    <?= implode('&nbsp;&middot;&nbsp;', $software_segments) ?>
                 </div>
             </div>
         <?php endif; ?>
@@ -294,6 +308,7 @@ $item = $this->context;
                             'data-size' => '7',
                             'data-multiple-separator' => ' ',
                             'data-dropup-auto' => 'false',
+                            'data-container' => 'body',
                             'data-width' => 'fit',
                             'style' => 'display:none',
                             'options' => $options_inv

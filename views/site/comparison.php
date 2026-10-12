@@ -134,18 +134,15 @@ $this->registerJsFile('@web/js/radarChart.js', ['position' => View::POS_HEAD]);
                                 var data = [];
                                 <?php
                                     $i = 0;
-                                    $max_value = 0;
+                                    $max_value = 5;
+                                    $radarScores = Yii::$app->params['impact_classes_to_chart_scores'];
 
                                     foreach ($articles as $row) {
-                                        $all_values = [
-                                            $row['attrank_normalized'],
-                                            $row['pagerank_normalized'],
-                                            $row['3y_cc_normalized']
-                                         ];
-
-                                        if ($max_value < max($all_values)) {
-                                            $max_value = max($all_values);
-                                        } ?>
+                                        $popRadar = $radarScores[$row['pop_class']] ?? 0;
+                                        $infRadar = $radarScores[$row['inf_class']] ?? 0;
+                                        $ccRadar = $radarScores[$row['cc_class']] ?? 0;
+                                        $impRadar = $radarScores[$row['imp_class']] ?? 0;
+                                        ?>
 
                                 //get color
                                 var element = document.getElementById('dot_<?=$i?>'),
@@ -155,10 +152,10 @@ $this->registerJsFile('@web/js/radarChart.js', ['position' => View::POS_HEAD]);
 
                                 //get article data
                                 var article_data = [
-                                    {axis:"Popularity",value:<?=$row['attrank_normalized']?>, id:<?=$i?>},
-                                    {axis:"Influence",value:<?=$row['pagerank_normalized']?>, id:<?=$i?>},
-                                    {axis:"Citation Count",value:<?=$row['citation_count_normalized']?>, id:<?=$i?>},
-                                    {axis:"Impulse",value:<?=$row['3y_cc_normalized']?>, id:<?=$i?>},
+                                    {axis:"Popularity",value:<?= json_encode($popRadar) ?>, id:<?=$i?>},
+                                    {axis:"Influence",value:<?= json_encode($infRadar) ?>, id:<?=$i?>},
+                                    {axis:"Citation Count",value:<?= json_encode($ccRadar) ?>, id:<?=$i?>},
+                                    {axis:"Impulse",value:<?= json_encode($impRadar) ?>, id:<?=$i?>},
                                 ];
                                 data.push(article_data);
 
@@ -166,14 +163,10 @@ $this->registerJsFile('@web/js/radarChart.js', ['position' => View::POS_HEAD]);
                                         $i++;
                                     }
 
-                                    if ($max_value == 0) {
-                                        $max_value = 1;
-                                    }
-
                                 ?>
 
                                 total_values = {};
-                                initRadarChart(colors,data,<?=$max_value?>,[],[], [],[], total_values);
+                                initRadarChart(colors,data,<?= json_encode($max_value) ?>,[],[], [],[], total_values);
                             </script>
                     </div>
                 </div>

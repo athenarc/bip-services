@@ -1,12 +1,12 @@
 <?php
 use app\assets\TinyColorAsset;
 use app\components\AnnotationPopover;
+use app\components\ArticleHelper;
 use app\components\BookmarkIcon;
 use app\components\ConceptPopover;
 use app\components\CustomBootstrapModal;
 use app\components\ImpactIcons;
 use app\components\ReproducibilityBadges;
-use app\components\ArticleHelper;
 use bigpaulie\social\share\Share;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -236,6 +236,14 @@ if ($space_model->enable_like_dislike_annotations) {
                 <b>License:</b> <?= Html::encode($article->software_metadata['license']) ?>
             </div>
         <?php endif; ?>
+        <?php
+            $workflow_class = \app\components\WorkflowHubHelper::getWorkflowClass($article->software_metadata ?? null);
+        ?>
+        <?php if (! empty($workflow_class)): ?>
+            <div class='article-info'>
+                <b>Workflow type:</b> <?= Html::encode($workflow_class) ?>
+            </div>
+        <?php endif; ?>
         <div class='row'>
             <div class='col-xs-12'>
                 <div class='article-info'>
@@ -297,9 +305,10 @@ if ($space_model->enable_like_dislike_annotations) {
                     <a href="<?= Url::to(['site/download-bibtex', 'doi' => $article->doi]) ?>" modal-title="<i class=&quot;fas fa-quote-right&quot; aria-hidden=&quot;true&quot;></i> BibTex" data-remote="false" data-toggle="modal" data-target="#bibtex-modal" class="btn btn-sm btn-custom-color <?= $article_pid_info['label'] === 'DOI' ? '' : 'disabled' ?>">
                             <i class="fas fa-quote-right" aria-hidden="true"></i> BibTex
                     </a>
-                    <a id="pdf_button" href="#" class="btn btn-sm btn-custom-color disabled" target='_blank' onclick="getPDFLink('<?= Url::to(['site/get-pdf-link']) ?>', '<?= $article->doi ?>');">
+                    <a id="pdf_button" href="#" class="btn btn-sm btn-custom-color <?= $article_pid_info['label'] === 'DOI' ? '' : 'disabled' ?>" target='_blank' onclick="return getPDFLink('<?= Url::to(['site/get-pdf-link']) ?>', '<?= $article->doi ?>');">
                         <i class="fa fa-download" aria-hidden="true"></i> PDF
                     </a>
+                    <span id="pdf_not_found" class="text-muted" style="display:none; margin-left:6px; font-size:12px;">PDF not found</span>
                 </div>
             </div>
             <div class='col-xs-12'>

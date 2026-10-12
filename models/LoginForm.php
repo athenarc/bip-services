@@ -19,6 +19,9 @@ class LoginForm extends Model {
 
     public $postMsg;
 
+    /** Set when credentials are valid but email is not verified yet. */
+    public $needsEmailVerification = false;
+
     private $_user = false;
 
     /**
@@ -47,7 +50,14 @@ class LoginForm extends Model {
             $user = $this->getUser();
 
             if (! $user || ! $user->validatePassword($this->password)) {
-                $this->addError($attribute, 'Incorrect username or password.');
+                $this->addError('login', 'Incorrect username or password.');
+
+                return;
+            }
+
+            if (! $user->isEmailVerified()) {
+                $this->needsEmailVerification = true;
+                $this->addError('needsEmailVerification', 'Please verify your email before logging in.');
             }
         }
     }

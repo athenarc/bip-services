@@ -1,0 +1,137 @@
+#!/bin/bash
+# BIP scraper DROPs — persistent (loaded by /etc/iptables/iptables.conf before 99_all).
+# Repo copy; propose-and-block-scrapers.sh appends here and to /etc.
+# Install: sudo cp /data/www/bip/scripts/propose-and-block-scrapers/50_bip_scrapers \
+#                 /etc/iptables/rules/input/50_bip_scrapers
+#          sudo chmod +x /etc/iptables/rules/input/50_bip_scrapers
+
+CHAIN=`echo $0 | awk -F"/" '{print $(NF-1)}' | tr '[a-z]' '[A-Z]'`
+
+IF_ADDRESS=`basename $0`
+IF_ADDRESS=${IF_ADDRESS#*_}
+IF_BASE=${IF_ADDRESS%.*}
+IF_NETMASK=24
+
+test "$SILENT" == "no" && echo "Processing $CHAIN Rules for bip scrapers (50_bip_scrapers) ..."
+
+# --- Tencent AS132203 (original + leftovers seen 24 Sep) ---
+iptables -A INPUT -s 43.172.0.0/16 -j DROP
+iptables -A INPUT -s 43.173.0.0/16 -j DROP
+iptables -A INPUT -s 43.134.0.0/16 -j DROP
+iptables -A INPUT -s 43.153.0.0/16 -j DROP
+iptables -A INPUT -s 43.156.0.0/16 -j DROP
+iptables -A INPUT -s 43.163.0.0/16 -j DROP
+iptables -A INPUT -s 43.132.0.0/16 -j DROP
+iptables -A INPUT -s 43.128.0.0/16 -j DROP
+iptables -A INPUT -s 43.157.0.0/16 -j DROP
+iptables -A INPUT -s 129.226.0.0/16 -j DROP
+iptables -A INPUT -s 101.32.0.0/16 -j DROP
+iptables -A INPUT -s 124.156.0.0/16 -j DROP
+
+# --- Alibaba AS45102 (loudest heavy-PHP nets 24 Sep ~10:16) ---
+iptables -A INPUT -s 8.216.0.0/18 -j DROP
+iptables -A INPUT -s 8.209.0.0/16 -j DROP
+iptables -A INPUT -s 8.211.0.0/16 -j DROP
+iptables -A INPUT -s 8.218.0.0/16 -j DROP
+iptables -A INPUT -s 43.106.0.0/15 -j DROP
+iptables -A INPUT -s 47.76.0.0/15 -j DROP
+iptables -A INPUT -s 47.236.0.0/14 -j DROP
+iptables -A INPUT -s 47.242.0.0/15 -j DROP
+iptables -A INPUT -s 47.244.0.0/15 -j DROP
+iptables -A INPUT -s 47.254.0.0/16 -j DROP
+
+# --- OVH single scraper ---
+iptables -A INPUT -s 5.135.131.226 -j DROP
+
+# --- Semrush ---
+iptables -A INPUT -s 185.191.171.0/24 -j DROP
+iptables -A INPUT -s 85.208.96.0/24 -j DROP
+
+# --- OneCable AS401560 (proxy/scraper) ---
+iptables -A INPUT -s 46.18.90.0/24 -j DROP
+iptables -A INPUT -s 87.85.235.0/24 -j DROP
+iptables -A INPUT -s 87.83.12.0/24 -j DROP
+iptables -A INPUT -s 87.82.253.0/24 -j DROP
+iptables -A INPUT -s 87.86.188.0/24 -j DROP
+iptables -A INPUT -s 146.103.54.0/24 -j DROP
+iptables -A INPUT -s 162.141.68.0/24 -j DROP
+iptables -A INPUT -s 216.75.132.0/24 -j DROP
+iptables -A INPUT -s 207.180.11.0/24 -j DROP
+iptables -A INPUT -s 143.14.6.0/24 -j DROP
+iptables -A INPUT -s 143.20.253.0/24 -j DROP
+iptables -A INPUT -s 144.31.35.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 150.5.132.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 163.7.14.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 101.47.26.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 163.7.16.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 101.47.24.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 163.7.15.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 101.47.25.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 150.5.134.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 150.5.133.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 101.47.20.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 163.7.13.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 101.47.18.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 150.5.130.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 150.5.131.0/24 -j DROP
+
+# added 2026-09-29T19:02:12+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 101.47.19.0/24 -j DROP
+
+# added 2026-09-29T19:14:19+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 101.47.27.0/24 -j DROP
+
+# added 2026-09-29T19:14:19+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 150.109.15.0/24 -j DROP
+
+# added 2026-09-29T19:14:19+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 69.5.21.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 112.86.225.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 223.109.252.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 121.229.156.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 216.244.66.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 180.102.110.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 223.109.255.0/24 -j DROP
+
+# added 2026-09-30T12:45:41+03:00 via propose-and-block-scrapers.sh
+iptables -A INPUT -s 43.133.40.0/24 -j DROP

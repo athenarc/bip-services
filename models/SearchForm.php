@@ -234,6 +234,28 @@ class SearchForm extends Model {
     }
 
     /**
+     * Global work-level score thresholds (from low_category_scores_view).
+     * Cached — changes only when indicator scores are rebuilt.
+     */
+    public static function getLowCategoryScores() {
+        return Yii::$app->cache->getOrSet('low_category_scores_view', function () {
+            return (new \yii\db\Query())->select('*')->from('low_category_scores_view')->one();
+        }, 21600);
+    }
+
+    /**
+     * Per-concept score thresholds, keyed by concept_id.
+     * Cached — changes only when indicator scores are rebuilt.
+     */
+    public static function getConceptsLowCategoryScores() {
+        return Yii::$app->cache->getOrSet('concepts_low_category_scores_view', function () {
+            $res = (new \yii\db\Query())->select('*')->from('concepts_low_category_scores_view')->all();
+
+            return \yii\helpers\ArrayHelper::index($res, 'concept_id');
+        }, 21600);
+    }
+
+    /**
      * Adds the impact class for each entry in $rows.
      *
      * @param $rows The entries (each entry is a paper).
@@ -242,7 +264,7 @@ class SearchForm extends Model {
      * @author Thanasis Vergoulis
      */
     public static function get_impact_class($rows) {
-        $res = (new \yii\db\Query())->select('*')->from('low_category_scores_view')->one();
+        $res = self::getLowCategoryScores();
 
         foreach ($rows as $key => $row) {
             $rows[$key]['pop_class'] = self::assignClass($rows[$key], 'attrank', $res, 'popularity');
@@ -255,8 +277,7 @@ class SearchForm extends Model {
     }
 
     public static function get_concepts_impact_class($rows) {
-        $res = (new \yii\db\Query())->select('*')->from('concepts_low_category_scores_view')->all();
-        $res = \yii\helpers\ArrayHelper::index($res, 'concept_id');
+        $res = self::getConceptsLowCategoryScores();
 
         foreach ($rows as $key => $row) {
             foreach ($row['concepts'] as $concept_data) {
@@ -300,32 +321,26 @@ class SearchForm extends Model {
         $last_impulse_score = 0;
         $last_cc_score = 0;
 
+        $res = self::getLowCategoryScores();
+
         // if influence filter is set, find the appropriate min influence score to be used in the following queries
         if ($this->influence != 'all') {
-            // find the lowest influence score in that category
             $field = 'influence_' . $this->influence;
-            $res = (new \yii\db\Query())->select($field)->from('low_category_scores_view')->one();
             $last_influence_score = $res[$field];
         }
 
         if ($this->popularity != 'all') {
-            // find the lowest popularity score in that category
             $field = 'popularity_' . $this->popularity;
-            $res = (new \yii\db\Query())->select($field)->from('low_category_scores_view')->one();
             $last_popularity_score = $res[$field];
         }
 
         if ($this->impulse != 'all') {
-            // find the lowest impulse score in that category
             $field = 'impulse_' . $this->impulse;
-            $res = (new \yii\db\Query())->select($field)->from('low_category_scores_view')->one();
             $last_impulse_score = $res[$field];
         }
 
         if ($this->cc != 'all') {
-            // find the lowest impulse score in that category
             $field = 'cc_' . $this->cc;
-            $res = (new \yii\db\Query())->select($field)->from('low_category_scores_view')->one();
             $last_cc_score = $res[$field];
         }
 
@@ -343,7 +358,6 @@ class SearchForm extends Model {
 
         // use edismax query parser and query specific fields
         $edismax = $query->getEDisMax();
-        $edismax->setQueryFields('title abstract authors doi');
 
         // return only paper ids and score
         $query->setFields(['internal_id', 'influence', 'popularity', 'impulse', 'citation_count', 'score']);
@@ -351,8 +365,22 @@ class SearchForm extends Model {
         // change to 'AND' as default query operator
         $query->setQueryDefaultOperator('AND');
 
-        // set Solr query 'q' parameterer after escaping keywords
-        $query->setQuery($this->keywords);
+        // Split terms on whitespace so multi-term queries can match across qf fields.
+        // removing this param will try to match all the keywords in the same field, which is not what we want.
+        $query->addParam('sow', 'true');
+
+        // Do not include `doi` in free-text qf: doi uses KeywordTokenizer (no stopwords),
+        // so stopwords like "of"/"the" become required doi:of clauses under q.op=AND and
+        // zero out title searches. Search doi only for standalone DOI-like queries.
+        $doi = self::extractStandaloneDoi($this->keywords);
+
+        if ($doi !== null) {
+            $edismax->setQueryFields('doi');
+            $query->setQuery($query->getHelper()->escapePhrase($doi));
+        } else {
+            $edismax->setQueryFields('title abstract authors');
+            $query->setQuery($this->keywords);
+        }
 
         // add appropriate filters
         if ($this->start_year != 0) {
@@ -983,7 +1011,7 @@ class SearchForm extends Model {
         $current_user = (Yii::$app->user->id ? Yii::$app->user->id : 0);
         //Build the search query.
         $query = (new \yii\db\Query())
-            ->select(['internal_id', 'doi', 'openaire_id', 'title', 'journal', 'year', 'pagerank', 'pagerank_normalized', 'attrank', 'attrank_normalized', '3y_cc', '3y_cc_normalized', 'citation_count', 'citation_count_normalized', 'user_id'])
+            ->select(['internal_id', 'doi', 'openaire_id', 'title', 'journal', 'year', 'pagerank', 'attrank', '3y_cc', 'citation_count', 'user_id'])
             ->from('pmc_paper')
             ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->leftJoin('users_likes', 'users_likes.paper_id = pmc_paper.internal_id AND users_likes.user_id = ' . addslashes($current_user) . ' AND showit = true')
@@ -1215,6 +1243,29 @@ class SearchForm extends Model {
         $works = self::get_concepts_impact_class($works);
 
         return $works;
+    }
+
+    /**
+     * If $keywords is only a DOI (optionally with doi.org / doi: prefix), return the DOI;
+     * otherwise null so free-text search does not query the doi field.
+     */
+    public static function extractStandaloneDoi(?string $keywords): ?string {
+        if ($keywords === null) {
+            return null;
+        }
+
+        $k = trim($keywords);
+        $k = trim($k, "\"'");
+
+        if ($k === '') {
+            return null;
+        }
+
+        if (! preg_match('~^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)$~i', $k, $m)) {
+            return null;
+        }
+
+        return rtrim($m[1], '.,;)');
     }
 
     /**

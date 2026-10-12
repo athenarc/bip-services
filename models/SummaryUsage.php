@@ -19,23 +19,23 @@ class SummaryUsage extends ActiveRecord {
     }
 
     public static function logAndCheckQuota($userId) {
-        if (User::isSuperAdminUserId((int) $userId)) {
-            return true;
-        }
+        $isSuperAdmin = User::isSuperAdminUserId((int) $userId);
 
-        $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 20);
+        if (! $isSuperAdmin) {
+            $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40);
 
-        $count = self::find()
-            ->where(['user_id' => $userId])
-            ->andWhere(['DATE(created_at)' => date('Y-m-d')])
-            ->count();
+            $count = self::find()
+                ->where(['user_id' => $userId])
+                ->andWhere(['DATE(created_at)' => date('Y-m-d')])
+                ->count();
 
-        error_log("CHECK_QUOTA: user ${userId} has ${count} / ${threshold}");
+            error_log("CHECK_QUOTA: user ${userId} has ${count} / ${threshold}");
 
-        if ($count >= $threshold) {
-            error_log("QUOTA REACHED for user ${userId}");
+            if ($count >= $threshold) {
+                error_log("QUOTA REACHED for user ${userId}");
 
-            return false;
+                return false;
+            }
         }
 
         $log = new self();
@@ -53,12 +53,19 @@ class SummaryUsage extends ActiveRecord {
     }
 
     public static function isQuotaReached($userId) {
+        // Superadmins are not quota-limited; still return a structured payload
+        // so the UI can show the AI model label without a usage counter.
         if (User::isSuperAdminUserId((int) $userId)) {
-            return false;
+            return [
+                'used' => 0,
+                'limit' => null,
+                'quotaReached' => false,
+                'showQuota' => false,
+            ];
         }
 
-        // Get threshold from admin_options or fallback to 20
-        $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 20);
+        // Get threshold from admin_options or fallback to 40
+        $threshold = (int) (AdminOptions::getValue('summarize_button_threshold') ?? 40);
 
         // Count user summaries today
         $count = self::find()
@@ -73,6 +80,7 @@ class SummaryUsage extends ActiveRecord {
             'used' => $count,
             'limit' => $threshold,
             'quotaReached' => $count >= $threshold,
+            'showQuota' => true,
         ];
     }
 
@@ -84,5 +92,18 @@ class SummaryUsage extends ActiveRecord {
         }
 
         return ! empty($user->identity->ai_features);
+    }
+
+    /**
+     * Label of the current user's resolved AI model, or empty string for guests.
+     */
+    public static function currentAiModelLabel(): string {
+        $user = Yii::$app->user;
+
+        if ($user->isGuest || ! $user->identity) {
+            return '';
+        }
+
+        return $user->identity->getAiModelLabel();
     }
 }

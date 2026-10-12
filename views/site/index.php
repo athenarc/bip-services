@@ -93,7 +93,7 @@ if ($in_space) {
                 <?= Html::img($space_model->uploadLogoPath() . $space_model->logo, ['class' => '', 'style' => 'max-height: 150px;max-width: 80%;']) ?>
             <?php else: ?>
                 <a href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
-                    <?= Html::img('@web/img/bip-minimal-10-years.png', ['class' => 'img-responsive center-block', 'width' => 200, 'title' => 'Celebrating 10 Years of BIP! Services']) ?>
+                <?= $this->render('_logo-flame') ?>    
                 </a>
             <?php endif; ?>
 
@@ -315,7 +315,8 @@ if ($in_space) {
                         </div>
 
                         <?php
-                            $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 20;
+                            $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
+                            $aiModelLabel = SummaryUsage::currentAiModelLabel();
                         ?>
 
                         <div class='col-sm-12 col-md-3 text-center' style="margin-bottom: 15px;">
@@ -326,6 +327,7 @@ if ($in_space) {
                         }, $results['rows'])) ?>'
                                         data-keywords='<?= $keywords ?>'
                                         data-threshold="<?= $threshold ?>"
+                                        data-ai-model-label="<?= Html::encode($aiModelLabel) ?>"
                                     >
                                     <i class="fa-solid fa-wand-magic-sparkles"></i> Summarize top results
                                 </button>

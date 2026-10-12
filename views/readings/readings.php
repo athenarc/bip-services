@@ -36,7 +36,7 @@ $this->registerCssFile('@web/css/profile-toc.css');
 
 $papers_num = $result['papers_num'];
 $papers = $result['papers'];
-$summaryThreshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 20;
+$summaryThreshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
 $paperIdsForSummary = json_encode(array_map(function ($p) { return $p['internal_id']; }, $papers));
 $facetPreviewLimit = 10;
 $readingListSaveDisabledTitle = '';

@@ -19,6 +19,20 @@ $this->title = 'BIP! Finder - Privacy and Cookie Policy';
     <p>We allow certain service providers to place cookies and similar technologies on the Service for the same purposes listed above, including collecting information about your online activities over time and across different websites and devices in order to provide you with more relevant advertising.</p>
     <p>For instance, to help us better understand how people engage with the Service, we work with third party analytics partners, including Google Analytics. To opt out of Google Analytics, you may install the Google Analytics Opt-Out Browser <a href="http://tools.google.com/dlpage/gaoptout" target="_blank" class="main-green">here.</a></p>
 
+    <h3>AI-Powered Features</h3>
+    
+    <p>Some parts of the Service offer optional AI-powered features (for example, generating summaries of publication lists). When these features are enabled by the user:
+        <ul>
+            <li> <b>What is processed:</b> only the title and abstract of the publication(s) the user has selected are used to generate the requested output.</li>
+            <li> <b>What is not processed:</b> no information related to the user's identity (e.g. username, email, ORCiD) is included in this processing. </li>
+            <li> <b>Where processing takes place:</b> this processing is performed locally, on our own servers located in Greece (Europe), using open-weight AI models that we 
+            host ourselves (currently Llama and Qwen versions, selectable by the user). No data is transmitted to any external AI service or third-party provider. The data does 
+            not leave our infrastructure.</li>
+            <li> <b>Purpose:</b> this processing is used solely to generate the AI-assisted content displayed to the user (e.g. summaries) and is not used for any other purpose.</li>
+            <li> <b>Opting out:</b> these AI features are optional, disabled by default, and can be disabled by the user at any time; disabling them stops this processing entirely. </li>
+        </ul>
+    </p>
+
 
     <h3>Other Information we collect, store and record</h3>
 

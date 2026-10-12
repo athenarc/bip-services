@@ -131,11 +131,19 @@ class ResultItem extends Widget {
     /** Show "Add new list" inside the bookmark organise menu (Finder only). */
     public $show_add_new_list = false;
 
+    /** Workflow class (e.g. CWL, Galaxy); derived from software_metadata.main_tech when source = workflowhub */
+    public $workflow_class;
+
     /*
      * Widget initialisation a.k.a. setting widget properties
      */
     public function init() {
         parent::init();
+
+        // main_tech is fetched with other software_metadata fields; expose as workflow_class only for WorkflowHub
+        if ($this->workflow_class === null) {
+            $this->workflow_class = WorkflowHubHelper::getWorkflowClass($this->software_metadata);
+        }
     }
 
     /*

@@ -89,7 +89,7 @@ $params = [
         '4' => 'Bibliography',
         '5' => 'Biography',
         '6' => 'Case Reports',
-        '7' => 'Classical Article',
+        // '7' => 'Classical Article',
         '8' => 'Clinical Conference',
         '9' => 'Clinical Study',
         '10' => 'Clinical Trial',
@@ -102,9 +102,11 @@ $params = [
         '17' => 'Collected Work',
         '18' => 'Comment',
         '19' => 'Comparative Study',
-        '20' => 'Congress',
-        '21' => 'Consensus Development Conference',
+        '82' => 'Conference Proceedings',
+        // '20' => 'Congress',
+        // '21' => 'Consensus Development Conference',
         '22' => 'Consensus Development Conference, NIH',
+        '83' => 'Consensus Statement',
         '23' => 'Controlled Clinical Trial',
         '24' => 'Corrected and Republished Article',
         '25' => 'Dataset',
@@ -116,6 +118,7 @@ $params = [
         '31' => 'English Abstract',
         '32' => 'Equivalence Trial',
         '33' => 'Evaluation Study',
+        '84' => 'Evidence Synthesis',
         '34' => 'Expression of Concern',
         '35' => 'Festschrift',
         '36' => 'Government Publication',
@@ -158,6 +161,7 @@ $params = [
         '73' => 'Review',
         '74' => 'Scientific Integrity Review',
         '75' => 'Scoping Review',
+        '85' => 'Seminal Article',
         '76' => 'Systematic Review',
         '77' => 'Technical Report',
         '78' => 'Twin Study',
@@ -231,6 +235,30 @@ $params = [
     /* Reading list ID linked from the About page (“Other relevant publications”). */
     'aboutRelevantPublicationsReadingListId' => 44,
     'defaultElementHeadingType' => 'h3',
+    /*
+     * AI models available in user Settings (AI assistant).
+     * Keys are the API `model` values; `name` is the UI label; `local` marks on-prem models.
+     */
+    'aiModels' => [
+        'deepseek-chat' => [
+            'name' => 'DeepSeek Chat',
+            'local' => false,
+            'adminOnly' => true,
+        ],
+        'llama3.1:8b' => [
+            'name' => 'Llama 3.1 8B',
+            'local' => true,
+        ],
+        'qwen2.5:14b' => [
+            'name' => 'Qwen 2.5 14B',
+            'local' => true,
+        ],
+        'qwen3:30b-a3b-instruct-2507-q4_K_M' => [
+            'name' => 'Qwen3 30B Instruct',
+            'local' => true,
+        ],
+    ],
+    'defaultAiModel' => 'qwen2.5:14b',
     'spaceSolrNames' => [
         'neuroscience-pilot' => [
             ['value' => 'neuroscience-pilot', 'label' => 'OpenAIRE Graph (Neuroscience Pilot)'],

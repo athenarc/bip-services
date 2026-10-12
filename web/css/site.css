@@ -139,6 +139,21 @@ a.desc:after {
     white-space: nowrap;
 }
 
+/* Keep column widths stable when the active sort icon appears */
+.grid-view th a {
+    display: inline-block;
+    position: relative;
+    padding-right: 1em;
+}
+
+.grid-view th a.asc:after,
+.grid-view th a.desc:after {
+    position: absolute;
+    right: 0;
+    top: 1px;
+    padding-left: 0;
+}
+
 .hint-block {
     display: block;
     margin-top: 5px;
@@ -981,6 +996,17 @@ input[type="checkbox"].checkbox_filter:checked+label {
     font-size: 0.9em;
 }
 
+.ai-model-chooser {
+    margin-top: 10px;
+}
+
+.ai-model-subsetting {
+    margin-top: 12px;
+    margin-left: 18px;
+    padding-left: 14px;
+    border-left: 2px solid #e0e0e0;
+}
+
 .vcenter {
     display: inline-block;
     vertical-align: middle;
@@ -1337,12 +1363,17 @@ body {
 
 /* Blog cards and post view */
 .blog-card {
-    height: 100%;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    width: 100%;
+    margin-bottom: 0;
 }
 
 .blog-card-body {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
     padding: 12px;
 }
 
@@ -1402,12 +1433,11 @@ body {
     overflow: hidden;
 }
 
-.blog-card-tags-row {
-    margin-top: 10px;
-}
-
+/* Push tags/meta to the bottom of the card so footers line up across a row */
+.blog-card-excerpt + .blog-card-tags-row,
 .blog-card-excerpt + .blog-card-meta-row {
-    margin-top: 10px;
+    margin-top: auto;
+    padding-top: 10px;
 }
 
 .blog-card-tags-row + .blog-card-meta-row {
@@ -1418,7 +1448,20 @@ body {
     padding-top: 8px;
 }
 
+/* Flex grid: equal-height items, no float snagging on wide screens */
+.blog-post-list > .row {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.blog-post-list > .row::before,
+.blog-post-list > .row::after {
+    display: none;
+}
+
 .blog-index-item {
+    display: flex;
+    float: none;
     margin-bottom: 15px;
 }
 

@@ -20,7 +20,8 @@ $canShowSummaryButton = ! empty($element_config['enable_summary']) &&
     SummaryUsage::isAiAssistantEnabledForCurrentUser();
 
 if ($canShowSummaryButton) {
-    $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 20;
+    $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 40;
+    $aiModelLabel = SummaryUsage::currentAiModelLabel();
     // Use all_papers if available (for pagination support), otherwise fall back to current page papers
     $papersForSummary = ! empty($result['all_papers']) ? $result['all_papers'] : $papers;
     $paperIdsForSummary = json_encode(array_map(function ($paper) {
@@ -49,6 +50,7 @@ if ($canShowSummaryButton) {
                 data-summary-mode="modal"
                 data-profile-user-id="<?= (int) ($profile_owner_user_id ?? 0) ?>"
                 data-profile-name="<?= Html::encode((string) ($profile_owner_name ?? '')) ?>"
+                data-ai-model-label="<?= Html::encode($aiModelLabel) ?>"
             >
                 <i class="fa-solid fa-wand-magic-sparkles"></i> Summarize top contributions
             </button>
@@ -328,49 +330,4 @@ if ($canShowSummaryButton) {
     </div>
 <?php endif; ?>
 
-
-<?php if ($missing_papers_num > 0 && ! isset($current_cv_narrative) && $show_missing_works): ?>
-    <div id="missing-publications-toggle-<?= $list_id ?>" class="col-md-12 text-center">
-        <button type="button" class="btn btn-link missing-publications-toggle main-green"
-        data-toggle="collapse" data-target="#missing-publications-<?= $list_id ?>">
-            <b>Missing works (<?= $missing_papers_num ?>)</b> </i>
-        </button>
-    </div>
-    <div id="missing-publications-<?= $list_id ?>" class="collapse">
-        <div class="row" >
-            <div class="col-md-8">
-                <h3>
-                    <span role="button" data-toggle="popover" data-placement="auto" title="Missing works" data-content="<div><span class='green-bip'></span><?= 'This list contains works retrieved from ORCiD that BIP! software do not contain in its database' ?></div>"> Missing works  <small><i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i></small></span>
-                </h3>
-            </div>
-        </div>
-        <table class="table table-hover">
-            <tbody>
-                <?php foreach ($missing_papers as $paper): ?>
-                    <tr class="text-left ">
-                        <td class="col-xs-8">
-
-                            <!-- title -->
-                            <div <?php if (isset($paper['title']) && strlen($paper['title']) > 90) { ?> title="<?= $paper['title'] ?>" <?php } ?>>
-                                <?= (! isset($paper['title'])) ? 'N/A' : Yii::$app->bipstring->shortenString($paper['title'], 180) ?>
-                            </div>
-
-                            <div class="year-venue-bookmarks">
-
-                                <!-- venue -->
-                                <span <?php if (isset($paper['journal']) && strlen($paper['journal']) > 60) { ?> title="<?= $paper['journal'] ?>" <?php } ?>>
-                                    <?= (! isset($paper['journal']) || trim($paper['journal']) == '') ? 'N/A' : Yii::$app->bipstring->shortenString($paper['journal'], 60)?>
-                                </span>&middot;
-
-                                <!-- year -->
-                                <span>
-                                    <?= (! isset($paper['year']) || $paper['year'] == 0) ? 'N/A' : $paper['year'] ?>
-                                </span>
-                            </div>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-<?php endif; ?>
+<?php /* Missing works are now rendered once, at the bottom of the profile (see views/scholar/_missing_works.php). */ ?>
