@@ -12,6 +12,9 @@ use yii\widgets\LinkPager;
 
 $this->title = 'BIP! Services - My Library';
 
+$this->registerJsFile('@web/js/third-party/chartjs/chart_v4.2.0.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/third-party/chartjs/chart_labels_v2.2.0.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/chartjs_radar.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/third-party/bootstrap-tagsinput/bootstrap-tagsinput.min.js', ['position' => View::POS_END]);
 $this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/comparison.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -33,6 +36,7 @@ $this->registerCssFile('@web/css/readings.css');
 $this->registerCssFile('@web/css/scholar-profile.css');
 $this->registerCssFile('@web/css/on-off-switch.css');
 $this->registerCssFile('@web/css/profile-toc.css');
+$this->registerCssFile('@web/css/radarChart.css');
 
 $papers_num = $result['papers_num'];
 $papers = $result['papers'];
@@ -433,6 +437,9 @@ $renderFacetToggle = static function (int $itemsCount): string {
                         <i class="fa-solid fa-atom" aria-hidden="true" title="Topics"></i> <strong>
                             <span role="button" data-toggle="popover" data-placement="auto" title="<b>Topics</b>" data-content="<div><span class='green-bip'></span> Topics are abstract concepts that works are about. In particular, we use the (L2) topics from OpenAlex. <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/concepts'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>"> Topics <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i></span>
                         </strong>
+                        <?php if (! empty($result['facets']['topics']['counts'])): ?>
+                            <i id="viz-topics" class="fa-solid fa-chart-pie main-green" role="button" tabindex="0" title="Show topics chart" aria-label="Show topics chart" data-toggle="modal" data-target="#topics-stats-modal" style="cursor: pointer; margin-left: 5px;"></i>
+                        <?php endif; ?>
                         <?= (! empty($selected_topics)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'topics[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
                     </div>
                     <input id='fct_field' name='fct_field' value='' type='hidden'/>
@@ -468,6 +475,9 @@ $renderFacetToggle = static function (int $itemsCount): string {
                             <i class="fa fa-tags" aria-hidden="true" title="User-defined tags"></i> <strong>
                                 <span role="button" data-toggle="popover" data-placement="auto" title="<b>User-defined tags</b>" data-content="<div><span class='green-bip'></span> User-defined tags are labels assigned to papers by the end-user.</div>"> User-defined tags <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i></span>
                             </strong>
+                            <?php if (! empty($result['facets']['tags']['counts'])): ?>
+                                <i id="viz-tags" class="fa-solid fa-chart-pie main-green" role="button" tabindex="0" title="Show user-defined tags chart" aria-label="Show user-defined tags chart" data-toggle="modal" data-target="#tags-stats-modal" style="cursor: pointer; margin-left: 5px;"></i>
+                            <?php endif; ?>
                             <?= (! empty($selected_tags)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'tags[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
                         </div>
 
@@ -498,7 +508,11 @@ $renderFacetToggle = static function (int $itemsCount): string {
                 <?php if ($edit_perm): ?>
                     <div class="facet-row">
                         <div class="facet-header grey-text">
-                            <i class="fas fa-glasses"></i> <strong>Reading status</strong><?= (! empty($selected_rd_status)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'rd_status[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
+                            <i class="fas fa-glasses"></i> <strong>Reading status</strong>
+                            <?php if (! empty($result['facets']['rd_status']['counts'])): ?>
+                                <i id="viz-rd-status" class="fa-solid fa-chart-pie main-green" role="button" tabindex="0" title="Show reading status chart" aria-label="Show reading status chart" data-toggle="modal" data-target="#rd-status-stats-modal" style="cursor: pointer; margin-left: 5px;"></i>
+                            <?php endif; ?>
+                            <?= (! empty($selected_rd_status)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'rd_status[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
                         </div>
                         <?php if (count($result['facets']['rd_status']['counts']) == 0) { ?>
                             <span id="rd_status-facet-items">-</span>
@@ -795,3 +809,133 @@ $renderFacetToggle = static function (int $itemsCount): string {
   </div>
 </div>
 
+<?php if (! empty($result['facets']['topics']['counts'])): ?>
+    <?php
+        Modal::begin([
+            'options' => ['class' => 'modal fade', 'id' => 'topics-stats-modal'],
+            'header' => '<h4>Topics Radar Chart</h4>',
+            'size' => 'modal-md',
+        ]);
+        $topic_counts_map = $result['facets']['topics']['counts'];
+        $topic_options_map = $result['facets']['topics']['options'];
+        $topic_keys = array_keys($topic_counts_map);
+        $topic_counts = array_values($topic_counts_map);
+        $topic_labels = array_map(function($key) use ($topic_options_map) {
+            return $topic_options_map[$key] ?? $key;
+        }, $topic_keys);
+    ?>
+        <div>
+            <div class="radar-container" style="height: 380px; position: relative;">
+                <canvas id="chart-topics"></canvas>
+            </div>
+            <script>
+                (function() {
+                    var chartTopics = null;
+                    $('#topics-stats-modal').on('shown.bs.modal', function () {
+                        if (!chartTopics) {
+                            var topic_counts = <?= json_encode($topic_counts) ?>;
+                            var topic_labels = <?= json_encode($topic_labels) ?>;
+                            topic_labels = topic_labels.slice(0, 10).map(function(item) {
+                                return String(item).split(' ');
+                            });
+                            chartTopics = render_radar_chart('chart-topics', topic_counts.slice(0, 10), topic_labels);
+                        } else {
+                            chartTopics.resize();
+                        }
+                    });
+                })();
+            </script>
+        </div>
+    <?php Modal::end(); ?>
+<?php endif; ?>
+
+<?php if (! empty($result['facets']['tags']['counts'])): ?>
+    <?php
+        Modal::begin([
+            'options' => ['class' => 'modal fade', 'id' => 'tags-stats-modal'],
+            'header' => '<h4>User-defined Tags Chart</h4>',
+            'size' => 'modal-md',
+        ]);
+        $tag_counts_map = $result['facets']['tags']['counts'];
+        $tag_options_map = $result['facets']['tags']['options'];
+        $tag_keys = array_keys($tag_counts_map);
+        $tag_counts = array_values($tag_counts_map);
+        $tag_labels = array_map(function($key) use ($tag_options_map) {
+            return $tag_options_map[$key] ?? $key;
+        }, $tag_keys);
+    ?>
+        <div>
+            <div class="radar-container" style="height: 380px; position: relative;">
+                <canvas id="chart-tags"></canvas>
+            </div>
+            <script>
+                (function() {
+                    var chartTags = null;
+                    $('#tags-stats-modal').on('shown.bs.modal', function () {
+                        if (!chartTags) {
+                            var tag_counts = <?= json_encode($tag_counts) ?>;
+                            var tag_labels = <?= json_encode($tag_labels) ?>;
+                            if (tag_counts.length >= 3) {
+                                var formatted_labels = tag_labels.slice(0, 10).map(function(item) {
+                                    return String(item).split(' ');
+                                });
+                                chartTags = render_radar_chart('chart-tags', tag_counts.slice(0, 10), formatted_labels);
+                            } else {
+                                chartTags = render_doughnut_chart('chart-tags', tag_counts, tag_labels);
+                            }
+                        } else {
+                            chartTags.resize();
+                        }
+                    });
+                })();
+            </script>
+        </div>
+    <?php Modal::end(); ?>
+<?php endif; ?>
+
+<?php if ($edit_perm && ! empty($result['facets']['rd_status']['counts'])): ?>
+    <?php
+        Modal::begin([
+            'options' => ['class' => 'modal fade', 'id' => 'rd-status-stats-modal'],
+            'header' => '<h4>Reading Status Chart</h4>',
+            'size' => 'modal-md',
+        ]);
+        $statusColorsMap = [
+            '0' => '#94a3b8',
+            '1' => '#eab308',
+            '2' => '#16a34a',
+            '3' => '#2563eb',
+        ];
+        $rd_counts_map = $result['facets']['rd_status']['counts'];
+        $rd_options_map = $result['facets']['rd_status']['options'];
+        $status_keys = array_keys($rd_counts_map);
+        $status_counts = array_values($rd_counts_map);
+        $status_labels = array_map(function($key) use ($rd_options_map) {
+            return $rd_options_map[$key] ?? $key;
+        }, $status_keys);
+        $status_colors = array_map(function($key) use ($statusColorsMap) {
+            return $statusColorsMap[(string)$key] ?? '#64748b';
+        }, $status_keys);
+    ?>
+        <div>
+            <div class="radar-container" style="height: 380px; position: relative;">
+                <canvas id="chart-rd-status"></canvas>
+            </div>
+            <script>
+                (function() {
+                    var chartRdStatus = null;
+                    $('#rd-status-stats-modal').on('shown.bs.modal', function () {
+                        if (!chartRdStatus) {
+                            var status_counts = <?= json_encode($status_counts) ?>;
+                            var status_labels = <?= json_encode($status_labels) ?>;
+                            var status_colors = <?= json_encode($status_colors) ?>;
+                            chartRdStatus = render_doughnut_chart('chart-rd-status', status_counts, status_labels, status_colors);
+                        } else {
+                            chartRdStatus.resize();
+                        }
+                    });
+                })();
+            </script>
+        </div>
+    <?php Modal::end(); ?>
+<?php endif; ?>
