@@ -15,6 +15,10 @@ $this->title = 'BIP! impact indicators';
     <div class="row">
         <div class="col-md-3 sidebar">
             <div id="toc-panel">
+                <div class="toc-header">
+                    <span class="toc-header-title"><i class="fa-solid fa-list-ul"></i> Table of contents</span>
+                    <span class="toc-header-toggle"><i class="fa-solid fa-chevron-down"></i></span>
+                </div>
                 <div class="sidebar-body">
                     <?php foreach ($indicators as $indicator_level => $indicator_level_array) { ?>
                         <h5 class="toc-heading">
@@ -24,7 +28,7 @@ $this->title = 'BIP! impact indicators';
                                 <?php
                                     $collapse_id = str_replace(' ', '_', $indicator_level) . '_' . str_replace(' ', '_', $indicator_semantics);
                                 ?>
-                                <div class="toc-link" data-toggle="collapse" href="#<?= $collapse_id ?>" aria-expanded="false" aria-controls="<?= $collapse_id ?>"><?= $indicator_semantics ?>
+                                <div class="toc-link collapsed" data-toggle="collapse" data-target="#<?= $collapse_id ?>" href="#<?= $collapse_id ?>" aria-expanded="false" aria-controls="<?= $collapse_id ?>" role="button"><?= $indicator_semantics ?>
                                 <span class="caret"></span>    
                                 </div>
                                 <ul class="collapse" id="<?= $collapse_id ?>">
@@ -52,7 +56,7 @@ $this->title = 'BIP! impact indicators';
                     <h2 id='<?= str_replace(' ', '_', $indicator_category) ?>' class="green-bip"><strong><?= $indicator_category ?></strong></h2>
 
                     <?php foreach ($indicator_category_array as $indicator_family => $indicator_family_array) {?>            
-                        <div class="indicator-section" id="<?= str_replace(' ', '_', $indicator_family) ?>">
+                        <div class="indicator-section">
                             <h3 id="<?= str_replace(' ', '_', $indicator_family) ?>" class="indicator-heading"><?= $indicator_family ?></h3>
 
                             <?php foreach ($indicator_family_array as $indicator => $indicator_array) { ?>

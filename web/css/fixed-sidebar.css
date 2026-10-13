@@ -1,104 +1,447 @@
 /* Shared sidebar styles (Indicators + Help; readings uses profile-toc.css) */
-:is(#indicators, #help) .sidebar {
-    position: fixed;
-    top: 50px;
-    bottom: 0;
-    left: 0;
-    width: 250px;
-    overflow-y: auto;
-    padding-top: 20px;
-    background-color: #f8f9fa;
-    border-right: 1px solid #dee2e6;
-}
 
-:is(#indicators, #help) .sidebar-body ul {
-    list-style: none;
+:is(#indicators, #help).container {
+    width: 100%;
+    max-width: 100%;
     padding-left: 0;
+    padding-right: 0;
 }
 
-:is(#indicators, #help) .sidebar-body ul li {
-    padding-left: 20px;
+/* Ensure main content has sufficient bottom padding so any section (including the last) can scroll to top */
+:is(#indicators, #help) .main-content {
+    padding-bottom: max(350px, calc(100vh - 200px));
 }
 
-:is(#indicators, #help) .sidebar a {
-    text-decoration: none;
+/* Base TOC Panel styling (Modern rounded box) */
+:is(#indicators, #help) #toc-panel {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+    padding: 16px 14px;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-:is(#indicators, #help) .toc-link {
-    color: #333;
-    text-decoration: none;
-    transition: color 0.3s ease;
-    padding: 1px 0px;
+:is(#indicators, #help) #toc-panel:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 22px -2px rgba(15, 23, 42, 0.08), 0 3px 8px -1px rgba(15, 23, 42, 0.04);
+}
+
+/* TOC Header */
+:is(#indicators, #help) .toc-header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #edf2f7;
+    user-select: none;
+}
+
+:is(#indicators, #help) .toc-header-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #1e293b;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+:is(#indicators, #help) .toc-header-title i {
+    color: var(--main-color, #278f89);
+    font-size: 13px;
+}
+
+:is(#indicators, #help) .toc-header-toggle {
+    display: none; /* Only shown on mobile */
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 11px;
+    transition: transform 0.25s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Headings in TOC */
+:is(#indicators, #help) .toc-heading {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    padding-top: 10px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+:is(#indicators, #help) .toc-heading:first-of-type {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+:is(#indicators, #help) .toc-heading a {
+    color: var(--main-color, #278f89);
+    display: block;
+    text-decoration: none;
+    transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+:is(#indicators, #help) .toc-heading a:hover {
+    color: #1a6460;
+    text-decoration: none;
+}
+
+/* Category trigger in indicators */
+:is(#indicators, #help) .sidebar-body div.toc-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    padding: 6px 8px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    margin-bottom: 2px;
+    user-select: none;
 }
 
-:is(#indicators, #help) .toc-item {
-    cursor: pointer;
+:is(#indicators, #help) .sidebar-body div.toc-link:hover {
+    background-color: #f1f5f9;
+    color: var(--main-color, #278f89);
 }
 
-:is(#indicators, #help) .toc-item:hover {
-    color: #007bff;
-    background-color: #f0f0f0;
+:is(#indicators, #help) .sidebar-body div.toc-link.active {
+    color: var(--main-color, #278f89);
+    background-color: rgba(39, 143, 137, 0.08);
 }
 
-:is(#indicators, #help) .caret {
+/* Chevron indicator for collapsible categories */
+:is(#indicators, #help) .sidebar-body .caret {
+    border: none;
+    width: auto;
+    height: auto;
     margin-left: auto;
-    transition: transform 0.3s;
-    transform: rotate(-90deg);
-}
-
-:is(#indicators, #help) .caret.collapsed {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     transform: rotate(0deg);
 }
 
-:is(#indicators, #help) .toc-heading {
-    font-weight: bold;
-    margin-top: 10px;
+:is(#indicators, #help) .sidebar-body .caret::before {
+    content: "\f078";
+    font-family: "Font Awesome 6 Free", "FontAwesome";
+    font-weight: 900;
+    font-size: 10px;
+    color: #94a3b8;
 }
 
-/* Shared main content spacing for pages with fixed left TOC */
-:is(#indicators, #help) .main-content {
-    margin-left: 270px;
-    /* padding-top: 50px; */
+:is(#indicators, #help) .sidebar-body div.toc-link.collapsed .caret,
+:is(#indicators, #help) .sidebar-body div.toc-link[aria-expanded="false"] .caret {
+    transform: rotate(-90deg);
 }
 
-#indicators .main-content h4{
+:is(#indicators, #help) .sidebar-body div.toc-link:not(.collapsed)[aria-expanded="true"] .caret {
+    transform: rotate(0deg);
+}
+
+/* Lists & navigation links */
+:is(#indicators, #help) .sidebar-body ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 2px 0 8px 8px;
+    border-left: 2px solid #e2e8f0;
+}
+
+:is(#indicators, #help) .sidebar-body ul li {
+    padding-left: 0;
+    margin: 1px 0;
+}
+
+:is(#indicators, #help) .sidebar-body a.toc-link {
+    font-size: 12.5px;
+    color: #64748b;
+    padding: 4px 8px;
+    border-radius: 5px;
+    display: block;
+    text-decoration: none;
+    line-height: 1.45;
+    transition: color 0.15s ease, background-color 0.15s ease, transform 0.15s ease, padding-left 0.15s ease;
+}
+
+:is(#indicators, #help) .sidebar-body a.toc-link:hover {
+    color: var(--main-color, #278f89);
+    background-color: #f1f5f9;
+    padding-left: 12px;
+    text-decoration: none;
+}
+
+:is(#indicators, #help) .sidebar-body a.toc-link.active {
+    color: var(--main-color, #278f89);
+    font-weight: 600;
+    background-color: rgba(39, 143, 137, 0.08);
+    border-left: 2px solid var(--main-color, #278f89);
+    margin-left: -2px;
+    padding-left: 10px;
+}
+
+/* Desktop layout (>= 992px) */
+@media (min-width: 992px) {
+    :is(#indicators, #help) > .row {
+        display: flex;
+        align-items: stretch;
+    }
+
+    :is(#indicators, #help) .sidebar {
+        position: static;
+        float: none;
+        width: 280px;
+        flex: 0 0 280px;
+        max-width: 280px;
+        padding-left: 0;
+        padding-right: 20px;
+        background: transparent;
+        border: none;
+    }
+
+    :is(#indicators, #help) .main-content {
+        position: static;
+        float: none;
+        flex: 1 1 0%;
+        min-width: 0;
+        margin-left: 0;
+        padding-left: 10px;
+        padding-right: 0;
+    }
+
+    :is(#indicators, #help) #toc-panel {
+        position: sticky;
+        top: 75px;
+        max-height: calc(100vh - 95px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+    }
+
+    :is(#indicators, #help) #toc-panel::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    :is(#indicators, #help) #toc-panel::-webkit-scrollbar-thumb {
+        background-color: #cbd5e1;
+        border-radius: 999px;
+    }
+
+    :is(#indicators, #help) #toc-panel::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    :is(#indicators, #help) .sidebar-body {
+        display: block !important;
+    }
+}
+
+/* Mobile & tablet layout (< 992px) */
+@media (max-width: 991px) {
+    :is(#indicators, #help) > .row {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    :is(#indicators, #help) .sidebar {
+        display: block !important;
+        position: static;
+        float: none;
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 20px;
+        padding-left: 8px;
+        padding-right: 8px;
+        background: transparent;
+        border: none;
+    }
+
+    :is(#indicators, #help) .main-content {
+        float: none;
+        width: 100%;
+        margin-left: 0 !important;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    :is(#indicators, #help) .main-content p,
+    :is(#indicators, #help) .main-content .help-text,
+    :is(#indicators, #help) .main-content ul {
+        margin-left: 4px;
+        margin-right: 4px;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+    }
+
+    :is(#indicators, #help) #toc-panel {
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 15px;
+    }
+
+    :is(#indicators, #help) .toc-header {
+        cursor: pointer;
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: none;
+    }
+
+    :is(#indicators, #help) .toc-header-toggle {
+        display: inline-flex;
+    }
+
+    :is(#indicators, #help) #toc-panel.is-open .toc-header {
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    :is(#indicators, #help) #toc-panel.is-open .toc-header-toggle {
+        transform: rotate(180deg);
+        background: rgba(39, 143, 137, 0.1);
+        color: var(--main-color, #278f89);
+    }
+
+    :is(#indicators, #help) .sidebar-body {
+        display: none; /* Collapsed by default on mobile */
+        max-height: 60vh;
+        overflow-y: auto;
+        padding-top: 4px;
+    }
+
+    :is(#indicators, #help) #toc-panel.is-open .sidebar-body {
+        display: block;
+    }
+}
+
+@media (max-width: 768px) {
+    :is(#indicators, #help) .sidebar {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    :is(#indicators, #help) .main-content {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    :is(#indicators, #help) .main-content p,
+    :is(#indicators, #help) .main-content .help-text,
+    :is(#indicators, #help) .main-content ul {
+        margin-left: 6px;
+        margin-right: 6px;
+    }
+}
+
+/* Mobile Floating Action Button (FAB) */
+.toc-mobile-fab {
+    display: none;
+}
+
+@media (max-width: 991px) {
+    .toc-mobile-fab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        position: fixed;
+        bottom: 20px;
+        right: 18px;
+        z-index: 1020;
+        background-color: var(--main-color, #278f89);
+        color: #ffffff;
+        border: none;
+        border-radius: 999px;
+        padding: 10px 18px;
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+        cursor: pointer;
+        transition: transform 0.25s ease, opacity 0.25s ease, background-color 0.2s ease;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(16px);
+    }
+
+    .toc-mobile-fab.is-visible {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+    }
+
+    .toc-mobile-fab:hover,
+    .toc-mobile-fab:focus {
+        background-color: #1a6460;
+        color: #ffffff;
+        outline: none;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .toc-mobile-fab i {
+        font-size: 13px;
+    }
+}
+
+/* Indicators and Help Content Polish */
+#indicators .main-content h4 {
     color: var(--main-color);
 }
 
-/* Ensure anchored headings sit below the fixed header/spacing on scroll */
-#indicators h2,
-#indicators h3,
-#indicators h4 {
-    scroll-margin-top: 70px; /* Match OFFSET in scrollToAnchor.js for indicators */
+:is(#indicators, #help) :is(h2, h3, h4) {
+    scroll-margin-top: 70px;
 }
 
 #indicators .indicator-heading {
-    margin-top: 20px;
-    margin-bottom: 10px;
-    color: #555;
+    margin-top: 24px;
+    margin-bottom: 12px;
+    color: #475569;
+    font-weight: 600;
 }
 
 #indicators .indicator-section {
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+}
+
+#indicators .card {
+    background: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+#indicators .card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+#indicators .card-body h4.header-scroll {
+    margin-top: 0;
+    margin-bottom: 12px;
+    font-weight: 700;
+    font-size: 18px;
 }
 
 #indicators .indicator-label {
-    font-weight: bold;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 4px;
 }
 
 #indicators a {
     color: var(--main-color);
-}
-
-/* Responsiveness */
-@media (max-width: 992px) {
-    :is(#indicators, #help) .sidebar {
-        display: none;
-    }
-    :is(#indicators, #help) .main-content {
-        margin-left: unset;
-    }
 }
