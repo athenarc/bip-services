@@ -7,6 +7,11 @@
     padding-right: 0;
 }
 
+/* Ensure main content has sufficient bottom padding so any section (including the last) can scroll to top */
+:is(#indicators, #help) .main-content {
+    padding-bottom: max(350px, calc(100vh - 200px));
+}
+
 /* Base TOC Panel styling (Modern rounded box) */
 :is(#indicators, #help) #toc-panel {
     background: #ffffff;

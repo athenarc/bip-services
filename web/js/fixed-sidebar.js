@@ -5,6 +5,28 @@ $(document).ready(() => {
     const $sidebarBody = $tocPanel.find('.sidebar-body');
     const $tocHeader = $tocPanel.find('.toc-header');
 
+    let isManualNavigating = false;
+    let manualNavTimeout = null;
+
+    // Helper: set active TOC item and expand its parent group if needed
+    function setActiveLink(id) {
+        if (!id) { return; }
+        $sidebarBody.find('.toc-link, .toc-heading a').removeClass('active');
+        const $activeLink = $sidebarBody.find(`a[href="#${id}"]`);
+        if ($activeLink.length) {
+            $activeLink.addClass('active');
+
+            // Auto-expand parent category on desktop if collapsed
+            const winWidth = $(window).width() || 0;
+            if (winWidth >= 992) {
+                const $parentCollapse = $activeLink.closest('.collapse');
+                if ($parentCollapse.length && !$parentCollapse.hasClass('in')) {
+                    $parentCollapse.collapse('show');
+                }
+            }
+        }
+    }
+
     // 1. Mobile toggle on header click (< 992px)
     $tocHeader.on('click', function (e) {
         const winWidth = $(window).width() || 0;
@@ -38,8 +60,25 @@ $(document).ready(() => {
             .find('.caret').addClass('collapsed');
     });
 
-    // 3. When clicking any link in mobile TOC, auto-close the mobile panel
-    $sidebarBody.on('click', 'a.toc-link, .toc-heading a', function () {
+    // 3. Handle clicks on any TOC link
+    $sidebarBody.on('click', 'a[href^="#"]', function () {
+        const targetHash = $(this).attr('href');
+        if (targetHash && targetHash.length > 1) {
+            const targetId = targetHash.substring(1);
+            setActiveLink(targetId);
+
+            // Temporarily lock scrollspy from overriding while smooth scrolling to target
+            isManualNavigating = true;
+            if (manualNavTimeout) {
+                clearTimeout(manualNavTimeout);
+            }
+            manualNavTimeout = setTimeout(() => {
+                isManualNavigating = false;
+                onScroll();
+            }, 800);
+        }
+
+        // On mobile, auto-close the mobile panel
         const winWidth = $(window).width() || 0;
         if (winWidth < 992 && $tocPanel.hasClass('is-open')) {
             $tocPanel.removeClass('is-open');
@@ -70,11 +109,26 @@ $(document).ready(() => {
     });
 
     // 5. ScrollSpy & FAB visibility
-    const $headings = $(':is(#indicators, #help) .main-content').find('h2[id], h3[id], h4[id]');
+    // Only track headings that actually have a matching anchor link in the sidebar
+    const validIds = new Set();
+    $sidebarBody.find('a[href^="#"]').each(function () {
+        const hash = $(this).attr('href');
+        if (hash && hash.length > 1) {
+            validIds.add(hash.substring(1));
+        }
+    });
+
+    const $headings = $(':is(#indicators, #help) .main-content')
+        .find('h2[id], h3[id], h4[id]')
+        .filter(function () {
+            return validIds.has(this.id);
+        });
 
     function onScroll() {
         const scrollPos = $(window).scrollTop() || 0;
         const winWidth = $(window).width() || 0;
+        const winHeight = $(window).height() || 0;
+        const docHeight = $(document).height() || 0;
 
         // FAB visibility on mobile
         if (winWidth < 992) {
@@ -92,33 +146,35 @@ $(document).ready(() => {
             $fab.removeClass('is-visible');
         }
 
+        // If currently smooth-scrolling from a direct user click, preserve the clicked target highlight
+        if (isManualNavigating) {
+            return;
+        }
+
         // Active heading highlight
         let currentId = null;
         const offset = 90;
 
-        $headings.each(function () {
-            const headingOffset = $(this).offset();
-            if (headingOffset && typeof headingOffset.top === 'number') {
-                if (headingOffset.top <= scrollPos + offset) {
-                    currentId = $(this).attr('id');
-                }
-            }
-        });
-
-        if (currentId) {
-            $sidebarBody.find('.toc-link, .toc-heading a').removeClass('active');
-            const $activeLink = $sidebarBody.find(`a[href="#${currentId}"]`);
-            if ($activeLink.length) {
-                $activeLink.addClass('active');
-
-                // Auto-expand parent category on desktop if collapsed
-                if (winWidth >= 992) {
-                    const $parentCollapse = $activeLink.closest('.collapse');
-                    if ($parentCollapse.length && !$parentCollapse.hasClass('in')) {
-                        $parentCollapse.collapse('show');
+        // If scrolled all the way to the bottom of the page, activate the last heading
+        const isAtBottom = (scrollPos + winHeight >= docHeight - 30);
+        if (isAtBottom && $headings.length) {
+            currentId = $headings.last().attr('id');
+        } else {
+            $headings.each(function () {
+                const headingOffset = $(this).offset();
+                if (headingOffset && typeof headingOffset.top === 'number') {
+                    if (headingOffset.top <= scrollPos + offset) {
+                        currentId = $(this).attr('id');
                     }
                 }
-            }
+            });
+        }
+
+        if (currentId) {
+            setActiveLink(currentId);
+        } else if ($headings.length && scrollPos <= 100) {
+            // Near the top of the page, activate the first heading
+            setActiveLink($headings.first().attr('id'));
         }
     }
 
@@ -145,6 +201,15 @@ $(document).ready(() => {
         }
     });
 
-    // Run on initial load
-    onScroll();
+    // Initialize active link on page load
+    if (window.location.hash && window.location.hash.length > 1) {
+        const initialId = window.location.hash.substring(1);
+        if (validIds.has(initialId)) {
+            setActiveLink(initialId);
+        } else {
+            onScroll();
+        }
+    } else {
+        onScroll();
+    }
 });

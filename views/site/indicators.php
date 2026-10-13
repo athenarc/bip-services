@@ -56,7 +56,7 @@ $this->title = 'BIP! impact indicators';
                     <h2 id='<?= str_replace(' ', '_', $indicator_category) ?>' class="green-bip"><strong><?= $indicator_category ?></strong></h2>
 
                     <?php foreach ($indicator_category_array as $indicator_family => $indicator_family_array) {?>            
-                        <div class="indicator-section" id="<?= str_replace(' ', '_', $indicator_family) ?>">
+                        <div class="indicator-section">
                             <h3 id="<?= str_replace(' ', '_', $indicator_family) ?>" class="indicator-heading"><?= $indicator_family ?></h3>
 
                             <?php foreach ($indicator_family_array as $indicator => $indicator_array) { ?>
