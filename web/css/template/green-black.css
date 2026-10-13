@@ -649,68 +649,457 @@ table.element-table > thead {
     transform: scale(1.1);
 }
 
-/* Comic dialog balloon tooltip */
+/* ==========================================================================
+   Unified Dialog Balloon System
+   Configurable CSS dialog balloons for tooltips, notes, and UI prompts.
+   Supports background color, border color, shadow, placement, and optional header.
+   ========================================================================== */
+
+:root {
+    --balloon-bg: rgba(33, 47, 61, 0.95);
+    --balloon-color: #ffffff;
+    --balloon-border-color: transparent;
+    --balloon-border-width: 0px;
+    --balloon-radius: 12px;
+    --balloon-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    --balloon-font-size: 13px;
+    --balloon-line-height: 1.4;
+    --balloon-padding: 12px 16px;
+    --balloon-max-width: 280px;
+    --balloon-min-width: 180px;
+    --balloon-tail-size: 8px;
+    --balloon-z-index: 1050;
+}
+
+/* --------------------------------------------------------------------------
+   1. Attribute-based Dialog Balloons (e.g. .login-nav-link, .btn-balloon)
+   -------------------------------------------------------------------------- */
+.login-nav-link,
+.btn-balloon,
+.dialog-balloon-trigger {
+    position: relative;
+}
+
 .login-nav-link::before,
 .login-nav-link::after,
 .btn-balloon::before,
-.btn-balloon::after {
+.btn-balloon::after,
+.dialog-balloon-trigger[data-balloon]::before,
+.dialog-balloon-trigger[data-balloon]::after {
     position: absolute;
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    z-index: 1050; /* Above navbar */
+    z-index: var(--balloon-z-index);
     pointer-events: none;
 }
 
-/* The balloon tail (triangle) */
+/* Tail for attribute-based balloon (pointing UP, balloon placed below trigger) */
 .login-nav-link::before,
-.btn-balloon::before {
+.btn-balloon::before,
+.dialog-balloon-trigger[data-balloon]::before {
     content: '';
-    border: 8px solid transparent;
-    border-bottom-color: rgba(33, 47, 61, 0.95);
+    border: var(--balloon-tail-size) solid transparent;
+    border-bottom-color: var(--balloon-bg);
     top: 100%;
     left: 50%;
-    margin-left: -8px;
+    margin-left: calc(-1 * var(--balloon-tail-size));
     transform: translateY(0px);
 }
 
-/* The balloon body */
+/* Body for attribute-based balloon */
 .login-nav-link::after,
-.btn-balloon::after {
+.btn-balloon::after,
+.dialog-balloon-trigger[data-balloon]::after {
     content: attr(data-balloon);
     top: 100%;
     left: 50%;
-    transform: translateX(-80%) translateY(16px);
-    width: 250px; 
-    background-color: rgba(33, 47, 61, 0.95);
-    color: #fff;
-    padding: 12px 16px;
-    border-radius: 12px;
-    font-size: 13px;
-    line-height: 1.4;
+    transform: translateX(-50%) translateY(16px);
+    width: max-content;
+    max-width: var(--balloon-max-width);
+    background-color: var(--balloon-bg);
+    color: var(--balloon-color);
+    padding: var(--balloon-padding);
+    border-radius: var(--balloon-radius);
+    border: var(--balloon-border-width) solid var(--balloon-border-color);
+    font-size: var(--balloon-font-size);
+    line-height: var(--balloon-line-height);
     text-align: left;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--balloon-shadow);
     font-weight: normal;
     white-space: normal;
     text-transform: none;
 }
 
-/* Hover state */
+/* Hover state for attribute-based balloons */
 .login-nav-link:hover::before,
-.btn-balloon:hover::before {
+.btn-balloon:hover::before,
+.dialog-balloon-trigger[data-balloon]:hover::before {
     opacity: 1;
     visibility: visible;
     transform: translateY(8px);
 }
 
 .login-nav-link:hover::after,
-.btn-balloon:hover::after {
+.btn-balloon:hover::after,
+.dialog-balloon-trigger[data-balloon]:hover::after {
     opacity: 1;
     visibility: visible;
-    transform: translateX(-50%) translateY(24px); /* Center tooltip for buttons */
+    transform: translateX(-50%) translateY(24px);
 }
 
-/* For login nav link, keep it slightly offset to not go offscreen */
+/* Offset for navbar right link so it never overflows off-screen */
 .login-nav-link:hover::after {
     transform: translateX(-80%) translateY(24px);
+}
+
+/* --------------------------------------------------------------------------
+   2. Element-based Dialog Balloons (e.g. Notes, Rich Dialog Balloons)
+   Supports optional header, custom content, scrollable body, and positioning.
+   -------------------------------------------------------------------------- */
+.dialog-balloon-wrapper,
+.note-bubble-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+}
+
+.dialog-balloon {
+    position: absolute;
+    min-width: var(--balloon-min-width);
+    max-width: var(--balloon-max-width);
+    width: max-content;
+    background-color: var(--balloon-bg);
+    color: var(--balloon-color);
+    border: var(--balloon-border-width) solid var(--balloon-border-color);
+    border-radius: var(--balloon-radius);
+    box-shadow: var(--balloon-shadow);
+    padding: var(--balloon-padding);
+    z-index: var(--balloon-z-index);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                visibility 0.18s;
+    text-align: left;
+}
+
+/* Bridge to keep hover active between trigger and balloon */
+.dialog-balloon-bridge,
+.comic-note-bubble-bridge {
+    position: absolute;
+    background: transparent;
+}
+
+/* Placement: Top (balloon above trigger, tail points DOWN) */
+.dialog-balloon--top,
+.dialog-balloon:not([class*="dialog-balloon--bottom"]) {
+    bottom: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px) scale(0.96);
+}
+
+.dialog-balloon--top .dialog-balloon-bridge,
+.dialog-balloon:not([class*="dialog-balloon--bottom"]) .dialog-balloon-bridge,
+.dialog-balloon--top .comic-note-bubble-bridge,
+.dialog-balloon:not([class*="dialog-balloon--bottom"]) .comic-note-bubble-bridge {
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: 14px;
+}
+
+/* Tail pointing DOWN (border triangle + background fill triangle) */
+.dialog-balloon--top::before,
+.dialog-balloon:not([class*="dialog-balloon--bottom"])::before {
+    content: '';
+    position: absolute;
+    bottom: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-top: 11px solid var(--balloon-border-color);
+    z-index: 1;
+}
+
+.dialog-balloon--top::after,
+.dialog-balloon:not([class*="dialog-balloon--bottom"])::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-top: 9px solid var(--balloon-bg);
+    z-index: 2;
+}
+
+/* Placement: Bottom (balloon below trigger, tail points UP) */
+.dialog-balloon--bottom {
+    top: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px) scale(0.96);
+}
+
+.dialog-balloon--bottom .dialog-balloon-bridge,
+.dialog-balloon--bottom .comic-note-bubble-bridge {
+    bottom: 100%;
+    left: 0;
+    width: 100%;
+    height: 14px;
+}
+
+.dialog-balloon--bottom::before {
+    content: '';
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-bottom: 11px solid var(--balloon-border-color);
+    z-index: 1;
+}
+
+.dialog-balloon--bottom::after {
+    content: '';
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 7px solid transparent;
+    border-right: 7px solid transparent;
+    border-bottom: 9px solid var(--balloon-bg);
+    z-index: 2;
+}
+
+/* Reveal balloon on wrapper hover / focus */
+.dialog-balloon-wrapper:hover .dialog-balloon,
+.dialog-balloon-wrapper:focus-within .dialog-balloon,
+.note-bubble-wrapper:hover .dialog-balloon,
+.note-bubble-wrapper:focus-within .dialog-balloon {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* --------------------------------------------------------------------------
+   3. Optional Header inside Dialog Balloon
+   -------------------------------------------------------------------------- */
+.dialog-balloon-header,
+.comic-bubble-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 5px;
+    margin-bottom: 7px;
+    border-bottom: 1.5px dashed var(--balloon-header-border, #cbd5e1);
+    user-select: none;
+}
+
+.dialog-balloon-title,
+.comic-bubble-title {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--balloon-header-color, #b45309);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.dialog-balloon-title i,
+.comic-bubble-title i {
+    font-size: 11px;
+}
+
+.dialog-balloon-hint,
+.comic-bubble-hint {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--balloon-hint-color, #64748b);
+    font-style: italic;
+}
+
+/* --------------------------------------------------------------------------
+   4. Body inside Dialog Balloon
+   -------------------------------------------------------------------------- */
+.dialog-balloon-body,
+.comic-bubble-body {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--balloon-color);
+    white-space: normal;
+    word-break: break-word;
+    max-height: 220px;
+    overflow-y: auto;
+    user-select: text;
+    cursor: default;
+    padding-right: 2px;
+}
+
+/* Rich text formatting inside dialog balloon */
+.dialog-balloon-body p,
+.comic-bubble-body p {
+    margin: 0 0 6px 0;
+}
+.dialog-balloon-body p:last-child,
+.comic-bubble-body p:last-child {
+    margin-bottom: 0;
+}
+.dialog-balloon-body ul,
+.comic-bubble-body ul,
+.dialog-balloon-body ol,
+.comic-bubble-body ol {
+    margin: 0 0 6px 0;
+    padding-left: 20px;
+}
+.dialog-balloon-body li,
+.comic-bubble-body li {
+    margin-bottom: 2px;
+}
+.dialog-balloon-body table,
+.comic-bubble-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0;
+    font-size: 11.5px;
+}
+.dialog-balloon-body th,
+.comic-bubble-body th,
+.dialog-balloon-body td,
+.comic-bubble-body td {
+    border: 1px solid #cbd5e1;
+    padding: 3px 6px;
+    text-align: left;
+}
+.dialog-balloon-body th,
+.comic-bubble-body th {
+    background-color: #f1f5f9;
+    font-weight: 600;
+}
+.dialog-balloon-body blockquote,
+.comic-bubble-body blockquote {
+    margin: 4px 0 6px 0;
+    padding: 4px 8px;
+    border-left: 3px solid #cbd5e1;
+    background: #f8fafc;
+    font-style: italic;
+    font-size: 12px;
+}
+.dialog-balloon-body code,
+.comic-bubble-body code {
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 11.5px;
+}
+.dialog-balloon-body h1,
+.dialog-balloon-body h2,
+.dialog-balloon-body h3,
+.dialog-balloon-body h4,
+.dialog-balloon-body h5,
+.dialog-balloon-body h6,
+.comic-bubble-body h1,
+.comic-bubble-body h2,
+.comic-bubble-body h3,
+.comic-bubble-body h4,
+.comic-bubble-body h5,
+.comic-bubble-body h6 {
+    margin: 4px 0 4px 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: inherit;
+}
+
+.dialog-balloon-body::-webkit-scrollbar,
+.comic-bubble-body::-webkit-scrollbar {
+    width: 4px;
+}
+.dialog-balloon-body::-webkit-scrollbar-track,
+.comic-bubble-body::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+.dialog-balloon-body::-webkit-scrollbar-thumb,
+.comic-bubble-body::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+.dialog-balloon-body::-webkit-scrollbar-thumb:hover,
+.comic-bubble-body::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* --------------------------------------------------------------------------
+   5. Presets & Theme Modifiers
+   -------------------------------------------------------------------------- */
+
+/* Comic Note Balloon (look & feel as implemented, shadow explicitly removed) */
+.dialog-balloon--comic,
+.comic-note-bubble {
+    --balloon-bg: #ffffff;
+    --balloon-color: #1e293b;
+    --balloon-border-color: #0f172a;
+    --balloon-border-width: 2px;
+    --balloon-radius: 14px;
+    --balloon-shadow: none; /* No shadow per user requirement */
+    --balloon-padding: 9px 12px 10px 12px;
+    --balloon-max-width: 360px;
+    --balloon-min-width: 220px;
+    --balloon-header-color: #b45309;
+    --balloon-header-border: #cbd5e1;
+    --balloon-hint-color: #64748b;
+}
+
+/* Dark Balloon (matches the Log in / ORCID dialog balloon) */
+.dialog-balloon--dark {
+    --balloon-bg: rgba(33, 47, 61, 0.95);
+    --balloon-color: #ffffff;
+    --balloon-border-color: transparent;
+    --balloon-border-width: 0px;
+    --balloon-radius: 12px;
+    --balloon-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    --balloon-padding: 12px 16px;
+    --balloon-max-width: 280px;
+}
+
+/* Small screen / mobile adjustments */
+@media (max-width: 600px) {
+    .dialog-balloon {
+        left: 0;
+        transform: translateY(4px) scale(0.96);
+        max-width: calc(100vw - 40px);
+        min-width: 180px;
+    }
+    .dialog-balloon-wrapper:hover .dialog-balloon,
+    .dialog-balloon-wrapper:focus-within .dialog-balloon,
+    .note-bubble-wrapper:hover .dialog-balloon,
+    .note-bubble-wrapper:focus-within .dialog-balloon {
+        transform: translateY(0) scale(1);
+    }
+    .dialog-balloon--top::before,
+    .dialog-balloon--top::after,
+    .dialog-balloon:not([class*="dialog-balloon--bottom"])::before,
+    .dialog-balloon:not([class*="dialog-balloon--bottom"])::after {
+        left: 14px;
+        transform: none;
+    }
 }

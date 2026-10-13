@@ -406,10 +406,38 @@ $item = $this->context;
 
             <?php if (isset($item->show['notes']) && $item->show['notes'] && $item->edit_perm): ?>
                 <!-- notes -->
-                <div class="flex-b-18 no-white-space text-center">
+                <div class="flex-b-18 no-white-space text-center notes-slot" id="notes-slot-<?= $item->internal_id ?>">
                     <?php
-                        echo Html::a((! empty($item->notes)) ? '<i class="fa-solid fa-pen-to-square"></i> Edit notes' : '<i class="fa-regular fa-pen-to-square"></i> Add notes', Url::to(['/library/load-notes', 'paper_id' => $item->internal_id]), ['class' => 'show-notes btn btn-default btn-xs fs-inherit grey-link', 'id' => 'notes-' . $item->internal_id, 'title' => 'Notes on the article', 'data-toggle' => 'modal',  'data-target' => '#text-editor-modal']);
+                        $rawNotes = (string) ($item->notes ?? '');
+                        $cleaned = preg_replace('/<br\s*\/?>/i', "\n", $rawNotes);
+                        $cleaned = preg_replace('/<\/(p|div|h[1-6]|li|tr)>/i', "\n", $cleaned);
+                        $plain = strip_tags($cleaned);
+                        $plain = html_entity_decode($plain, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                        $plain = str_replace(["\xC2\xA0", "\xA0", '&nbsp;'], ' ', $plain);
+                        $plain = preg_replace("/\n{3,}/", "\n\n", $plain);
+                        $plainNotes = trim($plain);
+                        $hasNotes = ($plainNotes !== '');
+                        $notesUrl = Url::to(['/library/load-notes', 'paper_id' => $item->internal_id]);
                     ?>
+                    <?php if ($hasNotes): ?>
+                        <div class="dialog-balloon-wrapper note-bubble-wrapper">
+                            <a class="show-notes note-symbol-btn" id="notes-<?= $item->internal_id ?>" href="<?= $notesUrl ?>" title="Click to edit note" aria-label="View and edit note" data-toggle="modal" data-target="#text-editor-modal">
+                                <i class="fa-solid fa-note-sticky"></i>
+                            </a>
+                            <div class="dialog-balloon dialog-balloon--comic dialog-balloon--top comic-note-bubble" role="tooltip" aria-hidden="true">
+                                <div class="dialog-balloon-bridge comic-note-bubble-bridge"></div>
+                                <div class="dialog-balloon-header comic-bubble-header">
+                                    <span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-note-sticky"></i> Note</span>
+                                    <span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>
+                                </div>
+                                <div class="dialog-balloon-body comic-bubble-body"><?= \app\components\BlogContentSanitizer::purify($rawNotes) ?></div>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <a class="show-notes note-btn note-btn-add btn btn-default btn-xs fs-inherit" id="notes-<?= $item->internal_id ?>" href="<?= $notesUrl ?>" title="Add note" data-toggle="modal" data-target="#text-editor-modal">
+                            <i class="fa-solid fa-plus note-add-icon"></i> Note
+                        </a>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 
