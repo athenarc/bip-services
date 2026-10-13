@@ -385,6 +385,21 @@ class ReadingsController extends BaseController {
         $reading_list->title = Yii::$app->request->post('new_reading_list_title');
         $reading_list->description = Yii::$app->request->post('new_reading_list_description');
         $reading_list->slug = Yii::$app->request->post('new_reading_list_slug');
+        $posted_cover = Yii::$app->request->post('new_reading_list_cover');
+        if (! empty($posted_cover)) {
+            $reading_list->cover_image = $posted_cover;
+        } elseif (empty($reading_list->cover_image)) {
+            if (! empty($source_list_id)) {
+                $sourceForCover = ReadingList::find()->where(['id' => (int) $source_list_id, 'user_id' => $user_id])->one();
+                if ($sourceForCover && ! empty($sourceForCover->cover_image)) {
+                    $reading_list->cover_image = $sourceForCover->cover_image;
+                } else {
+                    $reading_list->cover_image = ReadingList::getDefaultCover();
+                }
+            } else {
+                $reading_list->cover_image = ReadingList::getDefaultCover();
+            }
+        }
         $posted_sort = Yii::$app->request->post('new_reading_list_default_sort');
         if (! empty($posted_sort) && isset(Yii::$app->params['readings_orderings'][$posted_sort])) {
             $reading_list->default_sort = $posted_sort;

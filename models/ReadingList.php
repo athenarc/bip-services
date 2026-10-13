@@ -15,6 +15,7 @@ class ReadingList extends \yii\db\ActiveRecord {
             [['description'], 'string'],
             [['title'], 'string', 'max' => 100],
             [['slug'], 'string', 'max' => 100],
+            [['cover_image'], 'string', 'max' => 100],
             [['default_sort'], 'string', 'max' => 32],
         ];
     }
@@ -28,6 +29,7 @@ class ReadingList extends \yii\db\ActiveRecord {
             'is_public' => 'Public',
             'nav_order' => 'Nav Order',
             'default_sort' => 'Default Sort',
+            'cover_image' => 'Cover Image',
         ];
     }
 
@@ -60,7 +62,54 @@ class ReadingList extends \yii\db\ActiveRecord {
             }
         }
 
+        if (empty($this->cover_image)) {
+            $this->cover_image = self::getDefaultCover();
+        }
+
         return parent::beforeSave($insert);
+    }
+
+    public const DEFAULT_COVER = 'bip-cover-contours.svg';
+
+    public static function getAvailableCovers() {
+        $coverDir = \Yii::getAlias('@app/web/img/covers');
+        $covers = [];
+        if (is_dir($coverDir)) {
+            $files = glob($coverDir . '/*.svg');
+            if ($files) {
+                foreach ($files as $file) {
+                    $covers[] = basename($file);
+                }
+                sort($covers);
+            }
+        }
+        if (empty($covers)) {
+            $covers = [
+                'bip-cover-contours.svg',
+                'bip-cover-dot-grid.svg',
+                'bip-cover-growth-bars.svg',
+                'bip-cover-layers.svg',
+                'bip-cover-minimal.svg',
+                'bip-cover-network.svg',
+            ];
+        }
+
+        return $covers;
+    }
+
+    public static function getDefaultCover() {
+        $covers = self::getAvailableCovers();
+        foreach ($covers as $cover) {
+            if (strpos($cover, '-contours.svg') !== false || $cover === self::DEFAULT_COVER) {
+                return $cover;
+            }
+        }
+
+        return !empty($covers) ? $covers[0] : self::DEFAULT_COVER;
+    }
+
+    public function getCoverImage() {
+        return !empty($this->cover_image) ? $this->cover_image : self::getDefaultCover();
     }
 
     public static function getReadingListUrl($id, $slug = null) {

@@ -23,6 +23,24 @@ function setSeedFromLibraryEnabled(enabled) {
     $('#seed-from-library-note').toggle(!!enabled);
 }
 
+function selectReadingListCover(coverName) {
+    const defaultCover = 'bip-cover-contours.svg';
+    const target = coverName || defaultCover;
+    $('#new_reading_list_cover').val(target);
+    const tiles = $('.reading-list-cover-tile');
+    tiles.removeClass('selected').attr('aria-selected', 'false');
+    const match = tiles.filter(function () {
+        return $(this).data('cover-name') === target;
+    });
+    if (match.length) {
+        match.addClass('selected').attr('aria-selected', 'true');
+    } else {
+        tiles.filter(function () {
+            return $(this).data('cover-name') === defaultCover;
+        }).addClass('selected').attr('aria-selected', 'true');
+    }
+}
+
 $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     const relatedTarget = /** @type {any} */ (event).relatedTarget;
     const trigger = $(relatedTarget || []);
@@ -46,6 +64,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         const slugValue = trigger.data('reading-list-slug') || '';
         slugInput.val(slugValue);
         slugInput.prop('readonly', !!slugValue);
+        selectReadingListCover(trigger.data('reading-list-cover'));
         setSeedFromLibraryEnabled(false);
         return;
     }
@@ -58,6 +77,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         titleInput.val('');
         descriptionInput.val(trigger.data('reading-list-description') || '');
         slugInput.prop('readonly', false).val('');
+        selectReadingListCover(trigger.data('reading-list-cover'));
         setSeedFromLibraryEnabled(false);
         return;
     }
@@ -70,6 +90,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         titleInput.val('');
         descriptionInput.val('');
         slugInput.prop('readonly', false).val('');
+        selectReadingListCover('bip-cover-contours.svg');
         setSeedFromLibraryEnabled(true);
 
         readingListSummaryQuotaReached = false;
@@ -88,6 +109,7 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     titleInput.val('');
     descriptionInput.val('');
     slugInput.prop('readonly', false).val('');
+    selectReadingListCover('bip-cover-contours.svg');
     setSeedFromLibraryEnabled(false);
 
     readingListSummaryQuotaReached = false;
@@ -96,6 +118,18 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         .attr('aria-disabled', 'false')
         .attr('title', 'Use AI to summarize top results and fill the description automatically.');
     updateReadingListSummaryUsage();
+});
+
+$(document).on('click', '.reading-list-cover-tile', function () {
+    const coverName = $(this).data('cover-name');
+    selectReadingListCover(coverName);
+});
+
+$(document).on('keydown', '.reading-list-cover-tile', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        $(this).trigger('click');
+    }
 });
 
 $(document).on('click', '#reading-list-summarize-btn', function () {
@@ -179,7 +213,7 @@ $(function () {
     if (!sortableLists.length) {
         return;
     }
-    const isSmallScreen = window.matchMedia('(max-width: 1640px)').matches;
+    const isSmallScreen = window.matchMedia('(max-width: 991px)').matches || ('ontouchstart' in window);
 
     function getOrderScope($list) {
         const scope = $list.data('orderScope');
@@ -246,21 +280,18 @@ $(function () {
         $list.data('sortable-initialized', true);
     }
 
-    // Initialize any currently visible sortable lists (desktop).
+    // Initialize all sortable lists.
     sortableLists.each(function () {
-        const $list = $(this);
-        if ($list.is(':visible')) {
-            initSortable($list);
-        }
+        initSortable($(this));
     });
 
-    // Initialize compact/mobile list when collapse is opened.
-    $('#reading-lists-nav-collapse').on('shown.bs.collapse', function () {
-        $(this).find('.js-reading-lists-sortable').each(function () {
+    // Refresh sortable when mobile accordion header is clicked / expanded.
+    $('#toc-panel .toc-header').on('click', function () {
+        sortableLists.each(function () {
             const $list = $(this);
             initSortable($list);
-            if (!isSmallScreen && $list.data('sortable-initialized') && $.fn.sortable) {
-                $list.sortable('refresh');
+            if ($list.data('sortable-initialized') && $.fn.sortable) {
+                try { $list.sortable('refresh'); } catch (e) {}
             }
         });
     });

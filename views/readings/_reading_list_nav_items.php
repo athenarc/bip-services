@@ -42,6 +42,19 @@ foreach ($reading_lists as $reading_list) {
             </a>
         <?php endif; ?>
         <span class="reading-list-item-actions">
+            <?php if ($is_own_list): ?>
+                <?php
+                    $isListPublic = ! empty($reading_list->is_public);
+                    $lockSidebarIcon = $isListPublic ? 'fa-lock-open' : 'fa-lock';
+                    $lockSidebarTitle = $isListPublic ? 'Public list' : 'Private list';
+                ?>
+                <span class="light-grey-link reading-list-sidebar-visibility-icon"
+                      data-sidebar-list-id="<?= (int) $list_id ?>"
+                      title="<?= Html::encode($lockSidebarTitle) ?>"
+                      aria-label="<?= Html::encode($lockSidebarTitle) ?>">
+                    <i class="fa-solid <?= $lockSidebarIcon ?>" aria-hidden="true"></i>
+                </span>
+            <?php endif; ?>
             <?php if ($is_own_list && $save_count_by_others > 0): ?>
                 <?php
                     $shared_hover = $save_count_by_others === 1
@@ -56,19 +69,14 @@ foreach ($reading_lists as $reading_list) {
             <?php if (! $is_orphan && ! $is_own_list && $is_saved_list): ?>
                 <?php
                     $owner_uid = (int) $reading_list->user_id;
-    $owner_username = $reading_list_owner_labels[$owner_uid] ?? '';
-    $owner_hover = $owner_username !== ''
+                    $owner_username = $reading_list_owner_labels[$owner_uid] ?? '';
+                    $owner_hover = $owner_username !== ''
                         ? ('List owner: ' . $owner_username)
                         : 'List from another user'; ?>
                 <span class="light-grey-link"
                       title="<?= Html::encode($owner_hover) ?>"
                       aria-label="<?= Html::encode($owner_hover) ?>">
                     <i class="fa-solid fa-user" aria-hidden="true"></i>
-                </span>
-            <?php endif; ?>
-            <?php if (! $is_orphan): ?>
-                <span role="button" class="light-grey-link" data-toggle="popover" data-placement="auto" title="<b><?= Html::encode($list_title) ?></b>" data-content="<div><span class='green-bip'></span> <?= Html::encode($list_description_title) ?></div>">
-                    <i class="fa fa-info-circle" aria-hidden="true"></i>
                 </span>
             <?php endif; ?>
             <?php if ((! $is_own_list && $is_saved_list) || $is_orphan): ?>

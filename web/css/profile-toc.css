@@ -1,5 +1,5 @@
-/* Mini TOC for scholar profile + readings reading-lists nav */
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .sidebar {
+/* Mini TOC for scholar profile */
+#profile-toc-wrap .sidebar {
     position: fixed;
     top: 140px;
     left: 24px; /* moved slightly inward from the edge */
@@ -10,32 +10,21 @@
     z-index: 1;
 }
 
-/*
- * Readings: single top navbar (no ScholarNavbar). Title row sits above #reading-lists-toc-wrap
- * like profile — offset fixed TOC slightly less than 140px so it lines up with facet block top.
- */
-/* Wider than profile TOC — room for list headings + actions on one line */
-#reading-lists-toc-wrap .sidebar {
-    width: 232px;
-    top: 118px;
-    max-height: calc(100vh - 128px);
-}
-
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .sidebar-body {
+#profile-toc-wrap .sidebar-body {
     border-right: 1px solid #e6e6e6;
     padding-right: 12px;
 }
 
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .sidebar-body ul {
+#profile-toc-wrap .sidebar-body ul {
     list-style: none;
     padding-left: 0;
 }
 
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .sidebar-body ul li {
+#profile-toc-wrap .sidebar-body ul li {
     padding-left: 20px;
 }
 
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .toc-link {
+#profile-toc-wrap .toc-link {
     color: #666;
     text-decoration: none;
     transition: color 0.3s ease;
@@ -47,27 +36,27 @@
     line-height: 1.4;
 }
 
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .toc-item:hover,
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .toc-link:hover {
+#profile-toc-wrap .toc-item:hover,
+#profile-toc-wrap .toc-link:hover {
     color: var(--main-color);
 }
 
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .toc-heading {
+#profile-toc-wrap .toc-heading {
     font-weight: bold;
     margin-top: 10px;
 }
 
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .toc-heading:first-child {
+#profile-toc-wrap .toc-heading:first-child {
     margin-top: 0;
 }
 
 /* Indentation by heading level (profile TOC JS) */
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .toc-item.level-1 { padding-left: 0; }
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .toc-item.level-2 { padding-left: 10px; }
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .toc-item.level-3 { padding-left: 20px; }
+#profile-toc-wrap .toc-item.level-1 { padding-left: 0; }
+#profile-toc-wrap .toc-item.level-2 { padding-left: 10px; }
+#profile-toc-wrap .toc-item.level-3 { padding-left: 20px; }
 
 /* Main content stays in place - no margin adjustment */
-:is(#profile-toc-wrap, #reading-lists-toc-wrap) .main-content {
+#profile-toc-wrap .main-content {
     margin-left: 0;
 }
 
@@ -79,10 +68,9 @@
     scroll-margin-top: 140px; /* Match OFFSET_PROFILE in scrollToAnchor.js - adjust together */
 }
 
-/* Hide mini TOC when viewport is narrow (profile + readings lists nav) */
+/* Hide mini TOC when viewport is narrow */
 @media (max-width: 1640px) {
-    #profile-toc-wrap .sidebar,
-    #reading-lists-toc-wrap .sidebar {
+    #profile-toc-wrap .sidebar {
         display: none;
     }
 }

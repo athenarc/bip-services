@@ -258,7 +258,7 @@ class Readings extends Model {
     }
 
     private function listTopicFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, strcmp($facet_field, 'topic') ? null : 'topic');
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'topic');
 
         $query = (new \yii\db\Query())
             ->select('concepts.id, concepts.display_name, COUNT(concepts.id) as count')
@@ -268,15 +268,11 @@ class Readings extends Model {
             ->where(['rlp.reading_list_id' => $readingListId])
             ->andWhere(['rlp.paper_id' => $paperIds]);
 
-        if (! empty($topics) && strcmp($facet_field, 'topic')) {
-            $query->andWhere(['concepts.id' => $topics]);
-        }
-
         return $query->groupBy('concepts.id')->orderBy('count DESC')->all();
     }
 
     private function listTagFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, strcmp($facet_field, 'tag') ? null : 'tag');
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'tag');
 
         $query = (new \yii\db\Query())
             ->select('tags.id, tags.name, COUNT(tags.id) as count')
@@ -286,15 +282,11 @@ class Readings extends Model {
             ->where(['rlp.reading_list_id' => $readingListId])
             ->andWhere(['rlp.paper_id' => $paperIds]);
 
-        if (! empty($tags) && strcmp($facet_field, 'tag')) {
-            $query->andWhere(['tags.id' => $tags]);
-        }
-
         return $query->groupBy('tags.id')->orderBy('count DESC')->all();
     }
 
     private function listReadingStatusFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, strcmp($facet_field, 'rd_status') ? null : 'rd_status');
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'rd_status');
 
         $query = (new \yii\db\Query())
             ->select('users_likes.reading_status, COUNT(users_likes.reading_status) as count')
@@ -303,15 +295,11 @@ class Readings extends Model {
             ->where(['rlp.reading_list_id' => $readingListId])
             ->andWhere(['rlp.paper_id' => $paperIds]);
 
-        if (! empty($rd_status) && strcmp($facet_field, 'rd_status')) {
-            $query->andWhere(['users_likes.reading_status' => $rd_status]);
-        }
-
         return $query->groupBy('users_likes.reading_status')->orderBy('count DESC')->all();
     }
 
     private function listAccessFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, strcmp($facet_field, 'access') ? null : 'access');
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'access');
 
         $query = (new \yii\db\Query())
             ->select('pmc_paper.is_oa, COUNT(*) as count')
@@ -320,18 +308,11 @@ class Readings extends Model {
             ->where(['rlp.reading_list_id' => $readingListId])
             ->andWhere(['rlp.paper_id' => $paperIds]);
 
-        if (! empty($accesses) && strcmp($facet_field, 'access')) {
-            $query->andWhere(['pmc_paper.is_oa' => $accesses]);
-        }
-        if (! empty($types)) {
-            $query->andWhere(['pmc_paper.type' => $types]);
-        }
-
         return $query->groupBy('pmc_paper.is_oa')->orderBy('count DESC')->all();
     }
 
     private function listTypeFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, strcmp($facet_field, 'type') ? null : 'type');
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'type');
 
         $query = (new \yii\db\Query())
             ->select('pmc_paper.type, COUNT(*) as count')
@@ -339,13 +320,6 @@ class Readings extends Model {
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
             ->where(['rlp.reading_list_id' => $readingListId])
             ->andWhere(['rlp.paper_id' => $paperIds]);
-
-        if (! empty($types) && strcmp($facet_field, 'type')) {
-            $query->andWhere(['pmc_paper.type' => $types]);
-        }
-        if (! empty($accesses)) {
-            $query->andWhere(['pmc_paper.is_oa' => $accesses]);
-        }
 
         return $query->groupBy('pmc_paper.type')->orderBy('count DESC')->all();
     }
@@ -360,10 +334,6 @@ class Readings extends Model {
             ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
-
-        if (! empty($topics) && strcmp($facet_field, 'topic')) {
-            $topics_query->andWhere(['concepts.id' => $topics]);
-        }
 
         if (! empty($rd_status)) {
             $topics_query->andWhere(['reading_status' => $rd_status]);
@@ -406,10 +376,6 @@ class Readings extends Model {
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
 
-        if (! empty($tags) && strcmp($facet_field, 'tag')) {
-            $tags_query->andWhere(['tags.id' => $tags]);
-        }
-
         if (! empty($rd_status)) {
             $tags_query->andWhere(['reading_status' => $rd_status]);
         }
@@ -446,10 +412,6 @@ class Readings extends Model {
             ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
-
-        if (! empty($rd_status) && strcmp($facet_field, 'rd_status')) {
-            $rd_status_query->andWhere(['reading_status' => $rd_status]);
-        }
 
         if (! empty($topics)) {
             $topics_subquery = (new \yii\db\Query())
@@ -498,10 +460,6 @@ class Readings extends Model {
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
 
-        if (! empty($accesses) && strcmp($facet_field, 'access')) {
-            $accesses_query->andWhere(['pmc_paper.is_oa' => $accesses]);
-        }
-
         if (! empty($types)) {
             $accesses_query->andWhere(['pmc_paper.type' => $types]);
         }
@@ -548,10 +506,6 @@ class Readings extends Model {
             ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
-
-        if (! empty($types) && strcmp($facet_field, 'type')) {
-            $types_query->andWhere(['pmc_paper.type' => $types]);
-        }
 
         if (! empty($accesses)) {
             $types_query->andWhere(['pmc_paper.is_oa' => $accesses]);
