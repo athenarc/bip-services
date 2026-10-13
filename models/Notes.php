@@ -2,7 +2,14 @@
 
 namespace app\models;
 
-class Notes extends \yii\db\ActiveRecord {
+use Yii;
+use yii\db\ActiveRecord;
+use yii\db\Query;
+
+class Notes extends ActiveRecord {
+
+    const ENCRYPTION_PREFIX = 'enc:v1:';
+
     public static function tableName() {
         return 'notes_to_papers';
     }
@@ -19,43 +26,182 @@ class Notes extends \yii\db\ActiveRecord {
         return [
             'user_id' => 'User ID',
             'paper_id' => 'Paper ID',
-            'notes' => 'Notes'
+            'notes' => 'Notes',
         ];
     }
 
-    public static function updateNotes($user_id, $paper_id, $notes_value) {
-        $found = self::find()->where(['user_id' => $user_id, 'paper_id' => $paper_id])->exists();
+    /**
+     * Get the encryption key from application params.
+     *
+     * @return string|null
+     */
+    public static function getKey() {
+        return Yii::$app->params['notes_encryption_key'] ?? null;
+    }
 
-        if (! $found) {
-            $new_note = new self();
-            $new_note->user_id = $user_id;
-            $new_note->paper_id = $paper_id;
-            $new_note->notes = $notes_value;
-            $new_note->save();
+    /**
+     * Check if a note string is already encrypted.
+     *
+     * @param mixed $value
+     * @return bool
+     */
+    public static function isEncrypted($value) {
+        return is_string($value) && strpos($value, self::ENCRYPTION_PREFIX) === 0;
+    }
+
+    /**
+     * Encrypt note text at rest using application-level AES authenticated encryption.
+     *
+     * @param string|null $plainText
+     * @return string|null Encrypted string with prefix or original value
+     */
+    public static function encrypt($plainText) {
+        if ($plainText === null || $plainText === '') {
+            return $plainText;
         }
 
-        $note = self::find()->where(['user_id' => $user_id, 'paper_id' => $paper_id])->one();
+        if (self::isEncrypted($plainText)) {
+            return $plainText;
+        }
 
-        if (empty($notes_value)) {
-            $note->delete();
-        } else {
-            $note['notes'] = $notes_value;
-            $note->update();
+        $key = self::getKey();
+        if (empty($key)) {
+            return $plainText;
+        }
+
+        try {
+            $ciphertext = Yii::$app->security->encryptByKey($plainText, $key);
+            return self::ENCRYPTION_PREFIX . base64_encode($ciphertext);
+        } catch (\Exception $e) {
+            Yii::error('Failed to encrypt note: ' . $e->getMessage(), __METHOD__);
+            return $plainText;
         }
     }
 
+    /**
+     * Decrypt note text at rest.
+     * If the string is unencrypted or legacy plaintext, returns it as-is.
+     *
+     * @param string|null $cipherText
+     * @return string|null Decrypted text or original value
+     */
+    public static function decrypt($cipherText) {
+        if ($cipherText === null || $cipherText === '') {
+            return $cipherText;
+        }
+
+        if (! self::isEncrypted($cipherText)) {
+            return $cipherText;
+        }
+
+        $key = self::getKey();
+        if (empty($key)) {
+            return $cipherText;
+        }
+
+        $payload = substr($cipherText, strlen(self::ENCRYPTION_PREFIX));
+        $decoded = base64_decode($payload, true);
+        if ($decoded === false) {
+            return $cipherText;
+        }
+
+        try {
+            $decrypted = Yii::$app->security->decryptByKey($decoded, $key);
+            return ($decrypted !== false) ? $decrypted : $cipherText;
+        } catch (\Exception $e) {
+            Yii::error('Failed to decrypt note: ' . $e->getMessage(), __METHOD__);
+            return $cipherText;
+        }
+    }
+
+    /**
+     * Decrypt the 'notes' field for a batch of paper records.
+     *
+     * @param array $papers Array of paper associative arrays
+     * @return array
+     */
+    public static function decryptPapers(array $papers) {
+        foreach ($papers as &$paper) {
+            if (isset($paper['notes']) && $paper['notes'] !== null && $paper['notes'] !== '') {
+                $paper['notes'] = self::decrypt($paper['notes']);
+            }
+        }
+        unset($paper);
+
+        return $papers;
+    }
+
+    /**
+     * Decrypt notes attribute after model is loaded.
+     */
+    public function afterFind() {
+        parent::afterFind();
+        $this->notes = self::decrypt($this->notes);
+    }
+
+    /**
+     * Encrypt notes attribute before saving to the database.
+     */
+    public function beforeSave($insert) {
+        if (! parent::beforeSave($insert)) {
+            return false;
+        }
+        $this->notes = self::encrypt($this->notes);
+        return true;
+    }
+
+    /**
+     * Update or delete a note for a user and paper.
+     *
+     * @param int $user_id
+     * @param int $paper_id
+     * @param string|null $notes_value
+     */
+    public static function updateNotes($user_id, $paper_id, $notes_value) {
+        $note = self::findOne(['user_id' => $user_id, 'paper_id' => $paper_id]);
+
+        if (empty($notes_value)) {
+            if ($note !== null) {
+                $note->delete();
+            }
+            return;
+        }
+
+        if ($note === null) {
+            $note = new self();
+            $note->user_id = $user_id;
+            $note->paper_id = $paper_id;
+        }
+
+        $note->notes = $notes_value;
+        $note->save();
+    }
+
+    /**
+     * Load note and related metadata for a paper and user.
+     *
+     * @param int $user_id
+     * @param int $paper_id
+     * @return array|false
+     */
     public static function loadNote($user_id, $paper_id) {
-        return (new \yii\db\Query())
+        $note = (new Query())
             ->select('pmc_paper.*, notes_to_papers.*, users_likes.*, GROUP_CONCAT(tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags')
             ->from('pmc_paper')
             ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id 
-                    AND tags_to_papers.user_id = ' . $user_id)
+                    AND tags_to_papers.user_id = ' . (int) $user_id)
             ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')
             ->leftJoin('notes_to_papers', 'pmc_paper.internal_id = notes_to_papers.paper_id 
-                        AND notes_to_papers.user_id = ' . $user_id)
+                        AND notes_to_papers.user_id = ' . (int) $user_id)
             ->leftJoin('users_likes', 'pmc_paper.internal_id = users_likes.paper_id 
-                        AND users_likes.user_id = ' . $user_id . ' AND showit = true')
+                        AND users_likes.user_id = ' . (int) $user_id . ' AND showit = true')
             ->where(['internal_id' => $paper_id])
             ->one();
+
+        if ($note && isset($note['notes'])) {
+            $note['notes'] = self::decrypt($note['notes']);
+        }
+
+        return $note;
     }
 }

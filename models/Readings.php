@@ -59,6 +59,8 @@ class Readings extends Model {
             ->limit($pagination->limit)
             ->all();
 
+        $papers = Notes::decryptPapers($papers);
+
         // get impact scores
         $papers = SearchForm::get_impact_class($papers);
         // get concepts and scores
@@ -164,6 +166,8 @@ class Readings extends Model {
             ->offset($pagination->offset)
             ->limit($pagination->limit)
             ->all();
+
+        $papers = Notes::decryptPapers($papers);
 
         $papers = SearchForm::get_impact_class($papers);
         $papers = Concepts::getConcepts($papers, 'internal_id');

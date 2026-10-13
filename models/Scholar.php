@@ -304,6 +304,7 @@ class Scholar extends Model {
             ->limit($limit);
 
         $papers = $papers_query->all();
+        $papers = Notes::decryptPapers($papers);
 
         // get impact scores
         $papers = SearchForm::get_impact_class($papers);
