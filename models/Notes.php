@@ -7,7 +7,6 @@ use yii\db\ActiveRecord;
 use yii\db\Query;
 
 class Notes extends ActiveRecord {
-
     const ENCRYPTION_PREFIX = 'enc:v1:';
 
     public static function tableName() {
@@ -65,15 +64,18 @@ class Notes extends ActiveRecord {
         }
 
         $key = self::getKey();
+
         if (empty($key)) {
             return $plainText;
         }
 
         try {
             $ciphertext = Yii::$app->security->encryptByKey($plainText, $key);
+
             return self::ENCRYPTION_PREFIX . base64_encode($ciphertext);
         } catch (\Exception $e) {
             Yii::error('Failed to encrypt note: ' . $e->getMessage(), __METHOD__);
+
             return $plainText;
         }
     }
@@ -95,21 +97,25 @@ class Notes extends ActiveRecord {
         }
 
         $key = self::getKey();
+
         if (empty($key)) {
             return $cipherText;
         }
 
         $payload = substr($cipherText, strlen(self::ENCRYPTION_PREFIX));
         $decoded = base64_decode($payload, true);
+
         if ($decoded === false) {
             return $cipherText;
         }
 
         try {
             $decrypted = Yii::$app->security->decryptByKey($decoded, $key);
+
             return ($decrypted !== false) ? $decrypted : $cipherText;
         } catch (\Exception $e) {
             Yii::error('Failed to decrypt note: ' . $e->getMessage(), __METHOD__);
+
             return $cipherText;
         }
     }
@@ -147,11 +153,45 @@ class Notes extends ActiveRecord {
             return false;
         }
         $this->notes = self::encrypt($this->notes);
+
         return true;
     }
 
     /**
+     * Strip TinyMCE/HTML markup down to meaningful plain text.
+     * Empty editor shells (&lt;p&gt;&lt;/p&gt;, &lt;br&gt;, &amp;nbsp;) become ''.
+     *
+     * @param string|null $html
+     * @return string
+     */
+    public static function toPlainText($html) {
+        if ($html === null || $html === '') {
+            return '';
+        }
+
+        $cleaned = preg_replace('/<br\s*\/?>/i', "\n", (string) $html);
+        $cleaned = preg_replace('/<\/(p|div|h[1-6]|li|tr)>/i', "\n", $cleaned);
+        $plain = strip_tags($cleaned);
+        $plain = html_entity_decode($plain, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $plain = str_replace(["\xC2\xA0", "\xA0", '&nbsp;'], ' ', $plain);
+        $plain = preg_replace("/\n{3,}/", "\n\n", $plain);
+
+        return trim($plain);
+    }
+
+    /**
+     * Whether note HTML contains any real text (not just empty editor markup).
+     *
+     * @param string|null $html
+     * @return bool
+     */
+    public static function hasContent($html) {
+        return self::toPlainText($html) !== '';
+    }
+
+    /**
      * Update or delete a note for a user and paper.
+     * Empty TinyMCE shells are treated as empty and the row is deleted.
      *
      * @param int $user_id
      * @param int $paper_id
@@ -160,10 +200,11 @@ class Notes extends ActiveRecord {
     public static function updateNotes($user_id, $paper_id, $notes_value) {
         $note = self::findOne(['user_id' => $user_id, 'paper_id' => $paper_id]);
 
-        if (empty($notes_value)) {
+        if (! self::hasContent($notes_value)) {
             if ($note !== null) {
                 $note->delete();
             }
+
             return;
         }
 

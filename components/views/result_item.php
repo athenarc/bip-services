@@ -1,11 +1,13 @@
 <?php
 
 use app\components\Annotations;
+use app\components\BlogContentSanitizer;
 use app\components\BookmarkIcon;
 use app\components\ConceptPopover;
 use app\components\ImpactIcons;
 use app\components\ReproducibilityBadges;
 use app\models\Involvement;
+use app\models\Notes;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -22,8 +24,8 @@ $item = $this->context;
                 <?php if (strlen($item->title) > 90) { ?> title="<?= $item->title ?>" <?php } ?>>
 
                 <?php
-                    $showBookmark = isset($item->show['bookmark']) && $item->show['bookmark']
-                        && (! isset($item->edit_perm) || (isset($item->edit_perm) && $item->edit_perm));
+                    $showBookmark = isset($item->show['bookmark']) && $item->show['bookmark'] &&
+                        (! isset($item->edit_perm) || (isset($item->edit_perm) && $item->edit_perm));
                     $bookmarkWithMenu = $showBookmark && ! empty($item->bookmark_with_menu) && ! Yii::$app->user->isGuest;
                     $showListMenu = ! Yii::$app->user->isGuest && ! empty($item->own_reading_lists) && ! $bookmarkWithMenu;
                 ?>
@@ -408,15 +410,7 @@ $item = $this->context;
                 <!-- notes -->
                 <div class="flex-b-18 no-white-space text-center notes-slot" id="notes-slot-<?= $item->internal_id ?>">
                     <?php
-                        $rawNotes = (string) ($item->notes ?? '');
-                        $cleaned = preg_replace('/<br\s*\/?>/i', "\n", $rawNotes);
-                        $cleaned = preg_replace('/<\/(p|div|h[1-6]|li|tr)>/i', "\n", $cleaned);
-                        $plain = strip_tags($cleaned);
-                        $plain = html_entity_decode($plain, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                        $plain = str_replace(["\xC2\xA0", "\xA0", '&nbsp;'], ' ', $plain);
-                        $plain = preg_replace("/\n{3,}/", "\n\n", $plain);
-                        $plainNotes = trim($plain);
-                        $hasNotes = ($plainNotes !== '');
+                        $hasNotes = Notes::hasContent($item->notes);
                         $notesUrl = Url::to(['/library/load-notes', 'paper_id' => $item->internal_id]);
                     ?>
                     <?php if ($hasNotes): ?>
@@ -430,7 +424,7 @@ $item = $this->context;
                                     <span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-note-sticky"></i> Note</span>
                                     <span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>
                                 </div>
-                                <div class="dialog-balloon-body comic-bubble-body"><?= \app\components\BlogContentSanitizer::purify($rawNotes) ?></div>
+                                <div class="dialog-balloon-body comic-bubble-body"><?= BlogContentSanitizer::purify($item->notes) ?></div>
                             </div>
                         </div>
                     <?php else: ?>
