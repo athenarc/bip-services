@@ -4,7 +4,10 @@ namespace app\components;
 
 use yii\helpers\HtmlPurifier;
 
-class BlogContentSanitizer {
+/**
+ * Shared HTML allowlist sanitizer for user-authored rich text (blog, notes, etc.).
+ */
+class HtmlContentSanitizer {
     public static function purify(string $html): string {
         return HtmlPurifier::process($html, self::config());
     }

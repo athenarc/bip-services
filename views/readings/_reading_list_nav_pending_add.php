@@ -29,9 +29,6 @@ $owner_hover = $owner_label !== ''
                   aria-label="<?= Html::encode($owner_hover) ?>">
                 <i class="fa-solid fa-user" aria-hidden="true"></i>
             </span>
-            <span role="button" class="light-grey-link" data-toggle="popover" data-placement="auto" title="<b><?= Html::encode($list_title) ?></b>" data-content="<div><span class='green-bip'></span> <?= Html::encode($list_description_title) ?></div>">
-                <i class="fa fa-info-circle" aria-hidden="true"></i>
-            </span>
             <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-inline-form">
                 <input type="hidden" name="reading_list_id" value="<?= $list_id ?>">
                 <button type="submit"

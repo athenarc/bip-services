@@ -55,7 +55,8 @@ function applyFacetRowPreview($row) {
 
     const $buttons = $container.find('.facet-item');
     const $toggle = $row.find('.js-facet-see-more').first();
-    if ($buttons.length <= FACET_PREVIEW_LIMIT) {
+    const previewLimit = $('#readings').length ? 6 : FACET_PREVIEW_LIMIT;
+    if ($buttons.length <= previewLimit) {
         $buttons.removeClass(FACET_ITEM_HIDDEN_CLASS);
         if ($toggle.length) {
             $toggle.remove();
@@ -69,15 +70,16 @@ function applyFacetRowPreview($row) {
 
     $buttons.each(function (index, buttonEl) {
         const $button = $(buttonEl);
-        const shouldShow = isExpanded || index < FACET_PREVIEW_LIMIT || isFacetButtonSelected($button);
+        const shouldShow = isExpanded || index < previewLimit || isFacetButtonSelected($button);
         $button.toggleClass(FACET_ITEM_HIDDEN_CLASS, !shouldShow);
     });
 
-    const label = isExpanded ? 'Show less' : 'Show more';
+    const facetName = $toggle.data('facet-name') || $row.find('.facet-header strong').text().trim().toLowerCase() || 'items';
+    const label = isExpanded ? 'Show less' : (`Show all ${facetName}`);
     if ($toggle.length) {
         $toggle.text(label).attr('aria-expanded', isExpanded ? 'true' : 'false');
     } else {
-        const $newToggle = $(`<button type="button" class="btn btn-xs js-facet-see-more facet-see-more-btn grey-link fs-inherit" aria-expanded="${ isExpanded ? 'true' : 'false' }">${ label }</button>`);
+        const $newToggle = $(`<button type="button" class="btn btn-link btn-xs js-facet-see-more facet-see-more-link green-bip" aria-expanded="${ isExpanded ? 'true' : 'false' }" data-facet-name="${ facetName }">${ label }</button>`);
         $container.after($newToggle);
     }
 }
@@ -123,7 +125,14 @@ function ensurePerListFacetField(listId, facet) {
 function getReadingsFacetFromButton($button) {
     const explicitFacet = $button.data('facet');
     if (explicitFacet) {
-        return explicitFacet;
+        const map = {
+            topics: 'topic',
+            tags: 'tag',
+            rd_status: 'rd_status',
+            accesses: 'access',
+            types: 'type'
+        };
+        return map[explicitFacet] || explicitFacet;
     }
 
     const id = String($button.attr('id') || '');
@@ -155,9 +164,11 @@ $(document).on('click', '.facet-item', function (e) {
 
     $inp.prop('disabled', !willSelect);
     $btn
-        .toggleClass('btn-success', willSelect)
+        .toggleClass('btn-success is-checked', willSelect)
         .toggleClass('btn-default', !willSelect)
         .attr('aria-pressed', willSelect ? 'true' : 'false');
+
+    $btn.find('.facet-checkbox').prop('checked', willSelect);
 
     submit_scholar_form();
 });
@@ -211,9 +222,10 @@ function clearFacet(listId, facetName) {
         .show()
         .find('input').prop('disabled', true)
         .end()
-        .removeClass('btn-success')
+        .removeClass('btn-success is-checked')
         .addClass('btn-default')
-        .attr('aria-pressed', 'false');
+        .attr('aria-pressed', 'false')
+        .find('.facet-checkbox').prop('checked', false);
 
     if (hasListContext) {
         ensurePerListFacetField(normalizedListId, '');
@@ -321,13 +333,71 @@ function updateProfileRoleFacet(listId, involvementId, involvementName, selected
 $(document).ready(() => {
     initializeFacetPreview();
 
+    $(document).on('click', '#reading-list-visibility-toggle', function (event) {
+        event.preventDefault();
+        const $btn = $(this);
+        const csrfToken = $('meta[name="csrf-token"]').attr('content');
+        const currentIsPublic = parseInt(String($btn.attr('data-is-public') || '0'), 10) === 1;
+        const newIsPublic = currentIsPublic ? 0 : 1;
+        const current_reading_list_id = $btn.attr('data-reading-list-id') || $('#current_reading_list_id').val();
+
+        if (newIsPublic) {
+            if (!confirm('You are about to make your reading list publicly accessible through BIP! Library. Are you sure?')) {
+                return;
+            }
+        } else {
+            if (!confirm('Are you sure you want to make your reading list private?')) {
+                return;
+            }
+        }
+
+        $.ajax({
+            url: `${appBaseUrl}/library/ajax-update-public-reading-list`,
+            type: 'POST',
+            data: {
+                'is_public': newIsPublic,
+                'reading_list_id': current_reading_list_id,
+                _csrf: csrfToken,
+            },
+            success: function () {
+                $btn.attr('data-is-public', newIsPublic ? '1' : '0');
+                const $icon = $btn.find('i');
+                if (newIsPublic) {
+                    $icon.removeClass('fa-lock').addClass('fa-lock-open');
+                    const title = 'This reading list is publicly visible (Click to make private)';
+                    $btn.attr('title', title).attr('data-original-title', title).attr('aria-label', title);
+                } else {
+                    $icon.removeClass('fa-lock-open').addClass('fa-lock');
+                    const title = 'This reading list is only visible to you (Click to make public)';
+                    $btn.attr('title', title).attr('data-original-title', title).attr('aria-label', title);
+                }
+
+                // Also sync sidebar visibility icon if present in My lists
+                const $sidebarItem = $(`.reading-list-sidebar-visibility-icon[data-sidebar-list-id="${current_reading_list_id}"]`);
+                if ($sidebarItem.length) {
+                    const $sIcon = $sidebarItem.find('i');
+                    if (newIsPublic) {
+                        $sIcon.removeClass('fa-lock').addClass('fa-lock-open');
+                        $sidebarItem.attr('title', 'Public list').attr('data-original-title', 'Public list').attr('aria-label', 'Public list');
+                    } else {
+                        $sIcon.removeClass('fa-lock-open').addClass('fa-lock');
+                        $sidebarItem.attr('title', 'Private list').attr('data-original-title', 'Private list').attr('aria-label', 'Private list');
+                    }
+                }
+            },
+            error: function () {
+                alert('There was an error processing your request!');
+            },
+        });
+    });
+
     $('#reading-list-public-switch').click(event => {
         const csrfToken = $('meta[name="csrf-token"]').attr('content');
         const is_public = (event.target.checked) ? 1 : 0;
         const current_reading_list_id = $('#current_reading_list_id').val();
 
         if (is_public) {
-            if (!confirm('You are about to make your reading list publicly accessible through BIP! Scholar’s UI. Are you sure?')) {
+            if (!confirm('You are about to make your reading list publicly accessible through BIP! Library. Are you sure?')) {
                 event.preventDefault();
                 return;
             }
@@ -352,7 +422,30 @@ $(document).ready(() => {
         });
     });
 
-    $(document).on('change', '[id^="sort-dropdown-"], #sort-dropdown', () => {
+    window.clearAllReadingsFacets = function () {
+        const $form = $('#scholar-form');
+        $form.find('input[name="topics[]"], input[name="tags[]"], input[name="rd_status[]"], input[name="accesses[]"], input[name="types[]"]')
+            .prop('disabled', true);
+
+        $form.find('.facet-item')
+            .removeClass('btn-success is-checked')
+            .addClass('btn-default')
+            .attr('aria-pressed', 'false')
+            .find('.facet-checkbox').prop('checked', false);
+
+        $('#fct_field').val('');
+
+        submit_scholar_form();
+    };
+
+    $(document).on('click', '#clear-all-facets-btn', function (e) {
+        e.preventDefault();
+        window.clearAllReadingsFacets();
+    });
+
+    $(document).on('change', '[id^="sort-dropdown-"], #sort-dropdown', function () {
+        const sortVal = $(this).val();
+        $('#scholar-form-sort-input').val(sortVal);
         const selected_list_id = $('#scholar-form').attr('data-selected_list_id');
         if (selected_list_id) {
             const default_action = $('#scholar-form').attr('action');
@@ -365,5 +458,12 @@ $(document).ready(() => {
             }
         }
         submit_scholar_form();
+    });
+
+    $(document).on('keydown', '#readings-facets-panel .facet-item', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            $(this).trigger('click');
+        }
     });
 });

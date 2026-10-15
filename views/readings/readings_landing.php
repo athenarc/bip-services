@@ -75,9 +75,9 @@ $readings_search_model = new ReadingsSearchForm();
         <div class="card">
             <div class="card-body">
                 <p class="card-text help-text">
-                    BIP! Library lets researchers create curated reading lists around topics of interest, organize
-                    relevant articles, and add personal notes to capture insights. Lists can be easily shared with
-                    others, supporting collaboration and knowledge exchange. Currently available in alpha.
+                    BIP! Library lets researchers to bookmark article of interest and organize them in curated lists. 
+                    Researchers can also add personal notes to capture insights. Lists can be easily shared with
+                    others, supporting collaboration and knowledge exchange. 
                 </p>
             </div>
         </div>

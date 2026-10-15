@@ -57,19 +57,93 @@ $(document).ready(() => {
     };
 
 
-    $('.show-notes').click(function () {
+    // Extract plain text from TinyMCE HTML (preserving line breaks)
+    const extractPlainText = function (html) {
+        if (!html) return '';
+        const temp = document.createElement('div');
+        const formatted = String(html)
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n');
+        temp.innerHTML = formatted;
+        const text = temp.textContent || temp.innerText || '';
+        return text.replace(/\u00a0/g, ' ')
+                   .replace(/\n{3,}/g, '\n\n')
+                   .trim();
+    };
 
+
+    // Re-render the note slot dynamically after save without full page reload.
+    // notesHtml must be server-purified (same as SSR HtmlContentSanitizer::purify).
+    const renderNoteSlot = function (paperId, notesHtml, hasContent) {
+        const loadUrl = `${appBaseUrl}/library/load-notes?paper_id=${encodeURIComponent(paperId)}`;
+        let $new;
+
+        if (hasContent && notesHtml) {
+            $new = $(
+                '<div class="dialog-balloon-wrapper note-bubble-wrapper">' +
+                    '<a class="show-notes note-symbol-btn" title="Click to edit note" aria-label="View and edit note" data-toggle="modal" data-target="#text-editor-modal">' +
+                        '<i class="fa-solid fa-note-sticky"></i>' +
+                    '</a>' +
+                    '<div class="dialog-balloon dialog-balloon--comic dialog-balloon--top comic-note-bubble" role="tooltip" aria-hidden="true">' +
+                        '<div class="dialog-balloon-bridge comic-note-bubble-bridge"></div>' +
+                        '<div class="dialog-balloon-header comic-bubble-header">' +
+                            '<span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-note-sticky"></i> Note</span>' +
+                            '<span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>' +
+                        '</div>' +
+                        '<div class="dialog-balloon-body comic-bubble-body"></div>' +
+                    '</div>' +
+                '</div>'
+            );
+            $new.find('a.show-notes').attr({ id: 'notes-' + paperId, href: loadUrl });
+            // Server-purified HTML only (matches ResultItem SSR path)
+            $new.find('.comic-bubble-body').html(notesHtml);
+        } else {
+            $new = $(
+                '<a class="show-notes note-btn note-btn-add btn btn-default btn-xs fs-inherit" title="Add note" data-toggle="modal" data-target="#text-editor-modal">' +
+                    '<i class="fa-solid fa-plus note-add-icon"></i> Note' +
+                '</a>'
+            );
+            $new.attr({ id: 'notes-' + paperId, href: loadUrl });
+        }
+
+        const slot = $(`#notes-slot-${paperId}`);
+        if (slot.length) {
+            slot.empty().append($new);
+        } else {
+            const btn = $(`#notes-${paperId}`);
+            const wrapper = btn.closest('.dialog-balloon-wrapper, .note-bubble-wrapper');
+            if (wrapper.length) {
+                wrapper.replaceWith($new);
+            } else if (btn.length) {
+                btn.replaceWith($new);
+            }
+        }
+    };
+
+    // Ensure parent panel overflow: visible when hovering speech bubble (fallback for older browsers)
+    $(document).on('mouseenter focusin', '.dialog-balloon-wrapper, .note-bubble-wrapper', function () {
+        $(this).closest('.panel').addClass('note-bubble-open');
+    });
+    $(document).on('mouseleave focusout', '.dialog-balloon-wrapper, .note-bubble-wrapper', function () {
+        $(this).closest('.panel').removeClass('note-bubble-open');
+    });
+
+    // Delegated click handler for opening the notes modal
+    $(document).on('click', '.show-notes', function (e) {
+        e.preventDefault();
         const currentElement = $(this);
 
-        paperId = currentElement.attr('id').replace('notes-', '');
+        const elemId = currentElement.attr('id') || '';
+        paperId = elemId.replace('notes-', '');
 
         // show modal loading message during ajax call
         $('#loading-notes-message').show();
 
+        const loadUrl = currentElement.attr('href') || `${appBaseUrl}/library/load-notes?paper_id=${paperId}`;
         $('#text-editor-modal')
             .find('.modal-dialog')
-            .load(currentElement.attr('href'), (response, status) => {
-            // Load succesful and completed
+            .load(loadUrl, (response, status) => {
+            // Load successful and completed
                 tinymce.init(tinyConfig).then(() => {
                     $('#loading-notes-message').hide();
                 });
@@ -117,11 +191,16 @@ $(document).ready(() => {
     });
 
 
-    // delegetaed binding because button #save-notes is
+    // delegated binding because button #save-notes is
     // added to the document at a later time
     $(document).on('click', '#save-notes', () => {
         const ed = tinyMCE.get('notes-area');
-        const ed_content = ed.getContent();
+        let ed_content = ed ? ed.getContent() : '';
+
+        // If the editor only contains blank paragraphs/spaces, treat as empty
+        if (extractPlainText(ed_content) === '') {
+            ed_content = '';
+        }
 
         ajaxSave(ed_content, paperId);
         $('#text-editor-modal').modal('hide');
@@ -135,20 +214,16 @@ $(document).ready(() => {
         $.ajax({
             url: `${appBaseUrl}/library/save-notes`,
             type: 'POST',
+            dataType: 'json',
             data: {
                 'notes': ed_content,
                 'paper_id': paperId,
                 _csrf: csrfToken,
             },
             success: function (data) {
-                // update notes icon + label after save (set as a single HTML
-                // string so the icon isn't wiped by a subsequent .text() call)
-                const isEmpty = (ed_content === '');
-                const new_icon = isEmpty
-                    ? '<i class="fa-regular fa-pen-to-square"></i>'
-                    : '<i class="fa-solid fa-pen-to-square"></i>';
-                const new_msg = isEmpty ? 'Add notes' : 'Edit notes';
-                $(`#notes-${paperId}`).html(`${new_icon} ${new_msg}`);
+                const notesHtml = (data && data.notes_html) ? data.notes_html : '';
+                const hasContent = !!(data && data.has_content);
+                renderNoteSlot(paperId, notesHtml, hasContent);
             },
             error: function (e) {
                 alert('There was an error processing your request!');

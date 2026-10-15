@@ -1,11 +1,13 @@
 <?php
 
 use app\components\Annotations;
+use app\components\HtmlContentSanitizer;
 use app\components\BookmarkIcon;
 use app\components\ConceptPopover;
 use app\components\ImpactIcons;
 use app\components\ReproducibilityBadges;
 use app\models\Involvement;
+use app\models\Notes;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -22,8 +24,8 @@ $item = $this->context;
                 <?php if (strlen($item->title) > 90) { ?> title="<?= $item->title ?>" <?php } ?>>
 
                 <?php
-                    $showBookmark = isset($item->show['bookmark']) && $item->show['bookmark']
-                        && (! isset($item->edit_perm) || (isset($item->edit_perm) && $item->edit_perm));
+                    $showBookmark = isset($item->show['bookmark']) && $item->show['bookmark'] &&
+                        (! isset($item->edit_perm) || (isset($item->edit_perm) && $item->edit_perm));
                     $bookmarkWithMenu = $showBookmark && ! empty($item->bookmark_with_menu) && ! Yii::$app->user->isGuest;
                     $showListMenu = ! Yii::$app->user->isGuest && ! empty($item->own_reading_lists) && ! $bookmarkWithMenu;
                 ?>
@@ -406,10 +408,30 @@ $item = $this->context;
 
             <?php if (isset($item->show['notes']) && $item->show['notes'] && $item->edit_perm): ?>
                 <!-- notes -->
-                <div class="flex-b-18 no-white-space text-center">
+                <div class="flex-b-18 no-white-space text-center notes-slot" id="notes-slot-<?= $item->internal_id ?>">
                     <?php
-                        echo Html::a((! empty($item->notes)) ? '<i class="fa-solid fa-pen-to-square"></i> Edit notes' : '<i class="fa-regular fa-pen-to-square"></i> Add notes', Url::to(['/library/load-notes', 'paper_id' => $item->internal_id]), ['class' => 'show-notes btn btn-default btn-xs fs-inherit grey-link', 'id' => 'notes-' . $item->internal_id, 'title' => 'Notes on the article', 'data-toggle' => 'modal',  'data-target' => '#text-editor-modal']);
+                        $hasNotes = Notes::hasContent($item->notes);
+                        $notesUrl = Url::to(['/library/load-notes', 'paper_id' => $item->internal_id]);
                     ?>
+                    <?php if ($hasNotes): ?>
+                        <div class="dialog-balloon-wrapper note-bubble-wrapper">
+                            <a class="show-notes note-symbol-btn" id="notes-<?= $item->internal_id ?>" href="<?= $notesUrl ?>" title="Click to edit note" aria-label="View and edit note" data-toggle="modal" data-target="#text-editor-modal">
+                                <i class="fa-solid fa-note-sticky"></i>
+                            </a>
+                            <div class="dialog-balloon dialog-balloon--comic dialog-balloon--top comic-note-bubble" role="tooltip" aria-hidden="true">
+                                <div class="dialog-balloon-bridge comic-note-bubble-bridge"></div>
+                                <div class="dialog-balloon-header comic-bubble-header">
+                                    <span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-note-sticky"></i> Note</span>
+                                    <span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>
+                                </div>
+                                <div class="dialog-balloon-body comic-bubble-body"><?= HtmlContentSanitizer::purify($item->notes) ?></div>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <a class="show-notes note-btn note-btn-add btn btn-default btn-xs fs-inherit" id="notes-<?= $item->internal_id ?>" href="<?= $notesUrl ?>" title="Add note" data-toggle="modal" data-target="#text-editor-modal">
+                            <i class="fa-solid fa-plus note-add-icon"></i> Note
+                        </a>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 

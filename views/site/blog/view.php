@@ -8,7 +8,7 @@
 
 use akiraz2\blog\Module;
 use akiraz2\blog\traits\IActiveStatus;
-use app\components\BlogContentSanitizer;
+use app\components\HtmlContentSanitizer;
 use Yii;
 use yii\helpers\Html;
 
@@ -124,7 +124,7 @@ $viewerIsOwner = ! Yii::$app->user->isGuest && (int) $post->user_id === (int) Yi
             <hr>
 
             <div class="help-text blog-post-content" itemprop="articleBody">
-                <?= BlogContentSanitizer::purify($post->content); ?>
+                <?= HtmlContentSanitizer::purify($post->content); ?>
             </div>
             <p class="text-muted-settings blog-view-author-byline">
                 <?= Html::encode($post->authorByline) ?>

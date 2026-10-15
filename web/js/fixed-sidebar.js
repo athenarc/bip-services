@@ -86,9 +86,10 @@ $(document).ready(() => {
         }
     });
 
-    // 4. Mobile Floating Action Button (FAB)
+    // 4. Mobile Floating Action Button (FAB) - only for indicators & help docs
+    const isDocPage = $(':is(#indicators, #help)').length > 0;
     let $fab = $('#toc-mobile-fab');
-    if (!$fab.length) {
+    if (isDocPage && !$fab.length) {
         $fab = $('<button>', {
             id: 'toc-mobile-fab',
             class: 'toc-mobile-fab',
@@ -96,17 +97,17 @@ $(document).ready(() => {
             'aria-label': 'Jump to section',
             html: '<i class="fa-solid fa-list-ul"></i> <span>Jump to section</span>'
         }).appendTo('body');
+
+        $fab.on('click', function (e) {
+            e.preventDefault();
+            $tocPanel.addClass('is-open');
+            $sidebarBody.stop(true, true).slideDown(200);
+
+            const panelOffset = $tocPanel.offset();
+            const targetTop = (panelOffset && typeof panelOffset.top === 'number') ? panelOffset.top - 70 : 0;
+            window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+        });
     }
-
-    $fab.on('click', function (e) {
-        e.preventDefault();
-        $tocPanel.addClass('is-open');
-        $sidebarBody.stop(true, true).slideDown(200);
-
-        const panelOffset = $tocPanel.offset();
-        const targetTop = (panelOffset && typeof panelOffset.top === 'number') ? panelOffset.top - 70 : 0;
-        window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
-    });
 
     // 5. ScrollSpy & FAB visibility
     // Only track headings that actually have a matching anchor link in the sidebar
@@ -125,25 +126,31 @@ $(document).ready(() => {
         });
 
     function onScroll() {
+        if (!isDocPage) {
+            return;
+        }
+
         const scrollPos = $(window).scrollTop() || 0;
         const winWidth = $(window).width() || 0;
         const winHeight = $(window).height() || 0;
         const docHeight = $(document).height() || 0;
 
         // FAB visibility on mobile
-        if (winWidth < 992) {
-            const panelOffset = $tocPanel.offset();
-            const panelTop = (panelOffset && typeof panelOffset.top === 'number') ? panelOffset.top : 0;
-            const panelHeight = $tocPanel.outerHeight() || 0;
-            const threshold = panelTop + panelHeight + 80;
+        if ($fab && $fab.length) {
+            if (winWidth < 992) {
+                const panelOffset = $tocPanel.offset();
+                const panelTop = (panelOffset && typeof panelOffset.top === 'number') ? panelOffset.top : 0;
+                const panelHeight = $tocPanel.outerHeight() || 0;
+                const threshold = panelTop + panelHeight + 80;
 
-            if (scrollPos > threshold) {
-                $fab.addClass('is-visible');
+                if (scrollPos > threshold) {
+                    $fab.addClass('is-visible');
+                } else {
+                    $fab.removeClass('is-visible');
+                }
             } else {
                 $fab.removeClass('is-visible');
             }
-        } else {
-            $fab.removeClass('is-visible');
         }
 
         // If currently smooth-scrolling from a direct user click, preserve the clicked target highlight
@@ -193,7 +200,9 @@ $(document).ready(() => {
         if (winWidth >= 992) {
             $sidebarBody.css('display', '');
             $tocPanel.removeClass('is-open');
-            $fab.removeClass('is-visible');
+            if ($fab && $fab.length) {
+                $fab.removeClass('is-visible');
+            }
         } else {
             if (!$tocPanel.hasClass('is-open')) {
                 $sidebarBody.hide();

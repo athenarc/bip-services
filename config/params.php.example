@@ -290,4 +290,5 @@ return [
            [ 'value' => 'cancer-pilot', 'label' => 'Clinical Knowledge Graph'],
         ]
     ],
+    'notes_encryption_key' => '', // 256-bit secret key for encrypting user notes at rest (set in params-local.php)
 ];

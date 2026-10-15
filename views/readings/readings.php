@@ -12,6 +12,9 @@ use yii\widgets\LinkPager;
 
 $this->title = 'BIP! Services - My Library';
 
+$this->registerJsFile('@web/js/third-party/chartjs/chart_v4.2.0.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/third-party/chartjs/chart_labels_v2.2.0.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/chartjs_radar.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/third-party/bootstrap-tagsinput/bootstrap-tagsinput.min.js', ['position' => View::POS_END]);
 $this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/comparison.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -22,6 +25,7 @@ $this->registerJsFile('@web/js/scholar-readings.js', ['position' => View::POS_EN
 $this->registerJsFile('https://code.jquery.com/ui/1.12.1/jquery-ui.min.js', ['depends' => ['yii\web\JqueryAsset']]);
 $this->registerJsFile('https://cdnjs.cloudflare.com/ajax/libs/jqueryui-touch-punch/0.2.3/jquery.ui.touch-punch.min.js', ['depends' => ['yii\web\JqueryAsset']]);
 $this->registerJsFile('https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js', ['position' => View::POS_END]);
+$this->registerJsFile('@web/js/fixed-sidebar.js', ['depends' => [\yii\web\JqueryAsset::class]]);
 $this->registerJsFile('@web/js/readings.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/reading-list-papers.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/scholarInvolvement.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -32,7 +36,8 @@ $this->registerCssFile('@web/css/reading-status.css');
 $this->registerCssFile('@web/css/readings.css');
 $this->registerCssFile('@web/css/scholar-profile.css');
 $this->registerCssFile('@web/css/on-off-switch.css');
-$this->registerCssFile('@web/css/profile-toc.css');
+$this->registerCssFile('@web/css/fixed-sidebar.css');
+$this->registerCssFile('@web/css/radarChart.css');
 
 $papers_num = $result['papers_num'];
 $papers = $result['papers'];
@@ -70,12 +75,98 @@ if ($canCreateListFromFilters) {
 } else {
     $createListFromFiltersTitle = 'No papers match the current filters';
 }
-$renderFacetToggle = static function (int $itemsCount): string {
-    if ($itemsCount <= 10) {
-        return '';
+$renderFacetSection = static function (
+    string $field,
+    string $title,
+    string $iconClass,
+    array $facetData,
+    array $selectedValues,
+    ?string $popoverHtml = null,
+    ?string $vizModalTarget = null,
+    ?string $vizBtnId = null,
+    int $previewLimit = 6
+): string {
+    $options = $facetData['options'] ?? [];
+    $counts = $facetData['counts'] ?? [];
+    $totalOptions = count($options);
+
+    $prefixMap = [
+        'topics' => 'topic',
+        'tags' => 'tag',
+        'rd_status' => 'rd_status',
+        'accesses' => 'access',
+        'types' => 'type',
+    ];
+    $prefix = $prefixMap[$field] ?? $field;
+
+    $hasSelection = ! empty($selectedValues);
+    $clearBtn = $hasSelection
+        ? ' <button type="button" class="btn btn-xs facet-clear-btn" onclick="clearFacet(\'' . Html::encode($field) . '[]\')" title="Clear filter">clear <i role="button" class="fa-solid fa-xmark"></i></button>'
+        : '';
+
+    $vizBtn = '';
+    if ($vizModalTarget !== null && ! empty($counts)) {
+        $idAttr = $vizBtnId ? ' id="' . Html::encode($vizBtnId) . '"' : '';
+        $vizBtn = ' <i' . $idAttr . ' class="fa-solid fa-chart-pie main-green viz-btn" role="button" tabindex="0" title="Show ' . Html::encode(strtolower($title)) . ' chart" aria-label="Show ' . Html::encode(strtolower($title)) . ' chart" data-toggle="modal" data-target="' . Html::encode($vizModalTarget) . '"></i>';
     }
 
-    return '<button type="button" class="btn btn-xs js-facet-see-more facet-see-more-btn grey-link fs-inherit" aria-expanded="false">Show more</button>';
+    $popoverBtn = '';
+    if ($popoverHtml !== null) {
+        $popoverBtn = ' <span role="button" data-toggle="popover" data-placement="auto" title="<b>' . Html::encode($title) . '</b>" data-content="' . Html::encode($popoverHtml) . '"><i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i></span>';
+    }
+
+    $html = '<div class="facet-row facet-row-' . Html::encode($field) . '">';
+    $html .= '<div class="facet-header">';
+    $html .= '<span class="facet-header-title"><i class="' . Html::encode($iconClass) . ' main-icon" aria-hidden="true"></i> <strong>' . Html::encode($title) . '</strong>' . $popoverBtn . $vizBtn . '</span>';
+    $html .= $clearBtn;
+    $html .= '</div>';
+
+    $containerId = $prefix . '-facet-items';
+    $html .= '<div id="' . Html::encode($containerId) . '" class="facet-items-list">';
+
+    if ($totalOptions === 0 || empty($counts)) {
+        $html .= '<span class="empty-facet-msg text-muted">-</span>';
+    } else {
+        $index = 0;
+        foreach ($options as $val => $opt) {
+            $valueStr = (string) $val;
+            $displayLabel = is_array($opt) ? ($opt['name'] ?? $valueStr) : (string) $opt;
+            $count = (int) ($counts[$valueStr] ?? 0);
+            $isChecked = in_array($valueStr, array_map('strval', $selectedValues), true);
+            $disabledAttr = $isChecked ? '' : 'disabled="disabled"';
+            $hiddenClass = ($index >= $previewLimit && ! $isChecked) ? ' facet-item-hidden' : '';
+
+            $itemId = $prefix . '-' . Html::encode($valueStr);
+            $inputId = $itemId . '-i';
+
+            $btnClass = $isChecked ? 'btn-success is-checked' : 'btn-default';
+            $checkedAttr = $isChecked ? 'checked="checked"' : '';
+
+            $html .= '<div id="' . $itemId . '" class="facet-item ' . $btnClass . $hiddenClass . '" role="button" tabindex="0" data-facet="' . Html::encode($field) . '" aria-pressed="' . ($isChecked ? 'true' : 'false') . '">';
+            $html .= '<div class="facet-checkbox-col">';
+            $html .= '<input type="checkbox" class="facet-checkbox" ' . $checkedAttr . ' tabindex="-1" aria-hidden="true" />';
+            $html .= '<input id="' . $inputId . '" name="' . Html::encode($field) . '[]" value="' . Html::encode($valueStr) . '" type="hidden" ' . $disabledAttr . ' />';
+            $html .= '</div>';
+            $html .= '<div class="facet-item-content">';
+            $html .= '<span class="facet-item-label">' . Html::encode($displayLabel) . '</span>';
+            $html .= '<span class="facet-item-count">' . $count . '</span>';
+            $html .= '</div>';
+            $html .= '</div>';
+
+            $index++;
+        }
+    }
+    $html .= '</div>';
+
+    if ($totalOptions > $previewLimit) {
+        $html .= '<div class="facet-toggle-row">';
+        $html .= '<button type="button" class="btn btn-link btn-xs js-facet-see-more facet-see-more-link green-bip" aria-expanded="false" data-facet-name="' . Html::encode(strtolower($title)) . '">Show all ' . Html::encode(strtolower($title)) . '</button>';
+        $html .= '</div>';
+    }
+
+    $html .= '</div>';
+
+    return $html;
 };
 
 ?>
@@ -102,182 +193,38 @@ $renderFacetToggle = static function (int $itemsCount): string {
     <?php if ($flashError = Yii::$app->session->getFlash('error')): ?>
         <div class="alert alert-danger"><?= Html::encode($flashError) ?></div>
     <?php endif; ?>
-    <?php /* Title row outside TOC wrap */ ?>
-    <div class="row readings-page-heading">
-        <div class="col-xs-12">
-            <h1 class="readings-title-row">
-                <span class="readings-title-main">
-                <?php if (isset($current_reading_list)): ?>
-                    <?= Html::encode($current_reading_list->title) ?>
-                    <?php if (! $edit_perm && $current_reading_list_owner_label !== null): ?>
-                        <?php
-                            $readings_title_owner_hover = 'List owner: ' . $current_reading_list_owner_label;
-                        ?>
-                        <span class="grey-link small readings-title-owner-icon"
-                              title="<?= Html::encode($readings_title_owner_hover) ?>"
-                              aria-label="<?= Html::encode($readings_title_owner_hover) ?>">
-                            <i class="fa-solid fa-user fa-2xs" aria-hidden="true"></i>
-                        </span>
-                    <?php endif; ?>
-                    <?php if ($edit_perm) : ?>
-                        <span role="button"
-                              data-toggle="modal"
-                              data-target="#new-reading-list-modal"
-                              data-mode="edit"
-                              data-reading-list-id="<?= $current_reading_list->id ?>"
-                              data-reading-list-title="<?= Html::encode($current_reading_list->title) ?>"
-                              data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
-                              data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
-                              class="grey-link small"
-                              title="Edit current list">
-                            <i class="fa-solid fa-pen-to-square fa-2xs"></i>
-                        </span>
-                        <a href="<?= Url::to(['/library/delete-reading-list', 'selected_list_id' => $current_reading_list->id]) ?>" class="grey-link small" title="Delete current list" onclick="return confirm('Are you sure you want to delete this reading list?');"><i class="fa-solid fa-trash fa-2xs"></i></a>
-                        <span role="button"
-                              data-toggle="modal"
-                              data-target="#new-reading-list-modal"
-                              data-mode="duplicate"
-                              data-source-reading-list-id="<?= (int) $current_reading_list->id ?>"
-                              data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
-                              data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
-                              data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
-                              class="grey-link small"
-                              title="Copy list to new">
-                            <i class="fa-solid fa-copy fa-2xs"></i>
-                        </span>
-                    <?php endif; ?>
-                    <small class="grey-text reading-powered-by">Powered-by <a href="<?= Url::to(['/library']) ?>" class="green-bip"><?= Html::img('@web/img/bip-minimal.png', ['alt' => 'BIP! Library', 'style' => 'height:14px; width:auto;']) ?></a></small>
-                <?php else: ?>
-                    All bookmarks
-                <?php endif; ?>
-                </span>
-                <?php if ($showCreateListFromFiltersBtn): ?>
-                    <small class="readings-title-action">
-                        <?php if ($canCreateListFromFilters): ?>
-                            <span role="button"
-                                  class="grey-link"
-                                  data-toggle="modal"
-                                  data-target="#new-reading-list-modal"
-                                  data-mode="create-from-filters"
-                                  title="<?= Html::encode($createListFromFiltersTitle) ?>">
-                                <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                                Create list from filtered papers
-                            </span>
-                        <?php else: ?>
-                            <span class="grey-link create-list-from-filters-disabled"
-                                  title="<?= Html::encode($createListFromFiltersTitle) ?>"
-                                  aria-disabled="true">
-                                <i class="fa-solid fa-filter" aria-hidden="true"></i>
-                                Create list from filtered papers
-                            </span>
-                        <?php endif; ?>
-                    </small>
-                <?php elseif (! empty($can_save_current_list)): ?>
-                    <small class="readings-title-action">
-                        <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-inline-form">
-                            <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
-                            <button type="submit" class="grey-link reading-inline-action-btn">
-                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                Add to saved
-                            </button>
-                        </form>
-                    </small>
-                <?php elseif (! empty($is_current_list_saved)): ?>
-                    <small class="readings-title-action">
-                        <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-inline-form">
-                            <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
-                            <button type="submit" class="grey-link reading-inline-action-btn">
-                                <i class="fa-solid fa-minus" aria-hidden="true"></i>
-                                Remove from saved
-                            </button>
-                        </form>
-                    </small>
-                <?php endif; ?>
-                <?php if (isset($current_reading_list)): ?>
-                    <input id='current_reading_list_id' name='current_reading_list_id' value='<?= $current_reading_list->id ?>' type='hidden'/>
-                    <?php if ($edit_perm): ?>
-                        <span class="readings-title-toggle">
-                            <div id="reading-list-public-btn" class="reading-list-public-btn-adjusted">
-                                <div class="onoffswitch2">
-                                    <input type="checkbox" class="onoffswitch2-checkbox" id="reading-list-public-switch" <?= ($current_reading_list->is_public) ? 'checked' : '' ?>>
-                                    <label class="onoffswitch2-label" for="reading-list-public-switch">
-                                        <span class="onoffswitch2-inner"></span>
-                                        <span class="onoffswitch2-switch"></span>
-                                    </label>
-                                </div>
-                            </div>
-                        </span>
-                    <?php endif; ?>
-                <?php endif; ?>
-            </h1>
-        </div>
-        <?php if (isset($current_reading_list)): ?>
-            <div class="col-xs-12">
-                <?php
-                    $fullDescription = (empty($current_reading_list->description))
-                        ? 'No description is provided for this reading list.'
-                        : $current_reading_list->description;
-
-                    [$descriptionBody, $referenceMap] = SummaryFormatter::prepareDescriptionForDisplay($fullDescription);
-
-                    $maxDescriptionChars = 440;
-                    $isDescriptionTruncated = mb_strlen($descriptionBody) > $maxDescriptionChars;
-                    $shortDescription = $isDescriptionTruncated
-                        ? mb_substr($descriptionBody, 0, $maxDescriptionChars) . '...'
-                        : $descriptionBody;
-
-                    $fullDescriptionHtml = SummaryFormatter::renderCitationHtml($descriptionBody, $referenceMap);
-                    $shortDescriptionHtml = SummaryFormatter::renderCitationHtml($shortDescription, $referenceMap);
-                ?>
-                <p class="grey-text reading-list-description reading-list-description-inline">
-                    <span id="reading-list-description"
-                          data-short-html="<?= Html::encode($shortDescriptionHtml) ?>"
-                          data-full-html="<?= Html::encode($fullDescriptionHtml) ?>"
-                          data-expanded="0"><?= $shortDescriptionHtml ?></span>
-                    <?php if ($isDescriptionTruncated): ?>
-                        <button id="reading-list-description-toggle" type="button" class="btn btn-link btn-xs grey-link">See more</button>
-                    <?php endif; ?>
-                </p>
-            </div>
-        <?php endif; ?>
-        <?php if ($canShowReadingListsSidebar): ?>
-            <div class="col-xs-12 reading-lists-nav-compact">
-                <button type="button"
-                        class="btn btn-default btn-sm reading-lists-nav-compact-toggle"
-                        data-toggle="collapse"
-                        data-target="#reading-lists-nav-collapse"
-                        aria-expanded="false"
-                        aria-controls="reading-lists-nav-collapse">
-                    <i class="fa fa-list-ul" aria-hidden="true"></i>
-                    Readings Menu
-                </button>
-                <div id="reading-lists-nav-collapse" class="collapse reading-lists-nav-compact-panel">
-                    <div class="well well-sm reading-lists-nav-compact-well">
-                        <h5 class="toc-heading reading-lists-main-heading">
-                            <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>All bookmarks</strong></a>
-                            <span role="button" data-toggle="popover" data-placement="auto" title="<b>All bookmarks</b>" data-content="<div><span class='green-bip'></span> Your complete bookmark collection — filter and organise from here.</div>">
-                                <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
-                            </span>
-                        </h5>
-                        <h5 class="toc-heading reading-lists-toc-heading-row clearfix">
-                            <span class="green-bip pull-left">
-                                My lists
-                                <span role="button" data-toggle="popover" data-placement="auto" title="<b>My lists</b>" data-content="<div><span class='green-bip'></span> Your personal reading lists.</div>">
+    <div class="row readings-layout-row">
+        <?php if ($canShowReadingListsSidebar || ! empty($result['facets'])): ?>
+            <div class="col-md-3 readings-sidebar-col sidebar">
+                <?php if ($canShowReadingListsSidebar): ?>
+                    <div id="toc-panel">
+                        <div class="sidebar-body">
+                            <?php $isAllBookmarksActive = ! isset($current_reading_list); ?>
+                            <h5 class="toc-heading reading-lists-main-heading <?= $isAllBookmarksActive ? 'is-active' : '' ?>">
+                                <a class="toc-link <?= $isAllBookmarksActive ? 'green-bip' : '' ?>" href="<?= Url::to(['/library/list']) ?>"><strong>All bookmarks</strong></a>
+                                <span role="button" data-toggle="popover" data-placement="auto" title="<b>All bookmarks</b>" data-content="<div><span class='green-bip'></span> Your complete bookmark collection — filter and organise from here.</div>">
                                     <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                                 </span>
-                            </span>
-                            <span role="button"
-                                  class="grey-link pull-right reading-lists-new-list-btn"
-                                  data-toggle="modal"
-                                  data-target="#new-reading-list-modal"
-                                  data-mode="create"
-                                  title="Create new reading list">
-                                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                New list
-                            </span>
-                        </h5>
+                            </h5>
+                            <h5 class="toc-heading reading-lists-toc-heading-row">
+                                <span class="green-bip">
+                                    My lists
+                                    <span role="button" data-toggle="popover" data-placement="auto" title="<b>My lists</b>" data-content="<div><span class='green-bip'></span> Your personal reading lists.</div>">
+                                        <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
+                                    </span>
+                                </span>
+                                <span role="button"
+                                      class="grey-link reading-lists-new-list-btn"
+                                      data-toggle="modal"
+                                      data-target="#new-reading-list-modal"
+                                      data-mode="create"
+                                      title="Create new reading list">
+                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                    New list
+                                </span>
+                            </h5>
 
-                        <?php if ($hasOwnReadingLists): ?>
+                            <?php if ($hasOwnReadingLists): ?>
                                 <ul class="reading-lists-nav-ul js-reading-lists-sortable" data-order-scope="own">
                                     <?= $this->render('_reading_list_nav_items', [
                                         'reading_lists' => $own_reading_lists,
@@ -288,22 +235,24 @@ $renderFacetToggle = static function (int $itemsCount): string {
                                         'show_drag_handle' => true,
                                     ]) ?>
                                 </ul>
-                        <?php else: ?>
+                            <?php else: ?>
                                 <ul class="reading-lists-nav-ul">
                                     <li class="toc-item empty-reading-lists">
                                         <em>No lists yet.</em>
                                     </li>
                                 </ul>
-                        <?php endif; ?>
-                            <h5 class="toc-heading reading-lists-toc-heading-row reading-lists-public-section-heading clearfix">
-                                <span class="green-bip pull-left">
+                            <?php endif; ?>
+
+                            <h5 class="toc-heading reading-lists-toc-heading-row reading-lists-public-section-heading">
+                                <span class="green-bip">
                                     Saved lists
                                     <span role="button" data-toggle="popover" data-placement="auto" title="<b>Saved lists</b>" data-content="<div><span class='green-bip'></span> Public lists from other researchers that you've saved.</div>">
                                         <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                                     </span>
                                 </span>
                             </h5>
-                        <?php if ($hasSavedOthersReadingLists): ?>
+
+                            <?php if ($hasSavedOthersReadingLists): ?>
                                 <ul class="reading-lists-nav-ul js-reading-lists-sortable" data-order-scope="linked">
                                     <?= $this->render('_reading_list_nav_items', [
                                         'reading_lists' => $saved_reading_lists_others,
@@ -313,284 +262,276 @@ $renderFacetToggle = static function (int $itemsCount): string {
                                         'show_drag_handle' => true,
                                     ]) ?>
                                 </ul>
-                        <?php else: ?>
+                            <?php else: ?>
                                 <ul class="reading-lists-nav-ul">
                                     <li class="toc-item empty-reading-lists">
                                         <em>No saved lists yet.</em>
                                     </li>
                                 </ul>
-                        <?php endif; ?>
-                        <?php if ($can_save_current_list && isset($current_reading_list)): ?>
-                            <?= $this->render('_reading_list_nav_pending_add', [
-                                'current_reading_list' => $current_reading_list,
-                                'current_reading_list_owner_label' => $current_reading_list_owner_label,
-                            ]) ?>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-        <?php endif; ?>
-    </div>
+                            <?php endif; ?>
 
-<?php if ($canShowReadingListsSidebar): ?>
-<div id="reading-lists-toc-wrap">
-    <div class="sidebar">
-        <div id="toc-panel" class="sidebar-body">
-            <h5 class="toc-heading reading-lists-main-heading">
-                <a class="green-bip" href="<?= Url::to(['/library/list']) ?>"><strong>All bookmarks</strong></a>
-                <span role="button" data-toggle="popover" data-placement="auto" title="<b>All bookmarks</b>" data-content="<div><span class='green-bip'></span> Your complete bookmark collection — filter and organize from here.</div>">
-                    <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
-                </span>
-            </h5>
-            <h5 class="toc-heading reading-lists-toc-heading-row clearfix">
-                <span class="green-bip pull-left">
-                    My lists
-                    <span role="button" data-toggle="popover" data-placement="auto" title="<b>My lists</b>" data-content="<div><span class='green-bip'></span> Your personal reading lists.</div>">
-                        <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
-                    </span>
-                </span>
-                <span role="button"
-                      class="grey-link pull-right reading-lists-new-list-btn"
-                      data-toggle="modal"
-                      data-target="#new-reading-list-modal"
-                      data-mode="create"
-                      title="Create new reading list">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    New list
-                </span>
-            </h5>
-
-            <?php if ($hasOwnReadingLists): ?>
-                    <ul class="reading-lists-nav-ul js-reading-lists-sortable" data-order-scope="own">
-                        <?= $this->render('_reading_list_nav_items', [
-                            'reading_lists' => $own_reading_lists,
-                            'saved_reading_list_ids' => $saved_reading_list_ids,
-                            'reading_list_save_counts_by_others' => $reading_list_save_counts_by_others,
-                            'reading_list_owner_labels' => $reading_list_owner_labels ?? [],
-                            'current_reading_list' => $current_reading_list ?? null,
-                            'show_drag_handle' => true,
-                        ]) ?>
-                    </ul>
-            <?php else: ?>
-                    <ul class="reading-lists-nav-ul">
-                        <li class="toc-item empty-reading-lists">
-                            <em>No lists yet.</em>
-                        </li>
-                    </ul>
-            <?php endif; ?>
-            <h5 class="toc-heading reading-lists-toc-heading-row reading-lists-public-section-heading clearfix">
-                <span class="green-bip pull-left">
-                    Saved lists
-                    <span role="button" data-toggle="popover" data-placement="auto" title="<b>Saved lists</b>" data-content="<div><span class='green-bip'></span> Public lists from other researchers that you've saved.</div>">
-                        <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
-                    </span>
-                </span>
-            </h5>
-            <?php if ($hasSavedOthersReadingLists): ?>
-                    <ul class="reading-lists-nav-ul js-reading-lists-sortable" data-order-scope="linked">
-                        <?= $this->render('_reading_list_nav_items', [
-                            'reading_lists' => $saved_reading_lists_others,
-                            'saved_reading_list_ids' => $saved_reading_list_ids,
-                            'reading_list_owner_labels' => $reading_list_owner_labels ?? [],
-                            'current_reading_list' => $current_reading_list ?? null,
-                            'show_drag_handle' => true,
-                        ]) ?>
-                    </ul>
-            <?php else: ?>
-                    <ul class="reading-lists-nav-ul">
-                        <li class="toc-item empty-reading-lists">
-                            <em>No saved lists yet.</em>
-                        </li>
-                    </ul>
-            <?php endif; ?>
-            <?php if ($can_save_current_list && isset($current_reading_list)): ?>
-                <?= $this->render('_reading_list_nav_pending_add', [
-                    'current_reading_list' => $current_reading_list,
-                    'current_reading_list_owner_label' => $current_reading_list_owner_label,
-                ]) ?>
-            <?php endif; ?>
-        </div>
-    </div>
-<?php endif; ?>
-    <div class="<?= $edit_perm ? 'main-content' : '' ?>">
-    <div class="row">
-        <div class="col-xs-12">
-        <div class="well profile">
-
-            <div class="col-sm-12 col-xs-12">
-
-                <?php ActiveForm::begin([
-                    'id' => 'scholar-form',
-                    'method' => 'get',
-                    'action' => isset($current_reading_list)
-                        ? Url::to(['/library/list/' . $current_reading_list->id])
-                        : Url::to(['/library/list']),
-                    'options' => ['data-selected_list_id' => isset($current_reading_list) ? $current_reading_list->id : '']
-                ]); ?>
-
-                <div class="facet-row">
-                    <div class="facet-header grey-text">
-                        <i class="fa-solid fa-atom" aria-hidden="true" title="Topics"></i> <strong>
-                            <span role="button" data-toggle="popover" data-placement="auto" title="<b>Topics</b>" data-content="<div><span class='green-bip'></span> Topics are abstract concepts that works are about. In particular, we use the (L2) topics from OpenAlex. <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/concepts'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>"> Topics <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i></span>
-                        </strong>
-                        <?= (! empty($selected_topics)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'topics[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
-                    </div>
-                    <input id='fct_field' name='fct_field' value='' type='hidden'/>
-
-                    <?php if (count($result['facets']['topics']['counts']) == 0) { ?>
-                            <span id="topic-facet-items">-</span>
-                    <?php } else {
-                    $counts = $result['facets']['topics']['counts'];
-
-                    echo Html::checkboxList('topics', $selected_topics, $result['facets']['topics']['options'], [
-                                'id' => 'topic-facet-items',
-                                'style' => ['display' => 'inline'],
-                                'item' => function ($index, $label, $name, $checked, $value) use ($counts, $edit_perm, $facetPreviewLimit) {
-                                    $btn_class = ($checked) ? 'btn-success' : 'btn-default';
-                                    $disabled = ($checked) ? '' : 'disabled=disabled';
-                                    $btn_disabled = '';
-                                    $hidden_class = ($index >= $facetPreviewLimit && ! $checked) ? ' facet-item-hidden' : '';
-
-                                    return "<button id='topic-${value}' type='button' class='btn btn-xs ${btn_class} facet-item${hidden_class}' ${btn_disabled}>
-                                        <input id='topic-${value}-i' name='topics[]' value='${value}' type='hidden' ${disabled}/>
-                                        ${label} <span class='badge badge-primary'>{$counts[$value]}</span>
-                                    </button>";
-                                }
-                            ]);
-                    echo $renderFacetToggle(count($result['facets']['topics']['options']));
-                }
-                    ?>
-                </div>
-
-                <?php // tags facet (also on list views — filters within membership)?>
-                    <div class="facet-row">
-                        <div class="facet-header grey-text">
-                            <i class="fa fa-tags" aria-hidden="true" title="User-defined tags"></i> <strong>
-                                <span role="button" data-toggle="popover" data-placement="auto" title="<b>User-defined tags</b>" data-content="<div><span class='green-bip'></span> User-defined tags are labels assigned to papers by the end-user.</div>"> User-defined tags <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i></span>
-                            </strong>
-                            <?= (! empty($selected_tags)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'tags[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
+                            <?php if ($can_save_current_list && isset($current_reading_list)): ?>
+                                <?= $this->render('_reading_list_nav_pending_add', [
+                                    'current_reading_list' => $current_reading_list,
+                                    'current_reading_list_owner_label' => $current_reading_list_owner_label,
+                                    'renderFacetSection' => $renderFacetSection,
+                                ]) ?>
+                            <?php endif; ?>
                         </div>
-
-                        <?php if (count($result['facets']['tags']['counts']) == 0) { ?>
-                                <span id="tag-facet-items">-</span>
-                        <?php } else {
-                        $counts = $result['facets']['tags']['counts'];
-
-                        echo Html::checkboxList('tags', $selected_tags, $result['facets']['tags']['options'], [
-                                    'id' => 'tag-facet-items',
-                                    'style' => ['display' => 'inline'],
-                                    'item' => function ($index, $label, $name, $checked, $value) use ($counts, $edit_perm, $facetPreviewLimit) {
-                                        $btn_class = ($checked) ? 'btn-success' : 'btn-default';
-                                        $disabled = ($checked) ? '' : 'disabled=disabled';
-                                        $btn_disabled = '';
-                                        $hidden_class = ($index >= $facetPreviewLimit && ! $checked) ? ' facet-item-hidden' : '';
-
-                                        return "<button id='tag-${value}' type='button' class='btn btn-xs ${btn_class} facet-item${hidden_class}' ${btn_disabled}>
-                                            <input id='tag-${value}-i' name='tags[]' value='${value}' type='hidden' ${disabled}/>
-                                            ${label} <span class='badge badge-primary'>{$counts[$value]}</span>
-                                        </button>";
-                                    }
-                                ]);
-                        echo $renderFacetToggle(count($result['facets']['tags']['options']));
-                    }
-                        ?>
-                    </div>
-                <?php if ($edit_perm): ?>
-                    <div class="facet-row">
-                        <div class="facet-header grey-text">
-                            <i class="fas fa-glasses"></i> <strong>Reading status</strong><?= (! empty($selected_rd_status)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'rd_status[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
-                        </div>
-                        <?php if (count($result['facets']['rd_status']['counts']) == 0) { ?>
-                            <span id="rd_status-facet-items">-</span>
-                        <?php } else {
-                            $counts = $result['facets']['rd_status']['counts'];
-
-                            echo Html::checkboxList('roles', $selected_rd_status, $result['facets']['rd_status']['options'], [
-                                    'id' => 'rd_status-facet-items',
-                                    'style' => ['display' => 'inline'],
-                                    'item' => function ($index, $label, $name, $checked, $value) use ($counts, $edit_perm, $facetPreviewLimit) {
-                                        $btn_class = ($checked) ? 'btn-success' : 'btn-default';
-                                        $disabled = ($checked) ? '' : 'disabled=disabled';
-                                        $btn_disabled = '';
-                                        $hidden_class = ($index >= $facetPreviewLimit && ! $checked) ? ' facet-item-hidden' : '';
-
-                                        return "<button id='rd_status-${value}' type='button' class='btn btn-xs ${btn_class} facet-item${hidden_class}' ${btn_disabled}>
-                                            <input id='rd_status-${value}-i' name='rd_status[]' value='${value}' type='hidden' ${disabled}/>
-                                            ${label} <span class='badge badge-primary'>{$counts[$value]}</span>
-                                        </button>";
-                                    }
-                                ]);
-                            echo $renderFacetToggle(count($result['facets']['rd_status']['options']));
-                        }
-                        ?>
                     </div>
                 <?php endif; ?>
-                <div class="facet-row">
-                        <div class="facet-header grey-text">
-                            <i class="fas fa-lock-open" aria-hidden="true" title="Open access data"></i> <strong>Availability</strong><?= (! empty($selected_accesses)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'accesses[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
+
+                <?php if (! empty($result['facets'])): ?>
+                    <div id="readings-facets-panel" class="readings-facets-panel">
+                        <div class="facets-panel-header">
+                            <h5 class="facets-panel-title">
+                                <i class="fa-solid fa-filter main-icon" aria-hidden="true"></i>
+                                <span>Filters</span>
+                            </h5>
+                            <?php if ($hasActiveLibraryFilters): ?>
+                                <button type="button"
+                                        id="clear-all-facets-btn"
+                                        class="btn btn-xs facets-clear-all-btn"
+                                        onclick="clearAllReadingsFacets();"
+                                        title="Clear all active filters">
+                                    Clear all <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                </button>
+                            <?php endif; ?>
                         </div>
-                        <?php if (count($result['facets']['accesses']['counts']) == 0) { ?>
-                            <span id="access-facet-items">-</span>
-                        <?php } else {
-                            $counts = $result['facets']['accesses']['counts'];
+                        <?php ActiveForm::begin([
+                            'id' => 'scholar-form',
+                            'method' => 'get',
+                            'action' => isset($current_reading_list)
+                                ? Url::to(['/library/list/' . $current_reading_list->id])
+                                : Url::to(['/library/list']),
+                            'options' => ['data-selected_list_id' => isset($current_reading_list) ? $current_reading_list->id : '']
+                        ]); ?>
+                            <input id='fct_field' name='fct_field' value='' type='hidden'/>
+                            <input type="hidden" name="sort" id="scholar-form-sort-input" value="<?= Html::encode($sort_field) ?>"/>
 
-                            echo Html::checkboxList('accesses', $selected_accesses, $result['facets']['accesses']['options'], [
-                                    'id' => 'access-facet-items',
-                                    'style' => ['display' => 'inline'],
-                                    'item' => function ($index, $label, $name, $checked, $value) use ($counts, $edit_perm, $facetPreviewLimit) {
-                                        $btn_class = ($checked) ? 'btn-success' : 'btn-default';
-                                        $disabled = ($checked) ? '' : 'disabled=disabled';
-                                        $btn_disabled = '';
-                                        $label = $label['name'];
-                                        $hidden_class = ($index >= $facetPreviewLimit && ! $checked) ? ' facet-item-hidden' : '';
+                            <?= $renderFacetSection(
+                                'topics',
+                                'Topics',
+                                'fa-solid fa-atom',
+                                $result['facets']['topics'] ?? [],
+                                $selected_topics ?? [],
+                                "<div><span class='green-bip'></span> Topics are abstract concepts that works are about. In particular, we use the (L2) topics from OpenAlex. <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/concepts'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>",
+                                '#topics-stats-modal',
+                                'viz-topics',
+                                $facetPreviewLimit
+                            ) ?>
 
-                                        return "<button id='access-${value}' type='button' class='btn btn-xs ${btn_class} facet-item${hidden_class}' ${btn_disabled}>
-                                            <input id='access-${value}-i' name='accesses[]' value='${value}' type='hidden' ${disabled}/>
-                                            ${label} <span class='badge badge-primary'>{$counts[$value]}</span>
-                                        </button>";
-                                    }
-                                ]);
-                            echo $renderFacetToggle(count($result['facets']['accesses']['options']));
-                        }
-                        ?>
-                </div>
-                <div class="facet-row">
-                            <div class="facet-header grey-text">
-                                <i class="fas fa-cube" aria-hidden="true" title="Work types"></i> <strong>Work type</strong><?= (! empty($selected_types)) ? ' <button type="button" class="btn btn-xs" onclick="clearFacet(\'types[]\')">clear <i role="button" class="fa-solid fa-xmark"></i></button>' : ''?><br/>
-                            </div>
-                            <?php if (count($result['facets']['types']['counts']) == 0) { ?>
-                                <span id="types-facet-items">-</span>
-                            <?php } else {
-                            $counts = $result['facets']['types']['counts'];
+                            <?= $renderFacetSection(
+                                'tags',
+                                'User-defined tags',
+                                'fa fa-tags',
+                                $result['facets']['tags'] ?? [],
+                                $selected_tags ?? [],
+                                "<div><span class='green-bip'></span> User-defined tags are labels assigned to papers by the end-user.</div>",
+                                '#tags-stats-modal',
+                                'viz-tags',
+                                $facetPreviewLimit
+                            ) ?>
 
-                            echo Html::checkboxList('types', $selected_types, $result['facets']['types']['options'], [
-                                        'id' => 'type-facet-items',
-                                        'style' => ['display' => 'inline'],
-                                        'item' => function ($index, $label, $name, $checked, $value) use ($counts, $edit_perm, $facetPreviewLimit) {
-                                            $btn_class = ($checked) ? 'btn-success' : 'btn-default';
-                                            $disabled = ($checked) ? '' : 'disabled=disabled';
-                                            $btn_disabled = '';
-                                            $label = $label['name'];
-                                            $hidden_class = ($index >= $facetPreviewLimit && ! $checked) ? ' facet-item-hidden' : '';
+                            <?php if ($edit_perm): ?>
+                                <?= $renderFacetSection(
+                                    'rd_status',
+                                    'Reading status',
+                                    'fas fa-glasses',
+                                    $result['facets']['rd_status'] ?? [],
+                                    $selected_rd_status ?? [],
+                                    null,
+                                    '#rd-status-stats-modal',
+                                    'viz-rd-status',
+                                    $facetPreviewLimit
+                                ) ?>
+                            <?php endif; ?>
 
-                                            return "<button id='type-${value}' type='button' class='btn btn-xs ${btn_class} facet-item${hidden_class}' ${btn_disabled}>
-                                                <input id='type-${value}-i' name='types[]' value='${value}' type='hidden' ${disabled}/>
-                                                ${label} <span class='badge badge-primary'>{$counts[$value]}</span>
-                                            </button>";
-                                        }
-                                    ]);
-                            echo $renderFacetToggle(count($result['facets']['types']['options']));
-                        }
-                            ?>
-                        </div>
+                            <?= $renderFacetSection(
+                                'accesses',
+                                'Availability',
+                                'fas fa-lock-open',
+                                $result['facets']['accesses'] ?? [],
+                                $selected_accesses ?? [],
+                                null,
+                                null,
+                                null,
+                                $facetPreviewLimit
+                            ) ?>
+
+                            <?= $renderFacetSection(
+                                'types',
+                                'Work type',
+                                'fas fa-cube',
+                                $result['facets']['types'] ?? [],
+                                $selected_types ?? [],
+                                null,
+                                null,
+                                null,
+                                $facetPreviewLimit
+                            ) ?>
+                        <?php ActiveForm::end(); ?>
+                    </div>
+                <?php endif; ?>
             </div>
-        </div>
-        </div>
-    </div>
-    </div>
+        <?php endif; ?>
 
-    <div class="<?= $edit_perm ? 'main-content' : '' ?>">
-    <?php ActiveForm::end(); ?>
+        <div class="readings-main-col main-content">
+            <?php if (isset($current_reading_list)): ?>
+                <div class="row readings-page-heading reading-list-has-cover">
+                    <div class="col-xs-12">
+                        <div class="reading-list-cover-banner" style="background-image: url('<?= Url::to('@web/img/covers/' . Html::encode($current_reading_list->getCoverImage())) ?>');"></div>
+                        <div class="reading-list-header-card">
+                            <h1 class="readings-title-row">
+                                <span class="readings-title-main">
+                                    <?= Html::encode($current_reading_list->title) ?>
+                                    <?php if (! $edit_perm && $current_reading_list_owner_label !== null): ?>
+                                        <?php
+                                            $readings_title_owner_hover = 'List owner: ' . $current_reading_list_owner_label;
+                                        ?>
+                                        <span class="grey-link small readings-title-owner-icon"
+                                              title="<?= Html::encode($readings_title_owner_hover) ?>"
+                                              aria-label="<?= Html::encode($readings_title_owner_hover) ?>">
+                                            <i class="fa-solid fa-user fa-2xs" aria-hidden="true"></i>
+                                        </span>
+                                    <?php endif; ?>
+                                    <?php if ($edit_perm) : ?>
+                                        <?php
+                                            $isListPublic = ! empty($current_reading_list->is_public);
+                                            $lockIconClass = $isListPublic ? 'fa-lock-open' : 'fa-lock';
+                                            $lockTitle = $isListPublic
+                                                ? 'This reading list is publicly visible (Click to make private)'
+                                                : 'This reading list is only visible to you (Click to make public)';
+                                        ?>
+                                        <span role="button"
+                                              id="reading-list-visibility-toggle"
+                                              class="grey-link small reading-list-visibility-btn"
+                                              title="<?= Html::encode($lockTitle) ?>"
+                                              aria-label="<?= Html::encode($lockTitle) ?>"
+                                              data-is-public="<?= $isListPublic ? '1' : '0' ?>"
+                                              data-reading-list-id="<?= (int) $current_reading_list->id ?>">
+                                            <i class="fa-solid <?= $lockIconClass ?> fa-2xs" aria-hidden="true"></i>
+                                        </span>
+                                        <span role="button"
+                                              data-toggle="modal"
+                                              data-target="#new-reading-list-modal"
+                                              data-mode="edit"
+                                              data-reading-list-id="<?= $current_reading_list->id ?>"
+                                              data-reading-list-title="<?= Html::encode($current_reading_list->title) ?>"
+                                              data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
+                                              data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
+                                              data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
+                                              class="grey-link small"
+                                              title="Edit current list">
+                                            <i class="fa-solid fa-gear fa-2xs" aria-hidden="true"></i>
+                                        </span>
+                                        <a href="<?= Url::to(['/library/delete-reading-list', 'selected_list_id' => $current_reading_list->id]) ?>" class="grey-link small" title="Delete current list" onclick="return confirm('Are you sure you want to delete this reading list?');"><i class="fa-solid fa-trash fa-2xs" aria-hidden="true"></i></a>
+                                        <span role="button"
+                                              data-toggle="modal"
+                                              data-target="#new-reading-list-modal"
+                                              data-mode="duplicate"
+                                              data-source-reading-list-id="<?= (int) $current_reading_list->id ?>"
+                                              data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
+                                              data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
+                                              data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
+                                              data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
+                                              class="grey-link small"
+                                              title="Copy list to new">
+                                            <i class="fa-solid fa-copy fa-2xs" aria-hidden="true"></i>
+                                        </span>
+                                    <?php endif; ?>
+                                </span>
+                                <div class="readings-title-right">
+                                    <?php if (! empty($can_save_current_list)): ?>
+                                        <small class="readings-title-action">
+                                            <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-inline-form">
+                                                <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
+                                                <button type="submit" class="grey-link reading-inline-action-btn">
+                                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                                                    Add to saved
+                                                </button>
+                                            </form>
+                                        </small>
+                                    <?php elseif (! empty($is_current_list_saved)): ?>
+                                        <small class="readings-title-action">
+                                            <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-inline-form">
+                                                <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
+                                                <button type="submit" class="grey-link reading-inline-action-btn">
+                                                    <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                                                    Remove from saved
+                                                </button>
+                                            </form>
+                                        </small>
+                                    <?php endif; ?>
+                                    <small class="grey-text reading-powered-by">Powered-by <a href="<?= Url::to(['/library']) ?>" class="green-bip"><?= Html::img('@web/img/bip-minimal.png', ['alt' => 'BIP! Library', 'style' => 'height:14px; width:auto;']) ?></a></small>
+                                </div>
+                                <input id='current_reading_list_id' name='current_reading_list_id' value='<?= $current_reading_list->id ?>' type='hidden'/>
+                            </h1>
+                            <div class="reading-list-header-card-desc">
+                                <?php
+                                    $fullDescription = (empty($current_reading_list->description))
+                                        ? 'No description is provided for this reading list.'
+                                        : $current_reading_list->description;
+
+                                    [$descriptionBody, $referenceMap] = SummaryFormatter::prepareDescriptionForDisplay($fullDescription);
+
+                                    $maxDescriptionChars = 440;
+                                    $isDescriptionTruncated = mb_strlen($descriptionBody) > $maxDescriptionChars;
+                                    $shortDescription = $isDescriptionTruncated
+                                        ? mb_substr($descriptionBody, 0, $maxDescriptionChars) . '...'
+                                        : $descriptionBody;
+
+                                    $fullDescriptionHtml = SummaryFormatter::renderCitationHtml($descriptionBody, $referenceMap);
+                                    $shortDescriptionHtml = SummaryFormatter::renderCitationHtml($shortDescription, $referenceMap);
+                                ?>
+                                <p class="grey-text reading-list-description reading-list-description-inline">
+                                    <span id="reading-list-description"
+                                          data-short-html="<?= Html::encode($shortDescriptionHtml) ?>"
+                                          data-full-html="<?= Html::encode($fullDescriptionHtml) ?>"
+                                          data-expanded="0"><?= $shortDescriptionHtml ?></span>
+                                    <?php if ($isDescriptionTruncated): ?>
+                                        <button id="reading-list-description-toggle" type="button" class="btn btn-link btn-xs grey-link">See more</button>
+                                    <?php endif; ?>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="row readings-page-heading">
+                    <div class="col-xs-12">
+                        <h1 class="readings-title-row">
+                            <span class="readings-title-main">
+                                All bookmarks
+                            </span>
+                            <?php if ($showCreateListFromFiltersBtn): ?>
+                                <div class="readings-title-right">
+                                    <small class="readings-title-action">
+                                        <?php if ($canCreateListFromFilters): ?>
+                                            <span role="button"
+                                                  class="grey-link"
+                                                  data-toggle="modal"
+                                                  data-target="#new-reading-list-modal"
+                                                  data-mode="create-from-filters"
+                                                  title="<?= Html::encode($createListFromFiltersTitle) ?>">
+                                                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                                                Create list from filtered papers
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="grey-link create-list-from-filters-disabled"
+                                                  title="<?= Html::encode($createListFromFiltersTitle) ?>"
+                                                  aria-disabled="true">
+                                                <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                                                Create list from filtered papers
+                                            </span>
+                                        <?php endif; ?>
+                                    </small>
+                                </div>
+                            <?php endif; ?>
+                        </h1>
+                    </div>
+                </div>
+            <?php endif; ?>
 
     <div class='row'>
         <div id="loading_results" class="col-md-offset-4 col-md-4 text-center">
@@ -690,11 +631,8 @@ $renderFacetToggle = static function (int $itemsCount): string {
                 to save publications.
             <?php endif; ?></p>
         <?php endif; ?>
+        </div>
     </div>
-    </div>
-<?php if ($canShowReadingListsSidebar): ?>
-</div>
-<?php endif; ?>
 </div>
 
 <?php
@@ -775,6 +713,30 @@ $renderFacetToggle = static function (int $itemsCount): string {
                     Choose carefully — it cannot be changed once saved.
                 </p>
             </div>
+            <div class="form-group bip-focus reading-list-cover-form-group">
+                <label>Cover image:</label>
+                <input type="hidden" id="new_reading_list_cover" name="new_reading_list_cover" value="<?= Html::encode(\app\models\ReadingList::getDefaultCover()) ?>" />
+                <div class="reading-list-cover-picker-grid">
+                    <?php foreach (\app\models\ReadingList::getAvailableCovers() as $coverFile): ?>
+                        <?php
+                            $coverTitle = ucwords(str_replace(['bip-cover-', '-', '.svg'], ['', ' ', ''], $coverFile));
+                            $isDefault = ($coverFile === \app\models\ReadingList::getDefaultCover());
+                        ?>
+                        <div class="reading-list-cover-tile <?= $isDefault ? 'selected' : '' ?>"
+                             data-cover-name="<?= Html::encode($coverFile) ?>"
+                             role="button"
+                             tabindex="0"
+                             aria-label="<?= Html::encode($coverTitle) ?>"
+                             title="<?= Html::encode($coverTitle) ?>">
+                            <div class="reading-list-cover-tile-img" style="background-image: url('<?= Url::to('@web/img/covers/' . $coverFile) ?>');"></div>
+                            <div class="reading-list-cover-tile-label">
+                                <span class="reading-list-cover-tile-text"><?= Html::encode($coverTitle) ?></span>
+                                <i class="fa-solid fa-circle-check reading-list-cover-tile-check" aria-hidden="true"></i>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
             <?php if ($canCreateListFromFilters): ?>
                 <div id="seed-from-library-note" class="alert alert-warning" role="alert" style="margin-bottom:0; display:none;">
                     All <strong><?= Yii::$app->formatter->asDecimal($libraryResultCount, 0) ?></strong>
@@ -795,3 +757,133 @@ $renderFacetToggle = static function (int $itemsCount): string {
   </div>
 </div>
 
+<?php if (! empty($result['facets']['topics']['counts'])): ?>
+    <?php
+        Modal::begin([
+            'options' => ['class' => 'modal fade', 'id' => 'topics-stats-modal'],
+            'header' => '<h4>Topics Radar Chart</h4>',
+            'size' => 'modal-md',
+        ]);
+        $topic_counts_map = $result['facets']['topics']['counts'];
+        $topic_options_map = $result['facets']['topics']['options'];
+        $topic_keys = array_keys($topic_counts_map);
+        $topic_counts = array_values($topic_counts_map);
+        $topic_labels = array_map(function($key) use ($topic_options_map) {
+            return $topic_options_map[$key] ?? $key;
+        }, $topic_keys);
+    ?>
+        <div>
+            <div class="radar-container" style="height: 380px; position: relative;">
+                <canvas id="chart-topics"></canvas>
+            </div>
+            <script>
+                (function() {
+                    var chartTopics = null;
+                    $('#topics-stats-modal').on('shown.bs.modal', function () {
+                        if (!chartTopics) {
+                            var topic_counts = <?= json_encode($topic_counts) ?>;
+                            var topic_labels = <?= json_encode($topic_labels) ?>;
+                            topic_labels = topic_labels.slice(0, 10).map(function(item) {
+                                return String(item).split(' ');
+                            });
+                            chartTopics = render_radar_chart('chart-topics', topic_counts.slice(0, 10), topic_labels);
+                        } else {
+                            chartTopics.resize();
+                        }
+                    });
+                })();
+            </script>
+        </div>
+    <?php Modal::end(); ?>
+<?php endif; ?>
+
+<?php if (! empty($result['facets']['tags']['counts'])): ?>
+    <?php
+        Modal::begin([
+            'options' => ['class' => 'modal fade', 'id' => 'tags-stats-modal'],
+            'header' => '<h4>User-defined Tags Chart</h4>',
+            'size' => 'modal-md',
+        ]);
+        $tag_counts_map = $result['facets']['tags']['counts'];
+        $tag_options_map = $result['facets']['tags']['options'];
+        $tag_keys = array_keys($tag_counts_map);
+        $tag_counts = array_values($tag_counts_map);
+        $tag_labels = array_map(function($key) use ($tag_options_map) {
+            return $tag_options_map[$key] ?? $key;
+        }, $tag_keys);
+    ?>
+        <div>
+            <div class="radar-container" style="height: 380px; position: relative;">
+                <canvas id="chart-tags"></canvas>
+            </div>
+            <script>
+                (function() {
+                    var chartTags = null;
+                    $('#tags-stats-modal').on('shown.bs.modal', function () {
+                        if (!chartTags) {
+                            var tag_counts = <?= json_encode($tag_counts) ?>;
+                            var tag_labels = <?= json_encode($tag_labels) ?>;
+                            if (tag_counts.length >= 3) {
+                                var formatted_labels = tag_labels.slice(0, 10).map(function(item) {
+                                    return String(item).split(' ');
+                                });
+                                chartTags = render_radar_chart('chart-tags', tag_counts.slice(0, 10), formatted_labels);
+                            } else {
+                                chartTags = render_doughnut_chart('chart-tags', tag_counts, tag_labels);
+                            }
+                        } else {
+                            chartTags.resize();
+                        }
+                    });
+                })();
+            </script>
+        </div>
+    <?php Modal::end(); ?>
+<?php endif; ?>
+
+<?php if ($edit_perm && ! empty($result['facets']['rd_status']['counts'])): ?>
+    <?php
+        Modal::begin([
+            'options' => ['class' => 'modal fade', 'id' => 'rd-status-stats-modal'],
+            'header' => '<h4>Reading Status Chart</h4>',
+            'size' => 'modal-md',
+        ]);
+        $statusColorsMap = [
+            '0' => '#94a3b8',
+            '1' => '#eab308',
+            '2' => '#16a34a',
+            '3' => '#2563eb',
+        ];
+        $rd_counts_map = $result['facets']['rd_status']['counts'];
+        $rd_options_map = $result['facets']['rd_status']['options'];
+        $status_keys = array_keys($rd_counts_map);
+        $status_counts = array_values($rd_counts_map);
+        $status_labels = array_map(function($key) use ($rd_options_map) {
+            return $rd_options_map[$key] ?? $key;
+        }, $status_keys);
+        $status_colors = array_map(function($key) use ($statusColorsMap) {
+            return $statusColorsMap[(string)$key] ?? '#64748b';
+        }, $status_keys);
+    ?>
+        <div>
+            <div class="radar-container" style="height: 380px; position: relative;">
+                <canvas id="chart-rd-status"></canvas>
+            </div>
+            <script>
+                (function() {
+                    var chartRdStatus = null;
+                    $('#rd-status-stats-modal').on('shown.bs.modal', function () {
+                        if (!chartRdStatus) {
+                            var status_counts = <?= json_encode($status_counts) ?>;
+                            var status_labels = <?= json_encode($status_labels) ?>;
+                            var status_colors = <?= json_encode($status_colors) ?>;
+                            chartRdStatus = render_doughnut_chart('chart-rd-status', status_counts, status_labels, status_colors);
+                        } else {
+                            chartRdStatus.resize();
+                        }
+                    });
+                })();
+            </script>
+        </div>
+    <?php Modal::end(); ?>
+<?php endif; ?>

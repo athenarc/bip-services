@@ -9,6 +9,7 @@ namespace app\components;
 /*
  * Includes
  */
+use app\models\Notes;
 use yii\base\Widget;
 
 /*
@@ -139,6 +140,10 @@ class ResultItem extends Widget {
      */
     public function init() {
         parent::init();
+
+        if ($this->notes !== null && $this->notes !== '') {
+            $this->notes = Notes::decrypt($this->notes);
+        }
 
         // main_tech is fetched with other software_metadata fields; expose as workflow_class only for WorkflowHub
         if ($this->workflow_class === null) {

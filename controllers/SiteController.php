@@ -224,12 +224,14 @@ class SiteController extends BaseController {
 
         $own_reading_lists = [];
         $paper_reading_list_ids = [];
+
         if (! Yii::$app->user->isGuest) {
             $viewerId = (int) Yii::$app->user->id;
             $own_reading_lists = ReadingList::find()
                 ->where(['user_id' => $viewerId])
                 ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
                 ->all();
+
             if (! empty($results['rows']) && ! empty($own_reading_lists)) {
                 $paperIds = array_map(function ($row) {
                     return (int) $row['internal_id'];
@@ -240,8 +242,10 @@ class SiteController extends BaseController {
                     ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
                     ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewerId])
                     ->all();
+
                 foreach ($membershipRows as $row) {
                     $pid = (int) $row['paper_id'];
+
                     if (! isset($paper_reading_list_ids[$pid])) {
                         $paper_reading_list_ids[$pid] = [];
                     }
@@ -1174,6 +1178,7 @@ class SiteController extends BaseController {
             ->select('id')
             ->where(['user_id' => $user_id])
             ->column();
+
         if (! empty($ownedListIds)) {
             ReadingListPaper::deleteAll([
                 'reading_list_id' => $ownedListIds,
@@ -1983,7 +1988,7 @@ class SiteController extends BaseController {
                 return $this->redirect(['site/login']);
             }
 
-            Yii::$app->user->login($user);
+            $user->loginWithSession(User::LOGIN_DURATION_REMEMBER_ME);
 
             return $this->redirect(['site/index']);
         }
