@@ -27,6 +27,9 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
     /** @var int Sort by keyword relevance only. */
     public const KEYWORD_RELEVANCE_KEYWORDS_ONLY = 2;
 
+    /** Session / identity cookie duration for "remember me" and OAuth logins (30 days). */
+    public const LOGIN_DURATION_REMEMBER_ME = 3600 * 24 * 30;
+
     /*
     private $id;
     private $username;
@@ -155,6 +158,19 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
 
     public function isEmailVerified(): bool {
         return ! empty($this->email_verified_at);
+    }
+
+    /**
+     * Log the user in and update last_login.
+     *
+     * @param int $duration Identity cookie lifetime in seconds (0 = session-only).
+     */
+    public function loginWithSession(int $duration = self::LOGIN_DURATION_REMEMBER_ME): bool {
+        $login = Yii::$app->user->login($this, $duration);
+        $this->last_login = date('Y-m-d H:i:s');
+        $this->save(false);
+
+        return $login;
     }
 
     public function generateEmailVerificationToken(): void {
