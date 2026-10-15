@@ -9,12 +9,12 @@ use app\models\Notes;
 use app\models\ReadingList;
 use app\models\ReadingListPaper;
 use app\models\Readings;
+use app\models\ReadingsSearchForm;
 use app\models\SavedReadingList;
 use app\models\SearchForm;
 use app\models\User;
 use app\models\UsersFolders;
 use app\models\UsersLikes;
-use app\models\ReadingsSearchForm;
 use Yii;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -76,14 +76,11 @@ class ReadingsController extends BaseController {
         $current_reading_list = null;
 
         if (isset($reading_list_id)) {
-
-
-
-            if (!preg_match('/^(\d+)(?:-(.+))?$/', $reading_list_id, $matches)) {
+            if (! preg_match('/^(\d+)(?:-(.+))?$/', $reading_list_id, $matches)) {
                 throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
             }
 
-            $reading_list_id = (int)$matches[1];
+            $reading_list_id = (int) $matches[1];
             $requested_slug = $matches[2] ?? null;
 
             $current_reading_list = ReadingList::find()->where(['id' => $reading_list_id])->one();
@@ -96,12 +93,10 @@ class ReadingsController extends BaseController {
             $actual_slug = $current_reading_list->slug;
 
             if ($requested_slug !== null) {
-
                 if ($actual_slug === null || $requested_slug !== $actual_slug) {
                     throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
                 }
             }
-
 
             $owner_user_id = $current_reading_list->user_id;
 
@@ -310,14 +305,18 @@ class ReadingsController extends BaseController {
         $impact_indicators = Indicators::getImpactIndicatorsAsArray('Work');
 
         $paper_reading_list_ids = [];
+
         if (isset($viewer_user_id) && ! empty($result['papers'])) {
             $paperIds = [];
+
             foreach ($result['papers'] as $paper) {
                 $pid = (int) ($paper['internal_id'] ?? 0);
+
                 if ($pid > 0) {
                     $paperIds[] = $pid;
                 }
             }
+
             if (! empty($paperIds)) {
                 $rows = (new \yii\db\Query())
                     ->select(['rlp.paper_id', 'rlp.reading_list_id'])
@@ -325,8 +324,10 @@ class ReadingsController extends BaseController {
                     ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
                     ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewer_user_id])
                     ->all();
+
                 foreach ($rows as $row) {
                     $pid = (int) $row['paper_id'];
+
                     if (! isset($paper_reading_list_ids[$pid])) {
                         $paper_reading_list_ids[$pid] = [];
                     }
@@ -386,12 +387,14 @@ class ReadingsController extends BaseController {
         $reading_list->description = Yii::$app->request->post('new_reading_list_description');
         $reading_list->slug = Yii::$app->request->post('new_reading_list_slug');
         $posted_cover = Yii::$app->request->post('new_reading_list_cover');
-        if (! empty($posted_cover)) {
+
+        if (! empty($posted_cover) && ReadingList::isAllowedCover($posted_cover)) {
             $reading_list->cover_image = $posted_cover;
         } elseif (empty($reading_list->cover_image)) {
             if (! empty($source_list_id)) {
                 $sourceForCover = ReadingList::find()->where(['id' => (int) $source_list_id, 'user_id' => $user_id])->one();
-                if ($sourceForCover && ! empty($sourceForCover->cover_image)) {
+
+                if ($sourceForCover && ReadingList::isAllowedCover($sourceForCover->cover_image)) {
                     $reading_list->cover_image = $sourceForCover->cover_image;
                 } else {
                     $reading_list->cover_image = ReadingList::getDefaultCover();
@@ -401,6 +404,7 @@ class ReadingsController extends BaseController {
             }
         }
         $posted_sort = Yii::$app->request->post('new_reading_list_default_sort');
+
         if (! empty($posted_sort) && isset(Yii::$app->params['readings_orderings'][$posted_sort])) {
             $reading_list->default_sort = $posted_sort;
         }
@@ -415,11 +419,13 @@ class ReadingsController extends BaseController {
         // Duplicate: copy paper memberships from source list owned by the same user.
         if (empty($reading_list_id) && ! empty($source_list_id)) {
             $source = ReadingList::find()->where(['id' => (int) $source_list_id, 'user_id' => $user_id])->one();
+
             if ($source) {
                 $rows = ReadingListPaper::find()
                     ->where(['reading_list_id' => $source->id])
                     ->orderBy(['position' => SORT_ASC])
                     ->all();
+
                 foreach ($rows as $row) {
                     ReadingListPaper::addPaper((int) $reading_list->id, (int) $row->paper_id);
                 }
@@ -431,11 +437,13 @@ class ReadingsController extends BaseController {
             $rd_status = Yii::$app->request->post('rd_status');
             $accesses = Yii::$app->request->post('accesses');
             $types = Yii::$app->request->post('types');
+
             if (! empty($accesses)) {
                 $accesses = array_map(function ($r) { return ($r === '') ? null : $r; }, (array) $accesses);
             }
 
             $user = User::findIdentity($user_id);
+
             if ($user) {
                 $paperIds = (new Readings($user))->getFilteredPaperIds($topics, $tags, $rd_status, $accesses, $types);
                 ReadingListPaper::addPapers((int) $reading_list->id, $paperIds);
@@ -633,6 +641,7 @@ class ReadingsController extends BaseController {
         }
 
         $list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+
         if (! $list) {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
@@ -640,6 +649,7 @@ class ReadingsController extends BaseController {
         $isBookmarked = UsersLikes::find()
             ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
             ->exists();
+
         if (! $isBookmarked) {
             throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
         }
@@ -648,6 +658,7 @@ class ReadingsController extends BaseController {
             ->from('pmc_paper')
             ->where(['internal_id' => $paper_id])
             ->exists();
+
         if (! $paperExists) {
             throw new \yii\web\NotFoundHttpException('Paper not found.');
         }
@@ -685,6 +696,7 @@ class ReadingsController extends BaseController {
         $isBookmarked = UsersLikes::find()
             ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
             ->exists();
+
         if (! $isBookmarked) {
             throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
         }
@@ -693,6 +705,7 @@ class ReadingsController extends BaseController {
             ->from('pmc_paper')
             ->where(['internal_id' => $paper_id])
             ->exists();
+
         if (! $paperExists) {
             throw new \yii\web\NotFoundHttpException('Paper not found.');
         }
@@ -707,6 +720,7 @@ class ReadingsController extends BaseController {
 
         if (! $reading_list->save()) {
             $errors = $reading_list->getFirstErrors();
+
             throw new \yii\web\BadRequestHttpException(reset($errors) ?: 'Could not create reading list.');
         }
 
@@ -738,6 +752,7 @@ class ReadingsController extends BaseController {
         }
 
         $list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+
         if (! $list) {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
@@ -768,6 +783,7 @@ class ReadingsController extends BaseController {
         $isBookmarked = UsersLikes::find()
             ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
             ->exists();
+
         if (! $isBookmarked) {
             throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
         }
@@ -776,6 +792,7 @@ class ReadingsController extends BaseController {
             ->from('pmc_paper')
             ->where(['internal_id' => $paper_id])
             ->exists();
+
         if (! $paperExists) {
             throw new \yii\web\NotFoundHttpException('Paper not found.');
         }
@@ -797,6 +814,7 @@ class ReadingsController extends BaseController {
         foreach (array_diff($desired, $current) as $addId) {
             ReadingListPaper::addPaper((int) $addId, $paper_id);
         }
+
         foreach (array_diff($current, $desired) as $removeId) {
             ReadingListPaper::removePaper((int) $removeId, $paper_id);
         }
