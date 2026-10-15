@@ -25,9 +25,13 @@ $config = [
         'db' => $db,
     ],
     'params' => $params,
+    /*
     'controllerMap' => [
-        'migrate' => 'yii\console\controllers\MigrateController',
+        'fixture' => [ // Fixture generation command line.
+            'class' => 'yii\faker\FixtureController',
+        ],
     ],
+    */
 ];
 
 if (YII_ENV_DEV) {
