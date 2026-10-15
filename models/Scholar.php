@@ -107,30 +107,33 @@ class Scholar extends Model {
 
         // extract forwarded IDs to add to normal lists
         $forwarded_ids = [];
+
         foreach ($records as $r) {
-            if (!empty($r['intid_fwd']) && !$r['is_hidden']) {
+            if (! empty($r['intid_fwd']) && ! $r['is_hidden']) {
                 $forwarded_ids[] = (int) $r['intid_fwd'];
             }
         }
-        if (!empty($forwarded_ids)) {
+
+        if (! empty($forwarded_ids)) {
             $forwarded_dois = (new \yii\db\Query())
                 ->select('doi')
                 ->from('pmc_paper_pids')
                 ->where(['paper_id' => $forwarded_ids])
                 ->column();
-            if (!empty($forwarded_dois)) {
+
+            if (! empty($forwarded_dois)) {
                 $this->dois = array_unique(array_merge($this->dois, array_filter($forwarded_dois)));
             }
         }
 
         // hidden works, or forwarded works, are never counted as missing
         $this->missing_papers = array_values(array_filter($records, function ($r) {
-            return !$r['is_hidden'] && empty($r['intid_fwd']);
+            return ! $r['is_hidden'] && empty($r['intid_fwd']);
         }));
-        
+
         $this->hidden_missing_papers = array_values(array_filter($records, function ($r) {
             // owner sees hidden works AND mapped works here
-            return (bool) $r['is_hidden'] || !empty($r['intid_fwd']);
+            return (bool) $r['is_hidden'] || ! empty($r['intid_fwd']);
         }));
     }
 
@@ -183,6 +186,7 @@ class Scholar extends Model {
 
             // Exclude paper-topic pairs reported as irrelevant by the profile owner.
             $reported_topics_user_id = (int) ($this->researcher->user_id ?? 0);
+
             if ($reported_topics_user_id > 0) {
                 $base_query->leftJoin(
                     'reported_scholar_topics rpt_topic_filter',
@@ -304,7 +308,6 @@ class Scholar extends Model {
             ->limit($limit);
 
         $papers = $papers_query->all();
-        $papers = Notes::decryptPapers($papers);
 
         // get impact scores
         $papers = SearchForm::get_impact_class($papers);
@@ -384,6 +387,7 @@ class Scholar extends Model {
         }
 
         $reported_topics_user_id = (int) ($this->researcher->user_id ?? 0);
+
         if ($reported_topics_user_id > 0) {
             $topics_query->leftJoin(
                 'reported_scholar_topics rpt',
@@ -405,6 +409,7 @@ class Scholar extends Model {
             return $papers;
         }
         $paperIds = array_column($papers, 'internal_id');
+
         if (empty($paperIds)) {
             return $papers;
         }
@@ -413,86 +418,17 @@ class Scholar extends Model {
             ->from('reported_scholar_topics')
             ->where(['user_id' => $profileOwnerUserId, 'paper_id' => $paperIds])
             ->all();
+
         if (empty($reportedRows)) {
             return $papers;
         }
         $reportedMap = [];
+
         foreach ($reportedRows as $row) {
             $reportedMap[(int) $row['paper_id']][(string) $row['topic_id']] = true;
         }
 
         return self::stripReportedConceptsFromPapersByMap($papers, $reportedMap);
-    }
-
-    /**
-     * @param array $reportedMap paper_id => [ topic_id string => true, ... ]
-     */
-    private static function stripReportedConceptsFromPapersByMap(array $papers, array $reportedMap): array {
-        foreach ($papers as &$paper) {
-            if (empty($paper['concepts']) || empty($reportedMap[(int) $paper['internal_id']])) {
-                continue;
-            }
-            $paperReported = $reportedMap[(int) $paper['internal_id']];
-            $paper['concepts'] = array_values(array_filter(
-                $paper['concepts'],
-                static function ($concept) use ($paperReported) {
-                    return ! isset($paperReported[(string) ($concept['id'] ?? '')]);
-                }
-            ));
-        }
-        unset($paper);
-
-        return $papers;
-    }
-
-    private function markReportedTopicsForUser(array $papers) {
-        $viewer_user_id = (int) (Yii::$app->user->id ?? 0);
-        $reported_topics_user_id = (int) ($this->researcher->user_id ?? 0);
-        if ($reported_topics_user_id <= 0 || empty($papers)) {
-            return $papers;
-        }
-        $is_owner_view = ($viewer_user_id > 0 && $viewer_user_id === $reported_topics_user_id);
-
-        $paper_ids = array_column($papers, 'internal_id');
-        if (empty($paper_ids)) {
-            return $papers;
-        }
-
-        $reported_rows = (new \yii\db\Query())
-            ->select(['paper_id', 'topic_id'])
-            ->from('reported_scholar_topics')
-            ->where([
-                'user_id' => $reported_topics_user_id,
-                'paper_id' => $paper_ids,
-            ])
-            ->all();
-
-        if (empty($reported_rows)) {
-            return $papers;
-        }
-
-        $reported_map = [];
-        foreach ($reported_rows as $row) {
-            $reported_map[(int) $row['paper_id']][(string) $row['topic_id']] = true;
-        }
-
-        if (! $is_owner_view) {
-            return self::stripReportedConceptsFromPapersByMap($papers, $reported_map);
-        }
-
-        foreach ($papers as &$paper) {
-            if (empty($paper['concepts']) || empty($reported_map[(int) $paper['internal_id']])) {
-                continue;
-            }
-            $paper_reported_topics = $reported_map[(int) $paper['internal_id']];
-            foreach ($paper['concepts'] as &$concept) {
-                $concept['reported_irrelevant'] = isset($paper_reported_topics[(string) ($concept['id'] ?? '')]);
-            }
-            unset($concept);
-        }
-        unset($paper);
-
-        return $papers;
     }
 
     public function getTagFacets($topics, $tags, $roles, $accesses, $types, $facet_field) {
@@ -799,5 +735,80 @@ class Scholar extends Model {
 
             return 0;
         }
+    }
+
+    /**
+     * @param array $reportedMap paper_id => [ topic_id string => true, ... ]
+     */
+    private static function stripReportedConceptsFromPapersByMap(array $papers, array $reportedMap): array {
+        foreach ($papers as &$paper) {
+            if (empty($paper['concepts']) || empty($reportedMap[(int) $paper['internal_id']])) {
+                continue;
+            }
+            $paperReported = $reportedMap[(int) $paper['internal_id']];
+            $paper['concepts'] = array_values(array_filter(
+                $paper['concepts'],
+                static function ($concept) use ($paperReported) {
+                    return ! isset($paperReported[(string) ($concept['id'] ?? '')]);
+                }
+            ));
+        }
+        unset($paper);
+
+        return $papers;
+    }
+
+    private function markReportedTopicsForUser(array $papers) {
+        $viewer_user_id = (int) (Yii::$app->user->id ?? 0);
+        $reported_topics_user_id = (int) ($this->researcher->user_id ?? 0);
+
+        if ($reported_topics_user_id <= 0 || empty($papers)) {
+            return $papers;
+        }
+        $is_owner_view = ($viewer_user_id > 0 && $viewer_user_id === $reported_topics_user_id);
+
+        $paper_ids = array_column($papers, 'internal_id');
+
+        if (empty($paper_ids)) {
+            return $papers;
+        }
+
+        $reported_rows = (new \yii\db\Query())
+            ->select(['paper_id', 'topic_id'])
+            ->from('reported_scholar_topics')
+            ->where([
+                'user_id' => $reported_topics_user_id,
+                'paper_id' => $paper_ids,
+            ])
+            ->all();
+
+        if (empty($reported_rows)) {
+            return $papers;
+        }
+
+        $reported_map = [];
+
+        foreach ($reported_rows as $row) {
+            $reported_map[(int) $row['paper_id']][(string) $row['topic_id']] = true;
+        }
+
+        if (! $is_owner_view) {
+            return self::stripReportedConceptsFromPapersByMap($papers, $reported_map);
+        }
+
+        foreach ($papers as &$paper) {
+            if (empty($paper['concepts']) || empty($reported_map[(int) $paper['internal_id']])) {
+                continue;
+            }
+            $paper_reported_topics = $reported_map[(int) $paper['internal_id']];
+
+            foreach ($paper['concepts'] as &$concept) {
+                $concept['reported_irrelevant'] = isset($paper_reported_topics[(string) ($concept['id'] ?? '')]);
+            }
+            unset($concept);
+        }
+        unset($paper);
+
+        return $papers;
     }
 }

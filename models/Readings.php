@@ -59,8 +59,6 @@ class Readings extends Model {
             ->limit($pagination->limit)
             ->all();
 
-        $papers = Notes::decryptPapers($papers);
-
         // get impact scores
         $papers = SearchForm::get_impact_class($papers);
         // get concepts and scores
@@ -82,46 +80,6 @@ class Readings extends Model {
      */
     public function getFilteredPaperIds($topics, $tags, $rd_status, $accesses, $types) {
         return array_map('intval', $this->libraryFilteredPaperIdsQuery($topics, $tags, $rd_status, $accesses, $types)->column());
-    }
-
-    /**
-     * Base query of distinct paper_ids in the user's library after filters.
-     * Only papers that still exist in the corpus (pmc_paper + pids) are included,
-     * matching what the results list can actually render.
-     */
-    private function libraryFilteredPaperIdsQuery($topics, $tags, $rd_status, $accesses, $types) {
-        $base_query = (new \yii\db\Query())
-            ->select('users_likes.paper_id')
-            ->from('users_likes')
-            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
-            ->where(['users_likes.user_id' => $this->user->id])
-            ->andWhere(['users_likes.showit' => true]);
-
-        if (! empty($topics)) {
-            $base_query->innerJoin('concepts_to_papers', 'concepts_to_papers.paper_id = users_likes.paper_id')
-                ->andWhere(['concepts_to_papers.concept_id' => $topics]);
-        }
-
-        if (! empty($tags)) {
-            $base_query->innerJoin('tags_to_papers', 'users_likes.paper_id = tags_to_papers.paper_id
-            AND tags_to_papers.user_id = ' . $this->user->id)
-                ->andWhere(['tags_to_papers.tag_id' => $tags]);
-        }
-
-        if (! empty($rd_status)) {
-            $base_query->andWhere(['users_likes.reading_status' => $rd_status]);
-        }
-
-        if (! empty($accesses)) {
-            $base_query->andWhere(['pmc_paper.is_oa' => $accesses]);
-        }
-
-        if (! empty($types)) {
-            $base_query->andWhere(['pmc_paper.type' => $types]);
-        }
-
-        return $base_query->groupBy('paper_id');
     }
 
     /**
@@ -166,8 +124,6 @@ class Readings extends Model {
             ->offset($pagination->offset)
             ->limit($pagination->limit)
             ->all();
-
-        $papers = Notes::decryptPapers($papers);
 
         $papers = SearchForm::get_impact_class($papers);
         $papers = Concepts::getConcepts($papers, 'internal_id');
@@ -214,114 +170,6 @@ class Readings extends Model {
                 'counts' => ArrayHelper::map($type_facets, 'type', 'count'),
             ],
         ];
-    }
-
-    private function readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, $excludeFacet = null) {
-        $ownerId = (int) $this->user->id;
-
-        $base_query = (new \yii\db\Query())
-            ->select('rlp.paper_id')
-            ->from(['rlp' => 'reading_list_papers'])
-            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = rlp.paper_id')
-            ->where(['rlp.reading_list_id' => $readingListId]);
-
-        if (! empty($topics) && $excludeFacet !== 'topic') {
-            $base_query->innerJoin('concepts_to_papers', 'concepts_to_papers.paper_id = rlp.paper_id')
-                ->andWhere(['concepts_to_papers.concept_id' => $topics]);
-        }
-
-        if (! empty($tags) && $excludeFacet !== 'tag') {
-            $base_query->innerJoin(
-                'tags_to_papers',
-                'rlp.paper_id = tags_to_papers.paper_id AND tags_to_papers.user_id = :owner_tags',
-                [':owner_tags' => $ownerId]
-            )->andWhere(['tags_to_papers.tag_id' => $tags]);
-        }
-
-        if (! empty($rd_status) && $excludeFacet !== 'rd_status') {
-            $base_query->innerJoin(
-                'users_likes',
-                'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = :owner_rd AND users_likes.showit = true',
-                [':owner_rd' => $ownerId]
-            )->andWhere(['users_likes.reading_status' => $rd_status]);
-        }
-
-        if (! empty($accesses) && $excludeFacet !== 'access') {
-            $base_query->andWhere(['pmc_paper.is_oa' => $accesses]);
-        }
-        if (! empty($types) && $excludeFacet !== 'type') {
-            $base_query->andWhere(['pmc_paper.type' => $types]);
-        }
-
-        return $base_query->groupBy('rlp.paper_id');
-    }
-
-    private function listTopicFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'topic');
-
-        $query = (new \yii\db\Query())
-            ->select('concepts.id, concepts.display_name, COUNT(concepts.id) as count')
-            ->from(['rlp' => 'reading_list_papers'])
-            ->innerJoin('concepts_to_papers', 'rlp.paper_id = concepts_to_papers.paper_id')
-            ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
-            ->where(['rlp.reading_list_id' => $readingListId])
-            ->andWhere(['rlp.paper_id' => $paperIds]);
-
-        return $query->groupBy('concepts.id')->orderBy('count DESC')->all();
-    }
-
-    private function listTagFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'tag');
-
-        $query = (new \yii\db\Query())
-            ->select('tags.id, tags.name, COUNT(tags.id) as count')
-            ->from(['rlp' => 'reading_list_papers'])
-            ->innerJoin('tags_to_papers', 'rlp.paper_id = tags_to_papers.paper_id AND tags_to_papers.user_id = ' . $ownerId)
-            ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
-            ->where(['rlp.reading_list_id' => $readingListId])
-            ->andWhere(['rlp.paper_id' => $paperIds]);
-
-        return $query->groupBy('tags.id')->orderBy('count DESC')->all();
-    }
-
-    private function listReadingStatusFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'rd_status');
-
-        $query = (new \yii\db\Query())
-            ->select('users_likes.reading_status, COUNT(users_likes.reading_status) as count')
-            ->from(['rlp' => 'reading_list_papers'])
-            ->innerJoin('users_likes', 'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = ' . $ownerId . ' AND users_likes.showit = true')
-            ->where(['rlp.reading_list_id' => $readingListId])
-            ->andWhere(['rlp.paper_id' => $paperIds]);
-
-        return $query->groupBy('users_likes.reading_status')->orderBy('count DESC')->all();
-    }
-
-    private function listAccessFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'access');
-
-        $query = (new \yii\db\Query())
-            ->select('pmc_paper.is_oa, COUNT(*) as count')
-            ->from(['rlp' => 'reading_list_papers'])
-            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
-            ->where(['rlp.reading_list_id' => $readingListId])
-            ->andWhere(['rlp.paper_id' => $paperIds]);
-
-        return $query->groupBy('pmc_paper.is_oa')->orderBy('count DESC')->all();
-    }
-
-    private function listTypeFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'type');
-
-        $query = (new \yii\db\Query())
-            ->select('pmc_paper.type, COUNT(*) as count')
-            ->from(['rlp' => 'reading_list_papers'])
-            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
-            ->where(['rlp.reading_list_id' => $readingListId])
-            ->andWhere(['rlp.paper_id' => $paperIds]);
-
-        return $query->groupBy('pmc_paper.type')->orderBy('count DESC')->all();
     }
 
     public function getTopicFacets($topics, $tags, $rd_status, $accesses, $types, $facet_field) {
@@ -574,5 +422,154 @@ class Readings extends Model {
                 'counts' => ArrayHelper::map($type_facets, 'type', 'count'),
             ],
         ];
+    }
+
+    /**
+     * Base query of distinct paper_ids in the user's library after filters.
+     * Only papers that still exist in the corpus (pmc_paper + pids) are included,
+     * matching what the results list can actually render.
+     */
+    private function libraryFilteredPaperIdsQuery($topics, $tags, $rd_status, $accesses, $types) {
+        $base_query = (new \yii\db\Query())
+            ->select('users_likes.paper_id')
+            ->from('users_likes')
+            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
+            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
+            ->where(['users_likes.user_id' => $this->user->id])
+            ->andWhere(['users_likes.showit' => true]);
+
+        if (! empty($topics)) {
+            $base_query->innerJoin('concepts_to_papers', 'concepts_to_papers.paper_id = users_likes.paper_id')
+                ->andWhere(['concepts_to_papers.concept_id' => $topics]);
+        }
+
+        if (! empty($tags)) {
+            $base_query->innerJoin('tags_to_papers', 'users_likes.paper_id = tags_to_papers.paper_id
+            AND tags_to_papers.user_id = ' . $this->user->id)
+                ->andWhere(['tags_to_papers.tag_id' => $tags]);
+        }
+
+        if (! empty($rd_status)) {
+            $base_query->andWhere(['users_likes.reading_status' => $rd_status]);
+        }
+
+        if (! empty($accesses)) {
+            $base_query->andWhere(['pmc_paper.is_oa' => $accesses]);
+        }
+
+        if (! empty($types)) {
+            $base_query->andWhere(['pmc_paper.type' => $types]);
+        }
+
+        return $base_query->groupBy('paper_id');
+    }
+
+    private function readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, $excludeFacet = null) {
+        $ownerId = (int) $this->user->id;
+
+        $base_query = (new \yii\db\Query())
+            ->select('rlp.paper_id')
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
+            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = rlp.paper_id')
+            ->where(['rlp.reading_list_id' => $readingListId]);
+
+        if (! empty($topics) && $excludeFacet !== 'topic') {
+            $base_query->innerJoin('concepts_to_papers', 'concepts_to_papers.paper_id = rlp.paper_id')
+                ->andWhere(['concepts_to_papers.concept_id' => $topics]);
+        }
+
+        if (! empty($tags) && $excludeFacet !== 'tag') {
+            $base_query->innerJoin(
+                'tags_to_papers',
+                'rlp.paper_id = tags_to_papers.paper_id AND tags_to_papers.user_id = :owner_tags',
+                [':owner_tags' => $ownerId]
+            )->andWhere(['tags_to_papers.tag_id' => $tags]);
+        }
+
+        if (! empty($rd_status) && $excludeFacet !== 'rd_status') {
+            $base_query->innerJoin(
+                'users_likes',
+                'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = :owner_rd AND users_likes.showit = true',
+                [':owner_rd' => $ownerId]
+            )->andWhere(['users_likes.reading_status' => $rd_status]);
+        }
+
+        if (! empty($accesses) && $excludeFacet !== 'access') {
+            $base_query->andWhere(['pmc_paper.is_oa' => $accesses]);
+        }
+
+        if (! empty($types) && $excludeFacet !== 'type') {
+            $base_query->andWhere(['pmc_paper.type' => $types]);
+        }
+
+        return $base_query->groupBy('rlp.paper_id');
+    }
+
+    private function listTopicFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'topic');
+
+        $query = (new \yii\db\Query())
+            ->select('concepts.id, concepts.display_name, COUNT(concepts.id) as count')
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin('concepts_to_papers', 'rlp.paper_id = concepts_to_papers.paper_id')
+            ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
+            ->where(['rlp.reading_list_id' => $readingListId])
+            ->andWhere(['rlp.paper_id' => $paperIds]);
+
+        return $query->groupBy('concepts.id')->orderBy('count DESC')->all();
+    }
+
+    private function listTagFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'tag');
+
+        $query = (new \yii\db\Query())
+            ->select('tags.id, tags.name, COUNT(tags.id) as count')
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin('tags_to_papers', 'rlp.paper_id = tags_to_papers.paper_id AND tags_to_papers.user_id = ' . $ownerId)
+            ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
+            ->where(['rlp.reading_list_id' => $readingListId])
+            ->andWhere(['rlp.paper_id' => $paperIds]);
+
+        return $query->groupBy('tags.id')->orderBy('count DESC')->all();
+    }
+
+    private function listReadingStatusFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'rd_status');
+
+        $query = (new \yii\db\Query())
+            ->select('users_likes.reading_status, COUNT(users_likes.reading_status) as count')
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin('users_likes', 'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = ' . $ownerId . ' AND users_likes.showit = true')
+            ->where(['rlp.reading_list_id' => $readingListId])
+            ->andWhere(['rlp.paper_id' => $paperIds]);
+
+        return $query->groupBy('users_likes.reading_status')->orderBy('count DESC')->all();
+    }
+
+    private function listAccessFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'access');
+
+        $query = (new \yii\db\Query())
+            ->select('pmc_paper.is_oa, COUNT(*) as count')
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
+            ->where(['rlp.reading_list_id' => $readingListId])
+            ->andWhere(['rlp.paper_id' => $paperIds]);
+
+        return $query->groupBy('pmc_paper.is_oa')->orderBy('count DESC')->all();
+    }
+
+    private function listTypeFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
+        $paperIds = $this->readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, 'type');
+
+        $query = (new \yii\db\Query())
+            ->select('pmc_paper.type, COUNT(*) as count')
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
+            ->where(['rlp.reading_list_id' => $readingListId])
+            ->andWhere(['rlp.paper_id' => $paperIds]);
+
+        return $query->groupBy('pmc_paper.type')->orderBy('count DESC')->all();
     }
 }

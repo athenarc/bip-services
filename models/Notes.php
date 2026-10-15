@@ -121,23 +121,6 @@ class Notes extends ActiveRecord {
     }
 
     /**
-     * Decrypt the 'notes' field for a batch of paper records.
-     *
-     * @param array $papers Array of paper associative arrays
-     * @return array
-     */
-    public static function decryptPapers(array $papers) {
-        foreach ($papers as &$paper) {
-            if (isset($paper['notes']) && $paper['notes'] !== null && $paper['notes'] !== '') {
-                $paper['notes'] = self::decrypt($paper['notes']);
-            }
-        }
-        unset($paper);
-
-        return $papers;
-    }
-
-    /**
      * Decrypt notes attribute after model is loaded.
      */
     public function afterFind() {
