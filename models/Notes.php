@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\components\HtmlContentSanitizer;
 use Yii;
 use yii\db\ActiveRecord;
 use yii\db\Query;
@@ -52,7 +53,8 @@ class Notes extends ActiveRecord {
      * Encrypt note text at rest using application-level AES authenticated encryption.
      *
      * @param string|null $plainText
-     * @return string|null Encrypted string with prefix or original value
+     * @return string|null Encrypted string with prefix, or null/'' unchanged
+     * @throws \RuntimeException When the encryption key is missing or encryption fails
      */
     public static function encrypt($plainText) {
         if ($plainText === null || $plainText === '') {
@@ -66,7 +68,7 @@ class Notes extends ActiveRecord {
         $key = self::getKey();
 
         if (empty($key)) {
-            return $plainText;
+            throw new \RuntimeException('notes_encryption_key is not configured; cannot store notes.');
         }
 
         try {
@@ -76,7 +78,7 @@ class Notes extends ActiveRecord {
         } catch (\Exception $e) {
             Yii::error('Failed to encrypt note: ' . $e->getMessage(), __METHOD__);
 
-            return $plainText;
+            throw new \RuntimeException('Failed to encrypt note.', 0, $e);
         }
     }
 
@@ -175,20 +177,30 @@ class Notes extends ActiveRecord {
     /**
      * Update or delete a note for a user and paper.
      * Empty TinyMCE shells are treated as empty and the row is deleted.
+     * Non-empty HTML is sanitized with HtmlContentSanitizer before save.
      *
      * @param int $user_id
      * @param int $paper_id
      * @param string|null $notes_value
+     * @return string Sanitized HTML stored (or '' when deleted/empty)
      */
     public static function updateNotes($user_id, $paper_id, $notes_value) {
         $note = self::findOne(['user_id' => $user_id, 'paper_id' => $paper_id]);
 
-        if (! self::hasContent($notes_value)) {
+        $sanitized = '';
+        if (self::hasContent($notes_value)) {
+            $sanitized = HtmlContentSanitizer::purify((string) $notes_value);
+            if (! self::hasContent($sanitized)) {
+                $sanitized = '';
+            }
+        }
+
+        if ($sanitized === '') {
             if ($note !== null) {
                 $note->delete();
             }
 
-            return;
+            return '';
         }
 
         if ($note === null) {
@@ -197,8 +209,10 @@ class Notes extends ActiveRecord {
             $note->paper_id = $paper_id;
         }
 
-        $note->notes = $notes_value;
+        $note->notes = $sanitized;
         $note->save();
+
+        return $sanitized;
     }
 
     /**

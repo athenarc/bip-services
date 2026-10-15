@@ -280,6 +280,7 @@ $params = [
            ['value' => 'cancer-pilot', 'label' => 'Clinical Knowledge Graph'],
         ]
     ],
+    'notes_encryption_key' => '', // Override in params-local.php (256-bit secret for notes at rest)
 ];
 
 // Merge with local configuration if it exists

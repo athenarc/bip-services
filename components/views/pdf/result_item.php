@@ -1,6 +1,6 @@
 <?php
 
-use app\components\BlogContentSanitizer;
+use app\components\HtmlContentSanitizer;
 use app\components\ConceptPopover;
 use app\components\ImpactIcons;
 use app\models\Involvement;
@@ -226,7 +226,7 @@ $item = $this->context;
                                     <span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-note-sticky"></i> Note</span>
                                     <span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>
                                 </div>
-                                <div class="dialog-balloon-body comic-bubble-body"><?= BlogContentSanitizer::purify($item->notes) ?></div>
+                                <div class="dialog-balloon-body comic-bubble-body"><?= HtmlContentSanitizer::purify($item->notes) ?></div>
                             </div>
                         </div>
                     <?php else: ?>

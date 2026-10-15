@@ -72,44 +72,50 @@ $(document).ready(() => {
     };
 
 
-    // Re-render the note slot dynamically after save without full page reload
-    const renderNoteSlot = function (paperId, rawHtml, plainText) {
-        const loadUrl = `${appBaseUrl}/library/load-notes?paper_id=${paperId}`;
-        let newHtml = '';
-        if (plainText !== '') {
-            newHtml = `
-                <div class="dialog-balloon-wrapper note-bubble-wrapper">
-                    <a class="show-notes note-symbol-btn" id="notes-${paperId}" href="${loadUrl}" title="Click to edit note" aria-label="View and edit note" data-toggle="modal" data-target="#text-editor-modal">
-                        <i class="fa-solid fa-note-sticky"></i>
-                    </a>
-                    <div class="dialog-balloon dialog-balloon--comic dialog-balloon--top comic-note-bubble" role="tooltip" aria-hidden="true">
-                        <div class="dialog-balloon-bridge comic-note-bubble-bridge"></div>
-                        <div class="dialog-balloon-header comic-bubble-header">
-                            <span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-note-sticky"></i> Note</span>
-                            <span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>
-                        </div>
-                        <div class="dialog-balloon-body comic-bubble-body">${rawHtml}</div>
-                    </div>
-                </div>
-            `;
+    // Re-render the note slot dynamically after save without full page reload.
+    // notesHtml must be server-purified (same as SSR HtmlContentSanitizer::purify).
+    const renderNoteSlot = function (paperId, notesHtml, hasContent) {
+        const loadUrl = `${appBaseUrl}/library/load-notes?paper_id=${encodeURIComponent(paperId)}`;
+        let $new;
+
+        if (hasContent && notesHtml) {
+            $new = $(
+                '<div class="dialog-balloon-wrapper note-bubble-wrapper">' +
+                    '<a class="show-notes note-symbol-btn" title="Click to edit note" aria-label="View and edit note" data-toggle="modal" data-target="#text-editor-modal">' +
+                        '<i class="fa-solid fa-note-sticky"></i>' +
+                    '</a>' +
+                    '<div class="dialog-balloon dialog-balloon--comic dialog-balloon--top comic-note-bubble" role="tooltip" aria-hidden="true">' +
+                        '<div class="dialog-balloon-bridge comic-note-bubble-bridge"></div>' +
+                        '<div class="dialog-balloon-header comic-bubble-header">' +
+                            '<span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-note-sticky"></i> Note</span>' +
+                            '<span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>' +
+                        '</div>' +
+                        '<div class="dialog-balloon-body comic-bubble-body"></div>' +
+                    '</div>' +
+                '</div>'
+            );
+            $new.find('a.show-notes').attr({ id: 'notes-' + paperId, href: loadUrl });
+            // Server-purified HTML only (matches ResultItem SSR path)
+            $new.find('.comic-bubble-body').html(notesHtml);
         } else {
-            newHtml = `
-                <a class="show-notes note-btn note-btn-add btn btn-default btn-xs fs-inherit" id="notes-${paperId}" href="${loadUrl}" title="Add note" data-toggle="modal" data-target="#text-editor-modal">
-                    <i class="fa-solid fa-plus note-add-icon"></i> Note
-                </a>
-            `;
+            $new = $(
+                '<a class="show-notes note-btn note-btn-add btn btn-default btn-xs fs-inherit" title="Add note" data-toggle="modal" data-target="#text-editor-modal">' +
+                    '<i class="fa-solid fa-plus note-add-icon"></i> Note' +
+                '</a>'
+            );
+            $new.attr({ id: 'notes-' + paperId, href: loadUrl });
         }
 
         const slot = $(`#notes-slot-${paperId}`);
         if (slot.length) {
-            slot.html(newHtml);
+            slot.empty().append($new);
         } else {
             const btn = $(`#notes-${paperId}`);
             const wrapper = btn.closest('.dialog-balloon-wrapper, .note-bubble-wrapper');
             if (wrapper.length) {
-                wrapper.replaceWith(newHtml);
+                wrapper.replaceWith($new);
             } else if (btn.length) {
-                btn.replaceWith(newHtml);
+                btn.replaceWith($new);
             }
         }
     };
@@ -208,14 +214,16 @@ $(document).ready(() => {
         $.ajax({
             url: `${appBaseUrl}/library/save-notes`,
             type: 'POST',
+            dataType: 'json',
             data: {
                 'notes': ed_content,
                 'paper_id': paperId,
                 _csrf: csrfToken,
             },
             success: function (data) {
-                const plainText = extractPlainText(ed_content);
-                renderNoteSlot(paperId, ed_content, plainText);
+                const notesHtml = (data && data.notes_html) ? data.notes_html : '';
+                const hasContent = !!(data && data.has_content);
+                renderNoteSlot(paperId, notesHtml, hasContent);
             },
             error: function (e) {
                 alert('There was an error processing your request!');

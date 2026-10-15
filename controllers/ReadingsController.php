@@ -872,11 +872,19 @@ class ReadingsController extends BaseController {
      */
 
     public function actionSaveNotes() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
         $user_id = Yii::$app->user->id;
         $paper_id = Yii::$app->request->post('paper_id');
         $notes_value = Yii::$app->request->post('notes');
 
-        Notes::updateNotes($user_id, $paper_id, $notes_value);
+        $sanitized = Notes::updateNotes($user_id, $paper_id, $notes_value);
+
+        return [
+            'success' => true,
+            'notes_html' => $sanitized,
+            'has_content' => Notes::hasContent($sanitized),
+        ];
     }
 
     public function actionGenerateInsights() {
