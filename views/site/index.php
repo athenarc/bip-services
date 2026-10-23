@@ -12,7 +12,6 @@ use app\components\Synonyms;
 use app\components\TopAnnotationsItem;
 use app\components\TopTopicsItem;
 use app\models\SummaryUsage;
-use Yii;
 use yii\bootstrap\Modal;
 use yii\helpers\Html;
 use yii\helpers\Url;

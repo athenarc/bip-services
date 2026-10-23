@@ -8,7 +8,6 @@ use app\components\CookieBox;
 use app\components\EvaluationModeOverlay;
 use app\components\GoogleAnalytics;
 use app\components\Matomo;
-use Yii;
 use yii\bootstrap\Nav;
 use yii\bootstrap\NavBar;
 use yii\helpers\Html;

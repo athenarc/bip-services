@@ -1,7 +1,6 @@
 <?php
 
 use app\components\ReadingListResultItem;
-use Yii;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\widgets\ActiveForm;

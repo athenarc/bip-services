@@ -5,7 +5,6 @@ use app\components\CustomBootstrapRadioList;
 use app\components\PubmedTypesModal;
 use app\models\SpacesAnnotations;
 use wbraganca\dynamicform\DynamicFormWidget;
-use Yii;
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\jui\AutoComplete;

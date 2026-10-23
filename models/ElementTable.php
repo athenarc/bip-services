@@ -70,7 +70,7 @@ class ElementTable extends \yii\db\ActiveRecord {
         return $this->hasMany(ElementTableHeaders::class, ['element_table_id' => 'id'])->orderBy(['id' => SORT_ASC]);
     }
 
-    public function getConfigTable($element_id, $template_id, $user_id) {
+    public static function getConfigTable($element_id, $template_id, $user_id) {
         // eager loading
         $element_config = self::find()->with('elementTableHeaders')->where(['element_id' => $element_id])->one();
 

@@ -4,7 +4,6 @@
  */
 
 use akiraz2\blog\Module;
-use Yii;
 use yii\helpers\Html;
 use yii\widgets\ListView;
 
