@@ -1,15 +1,16 @@
 # Migrate BIP + Inspired PHP 8.5 Docker stack to carolina
 
-On **carolina** the apps live at **`/data/www/bip`** and **`/data/www/inspired`** (no `sbip` / `vbip` trees).
+On **carolina** the apps live at **`/data/www/bip`**, **`/data/www/inspired`**, and **`/data/www/bip-covid-19`** (no `sbip` / `vbip` trees).
 
 Same architecture as andrea: **host Apache** + **Docker PHP 8.5.12-FPM** on `127.0.0.1:9008`.
 Other sites stay on host `mod_php`.
 
 ```text
 Browser → host Apache
-           ├─ /data/www/bip      →  fcgi://127.0.0.1:9008  (Docker php:8.5.12-fpm)
-           ├─ /data/www/inspired →  fcgi://127.0.0.1:9008
-           └─ everything else    →  mod_php
+           ├─ /data/www/bip           →  fcgi://127.0.0.1:9008  (Docker php:8.5.12-fpm)
+           ├─ /data/www/inspired      →  fcgi://127.0.0.1:9008
+           ├─ /data/www/bip-covid-19  →  fcgi://127.0.0.1:9008
+           └─ everything else         →  mod_php
 ```
 
 Ensure carolina’s `/data/www/bip` includes this repo’s `docker/` tree and `docker-compose.php85.yml`.
@@ -44,11 +45,13 @@ Run from a shell on **carolina** with sudo available for the Apache step.
 volumes:
   - /data/www/bip:/data/www/bip
   - /data/www/inspired:/data/www/inspired
+  - /data/www/bip-covid-19:/data/www/bip-covid-19
+  - /run/mysqld:/run/mysqld
   - /data/www/bip/docker/php85/php.ini:/usr/local/etc/php/conf.d/bip.ini:ro
   - /data/www/bip/docker/php85/zz-listen.conf:/usr/local/etc/php-fpm.d/zz-listen.conf:ro
 ```
 
-Apache conf source: [`docker/apache/bip-php85-fpm.conf`](apache/bip-php85-fpm.conf) (Directory blocks for `/data/www/bip` and `/data/www/inspired` only).
+Apache conf source: [`docker/apache/bip-php85-fpm.conf`](apache/bip-php85-fpm.conf) (Directory blocks for `/data/www/bip`, `/data/www/inspired`, and `/data/www/bip-covid-19`).
 
 ### 1. Start PHP 8.5.12-FPM
 

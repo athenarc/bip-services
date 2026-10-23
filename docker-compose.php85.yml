@@ -18,6 +18,7 @@ services:
     volumes:
       - /data/www/bip:/data/www/bip
       - /data/www/inspired:/data/www/inspired
+      - /data/www/bip-covid-19:/data/www/bip-covid-19
       # PDO mysql:host=localhost uses the unix socket (not TCP).
       - /run/mysqld:/run/mysqld
       - /data/www/bip/docker/php85/php.ini:/usr/local/etc/php/conf.d/bip.ini:ro
