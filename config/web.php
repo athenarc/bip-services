@@ -30,18 +30,19 @@ $config = [
             'appendTimestamp' => true,
     ],
     'solr' => [
-        'class' => 'sammaye\solr\Client',
+        'class' => \app\components\SolrClient::class,
         'options' => [
             'endpoint' => [
                 'solr1' => [
                     'host' => $params['solrHost'],
                     'core' => 'prod',
                     'port' => '8983',
-                    'path' => '/solr',
+                    // Solarium 6+: server path is usually '/' and core is separate
+                    'path' => '/',
                     'timeout' => 30,
                 ],
-            ]
-        ]
+            ],
+        ],
     ],
     'request' => [
         // !!! insert a secret key in the following (if it is empty) - this is required by cookie validation
@@ -74,25 +75,14 @@ $config = [
             'errorAction' => 'site/error',
         ],
         'mailer' => [
-            'class' => 'yii\swiftmailer\Mailer',
+            'class' => \yii\symfonymailer\Mailer::class,
             'useFileTransport' => false,
-            //Use this on athena network
+            // SMTP relay on Athena network (STARTTLS on port 25)
             'transport' => [
-                'class' => 'Swift_SmtpTransport',
-
-                //ON ATHENA
+                'scheme' => 'smtp',
                 'host' => $params['mailHost'],
-                'port' => '25',
-
-                //Keep this for all configurations
+                'port' => 25,
                 'encryption' => 'tls',
-                 'streamOptions' => [
-                    'ssl' => [
-                        'allow_self_signed' => true,
-                        'verify_peer' => false,
-                        'verify_peer_name' => false,
-                    ],
-                ],
             ],
         ],
         'log' => [

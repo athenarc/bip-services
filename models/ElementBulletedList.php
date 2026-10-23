@@ -46,7 +46,7 @@ class ElementBulletedList extends \yii\db\ActiveRecord {
         return $this->hasOne(Elements::class, ['id' => 'element_id']);
     }
 
-    public function getConfig($element_id, $template_id, $user_id) {
+    public static function getConfig($element_id, $template_id, $user_id) {
         $config = self::find()->where(['element_id' => $element_id])->one();
 
         // TODO: fetch with one query: outer join

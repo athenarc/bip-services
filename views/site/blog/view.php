@@ -9,7 +9,6 @@
 use akiraz2\blog\Module;
 use akiraz2\blog\traits\IActiveStatus;
 use app\components\HtmlContentSanitizer;
-use Yii;
 use yii\helpers\Html;
 
 \akiraz2\blog\assets\AppAsset::register($this);

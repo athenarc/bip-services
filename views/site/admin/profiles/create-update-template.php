@@ -3,7 +3,6 @@
 use app\models\AdminAccess;
 use app\models\Elements;
 use kartik\select2\Select2;
-use Yii;
 use yii\grid\ActionColumn;
 use yii\grid\GridView;
 use yii\helpers\ArrayHelper;

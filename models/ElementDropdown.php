@@ -67,7 +67,7 @@ class ElementDropdown extends \yii\db\ActiveRecord {
         return $this->hasMany(ElementDropdownOptions::class, ['element_dropdown_id' => 'id']);
     }
 
-    public function getConfigDropdown($element_id, $template_id, $user_id) {
+    public static function getConfigDropdown($element_id, $template_id, $user_id) {
         // eager loading
         $element_config = self::find()->with('elementDropdownOptions')->where(['element_id' => $element_id])->one();
 

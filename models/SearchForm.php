@@ -2,7 +2,7 @@
 
 namespace app\models;
 
-use Wamania\Snowball\English;
+use Wamania\Snowball\Stemmer\English;
 use Yii;
 use yii\base\Model;
 use yii\data\Pagination;

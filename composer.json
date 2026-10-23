@@ -1,7 +1,12 @@
 {
     "name": "yiisoft/yii2-app-basic",
     "description": "Yii 2 Basic Project Template",
-    "keywords": ["yii2", "framework", "basic", "project template"],
+    "keywords": [
+        "yii2",
+        "framework",
+        "basic",
+        "project template"
+    ],
     "homepage": "http://www.yiiframework.com/",
     "type": "project",
     "license": "BSD-3-Clause",
@@ -13,18 +18,25 @@
         "source": "https://github.com/yiisoft/yii2"
     },
     "minimum-stability": "stable",
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "composer",
+            "url": "https://asset-packagist.org"
+        }
+    ],
     "require": {
-        "php": ">=5.4.0",
-        "yiisoft/yii2": ">=2.0.14",
-        "yiisoft/yii2-bootstrap": "*",
-        "yiisoft/yii2-swiftmailer": "*",
+        "php": ">=8.1",
+        "yiisoft/yii2": "~2.0.52",
+        "yiisoft/yii2-bootstrap": "~2.0.0",
+        "yiisoft/yii2-symfonymailer": "~2.0.0",
         "yiisoft/yii2-jui": "^2.0",
         "yiisoft/yii2-sphinx": "^2.0.11",
         "bigpaulie/yii2-social-share": "dev-master",
         "sammaye/yii2-solr": "^1.20",
-        "wamania/php-stemmer": "^1.2",
+        "wamania/php-stemmer": "^1.2|^2.0|^3.0|^4.0",
         "yiisoft/yii2-httpclient": "^2.0",
-        "solarium/solarium": "4.2.0",
+        "solarium/solarium": "^6.3",
         "kartik-v/yii2-widget-datepicker": "dev-master",
         "kartik-v/yii2-field-range": "dev-master",
         "schatzopoulos/yii2-scholar-indicators": "^1.0",
@@ -32,7 +44,8 @@
         "wbraganca/yii2-dynamicform": "*",
         "kartik-v/yii2-widget-select2": "^2.2",
         "kartik-v/yii2-builder": "^1.6",
-        "akiraz2/yii2-blog": "~1.3"
+        "akiraz2/yii2-blog": "~1.3",
+        "ezyang/htmlpurifier": "^4.17"
     },
     "require-dev": {
         "yiisoft/yii2-codeception": "*",
@@ -47,6 +60,9 @@
         "process-timeout": 1800,
         "allow-plugins": {
             "yiisoft/yii2-composer": true
+        },
+        "platform": {
+            "php": "8.5.12"
         }
     },
     "scripts": {

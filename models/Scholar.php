@@ -246,7 +246,7 @@ class Scholar extends Model {
         $impact_data = SearchForm::get_impact_class($impact_data);
 
         // transform work types as needed by the component
-        $work_types = array_flip(array_map(function (&$val) {
+        $work_types = array_flip(array_map(function ($val) {
             return strtolower($val['name']);
         }, Yii::$app->params['work_types']));
 

@@ -80,7 +80,7 @@ class ElementNarratives extends \yii\db\ActiveRecord {
         return $this->hasOne(Elements::class, ['id' => 'element_id']);
     }
 
-    public function getConfigNarrative($element_id, $template_id, $user_id) {
+    public static function getConfigNarrative($element_id, $template_id, $user_id) {
         $element_config = self::find()->where(['element_id' => $element_id])->one();
 
         // get info for narrative instances
@@ -103,7 +103,7 @@ class ElementNarratives extends \yii\db\ActiveRecord {
         return $element_config;
     }
 
-    public function countText($limit_type, $clean_text) {
+    public static function countText($limit_type, $clean_text) {
         if ($limit_type == self::TYPE_WORDS) {
             return str_word_count($clean_text);
         } elseif ($limit_type == self::TYPE_CHARACTERS) {
@@ -113,7 +113,7 @@ class ElementNarratives extends \yii\db\ActiveRecord {
         throw new \Exception('Invalid limit type');
     }
 
-    public function getLimitStatus($text_value, $limit_value) {
+    public static function getLimitStatus($text_value, $limit_value) {
         if ($limit_value && $text_value > $limit_value) {
             return self::COUNT_MESSAGE;
         }
@@ -121,7 +121,7 @@ class ElementNarratives extends \yii\db\ActiveRecord {
         return null;
     }
 
-    public function countMessage($limit_type, $text_value, $limit_value) {
+    public static function countMessage($limit_type, $text_value, $limit_value) {
         return "{$text_value} " . ($limit_value ? "out of {$limit_value} " : '') . "{$limit_type}";
     }
 }

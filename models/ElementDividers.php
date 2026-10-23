@@ -84,7 +84,7 @@ class ElementDividers extends \yii\db\ActiveRecord {
      * @param int $element_id
      * @return ElementDividers|null
      */
-    public function getConfigDivider($element_id) {
+    public static function getConfigDivider($element_id) {
         return self::find()->where(['element_id' => $element_id])->one();
     }
 }
