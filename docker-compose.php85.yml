@@ -1,5 +1,5 @@
-# PHP 8.5-FPM for BIP family + inspired + arc_registry.
-# Host Apache proxies those trees to 127.0.0.1:9008; other sites stay on mod_php 7.4.
+# PHP 8.5-FPM for BIP + Inspired on carolina.
+# Host Apache proxies those trees to 127.0.0.1:9008; other sites stay on mod_php.
 #
 # Start:  docker compose -f docker-compose.php85.yml up -d --build
 # Stop:   docker compose -f docker-compose.php85.yml down
@@ -16,10 +16,9 @@ services:
     # Share host network so MySQL/Solr on 127.0.0.1 and hostnames work unchanged.
     network_mode: host
     volumes:
-      - /data/www/sbip:/data/www/sbip
       - /data/www/bip:/data/www/bip
-      - /data/www/vbip:/data/www/vbip
       - /data/www/inspired:/data/www/inspired
-      - /data/www/arc_registry:/data/www/arc_registry
-      - /data/www/sbip/docker/php85/php.ini:/usr/local/etc/php/conf.d/bip.ini:ro
-      - /data/www/sbip/docker/php85/zz-listen.conf:/usr/local/etc/php-fpm.d/zz-listen.conf:ro
+      # PDO mysql:host=localhost uses the unix socket (not TCP).
+      - /run/mysqld:/run/mysqld
+      - /data/www/bip/docker/php85/php.ini:/usr/local/etc/php/conf.d/bip.ini:ro
+      - /data/www/bip/docker/php85/zz-listen.conf:/usr/local/etc/php-fpm.d/zz-listen.conf:ro

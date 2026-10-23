@@ -34,6 +34,6 @@ RUN sed -i 's|^;clear_env = no|clear_env = no|' /usr/local/etc/php-fpm.d/www.con
 # Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
-WORKDIR /data/www/sbip
+WORKDIR /data/www/bip
 
 COPY docker/php85/php.ini /usr/local/etc/php/conf.d/bip.ini
