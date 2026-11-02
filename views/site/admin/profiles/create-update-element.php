@@ -3,7 +3,7 @@
 use app\models\AdminAccess;
 use app\models\ElementNarratives;
 use app\models\Elements;
-use wbraganca\dynamicform\DynamicFormWidget;
+use kidzen\dynamicform\DynamicFormWidget;
 use yii\helpers\Html;
 use yii\web\View;
 use yii\widgets\ActiveForm;
