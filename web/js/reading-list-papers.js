@@ -269,9 +269,57 @@
     const SortableLib = /** @type {any} */ (window).Sortable;
 
     if ($reorderTbl.length && typeof SortableLib !== 'undefined') {
+        function updatePositionNumbers() {
+            $reorderTbl.find('> .panel').each(function (idx) {
+                $(this).find('.js-reorder-pos-num').text(idx + 1);
+            });
+        }
+
+        function flashItem($panel) {
+            $panel.addClass('reorder-highlight-flash');
+            setTimeout(function () {
+                $panel.removeClass('reorder-highlight-flash');
+            }, 1500);
+            const domEl = $panel.get(0);
+            if (domEl && typeof domEl.scrollIntoView === 'function') {
+                domEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        // For standard card view (<= 200 items), prepend reorder action bar to each card
+        if (!$reorderTbl.hasClass('reading-list-compact-reorder-list')) {
+            $reorderTbl.find('> .panel').each(function (idx) {
+                const $panel = $(this);
+                if ($panel.find('.reading-list-card-reorder-bar').length) {
+                    return;
+                }
+                const bar = $(
+                    '<div class="reading-list-card-reorder-bar">' +
+                        '<div class="reorder-card-drag-handle" title="Drag to reorder">' +
+                            '<i class="fa-solid fa-grip-vertical" aria-hidden="true"></i> ' +
+                            '<span class="reorder-card-pos-badge">#<span class="js-reorder-pos-num">' + (idx + 1) + '</span></span>' +
+                        '</div>' +
+                        '<div class="reorder-card-actions">' +
+                            '<button type="button" class="btn btn-default btn-xs js-reorder-move-top" title="Move to top">' +
+                                '<i class="fa-solid fa-angles-up" aria-hidden="true"></i> Top' +
+                            '</button> ' +
+                            '<button type="button" class="btn btn-default btn-xs js-reorder-move-bottom" title="Move to bottom">' +
+                                '<i class="fa-solid fa-angles-down" aria-hidden="true"></i> Bottom' +
+                            '</button> ' +
+                            '<button type="button" class="btn btn-default btn-xs js-reorder-move-to-pos-btn" title="Move to specific position">' +
+                                '<i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i> Move to...' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>'
+                );
+                $panel.prepend(bar);
+            });
+        }
+
         SortableLib.create($reorderTbl.get(0), {
             animation: 150,
             draggable: '> .panel',
+            handle: $reorderTbl.hasClass('reading-list-compact-reorder-list') ? '.reading-list-compact-handle' : undefined,
             ghostClass: 'sortable-paper-ghost',
             chosenClass: 'sortable-paper-chosen',
             dragClass: 'sortable-paper-drag',
@@ -280,12 +328,88 @@
             },
             onEnd: function () {
                 $reorderTbl.removeClass('is-dragging');
+                updatePositionNumbers();
             }
         });
 
         // Prevent accidental link navigation on click while in reorder mode
         $reorderTbl.on('click', 'a', function (e) {
             e.preventDefault();
+        });
+
+        // Move to Top action
+        $(document).on('click', '.js-reorder-move-top', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const $panel = $(this).closest('.panel');
+            if ($panel.index() === 0) {
+                return;
+            }
+            $panel.prependTo($reorderTbl);
+            updatePositionNumbers();
+            flashItem($panel);
+        });
+
+        // Move to Bottom action
+        $(document).on('click', '.js-reorder-move-bottom', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const $panel = $(this).closest('.panel');
+            const total = $reorderTbl.find('> .panel').length;
+            if ($panel.index() === total - 1) {
+                return;
+            }
+            $panel.appendTo($reorderTbl);
+            updatePositionNumbers();
+            flashItem($panel);
+        });
+
+        // Move to specific position action
+        $(document).on('click', '.js-reorder-move-to-pos-btn', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const $panel = $(this).closest('.panel');
+            const total = $reorderTbl.find('> .panel').length;
+            const currentPos = $panel.index() + 1;
+            const input = window.prompt('Enter target position (1 to ' + total + '):', String(currentPos));
+            if (input === null) {
+                return;
+            }
+            const targetPos = parseInt(String(input).trim(), 10);
+            if (!targetPos || targetPos < 1 || targetPos > total || targetPos === currentPos) {
+                return;
+            }
+
+            if (targetPos === 1) {
+                $panel.prependTo($reorderTbl);
+            } else {
+                const $allPanels = $reorderTbl.find('> .panel');
+                if (targetPos > currentPos) {
+                    $allPanels.eq(targetPos - 1).after($panel);
+                } else {
+                    $allPanels.eq(targetPos - 1).before($panel);
+                }
+            }
+            updatePositionNumbers();
+            flashItem($panel);
+        });
+
+        // Instant search / filter papers in reorder mode
+        $(document).on('input', '#reading-list-reorder-search', function () {
+            const term = String($(this).val() || '').toLowerCase().trim();
+            $reorderTbl.find('> .panel').each(function () {
+                const $panel = $(this);
+                if (!term) {
+                    $panel.show();
+                    return;
+                }
+                const text = $panel.text().toLowerCase();
+                if (text.indexOf(term) !== -1) {
+                    $panel.show();
+                } else {
+                    $panel.hide();
+                }
+            });
         });
 
         $('#reading-list-save-order-btn').on('click', function (e) {

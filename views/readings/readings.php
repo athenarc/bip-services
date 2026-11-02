@@ -76,6 +76,8 @@ $current_reading_list_owner_label = $current_reading_list_owner_label ?? null;
 $hasOwnReadingLists = ! empty($own_reading_lists);
 $hasSavedOthersReadingLists = ! empty($saved_reading_lists_others);
 $can_save_current_list = ! empty($can_save_current_list);
+$is_reordering = ! empty($is_reordering);
+$is_compact_reorder = ! empty($is_compact_reorder);
 $libraryResultCount = (int) ($result['pagination']->totalCount ?? $papers_num);
 $hasActiveLibraryFilters = ! empty($selected_topics) ||
     ! empty($selected_tags) ||
@@ -614,11 +616,19 @@ $renderFacetSection = static function (
     </div>
     <?php if ($papers_num > 0): ?>
         <?php if (!empty($is_reordering)): ?>
-            <div id="reading-list-reorder-banner" class="reading-list-reorder-banner alert alert-info">
+            <div id="reading-list-reorder-banner" class="reading-list-reorder-banner">
                 <div class="reading-list-reorder-banner-content">
-                    <div class="reading-list-reorder-banner-text">
-                        <i class="fa-solid fa-arrow-down-up-across-line" aria-hidden="true"></i>
-                        <strong>Reorder papers:</strong> Drag and drop papers to rearrange them, then click Save order.
+                    <div class="reading-list-reorder-banner-main">
+                        <i class="fa-solid fa-arrow-down-up-across-line reading-list-reorder-icon" aria-hidden="true"></i>
+                        <div class="reading-list-reorder-banner-text">
+                            <?php if (!empty($is_compact_reorder)): ?>
+                                <strong>Compact reordering mode (<?= Yii::$app->formatter->asDecimal($papers_num, 0) ?> papers):</strong>
+                                Drag rows or use the <strong>Top</strong>, <strong>Bottom</strong>, and <strong>Move to...</strong> buttons to rearrange papers quickly.
+                            <?php else: ?>
+                                <strong>Reorder papers:</strong>
+                                Drag cards or use the <strong>Top</strong>, <strong>Bottom</strong>, and <strong>Move to...</strong> buttons to rearrange papers, then click <strong>Save order</strong>.
+                            <?php endif; ?>
+                        </div>
                     </div>
                     <div class="reading-list-reorder-banner-actions">
                         <button type="button" id="reading-list-save-order-btn" class="btn btn-sm btn-success">
@@ -627,6 +637,12 @@ $renderFacetSection = static function (
                         <a href="<?= Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position']) ?>" class="btn btn-sm btn-default" id="reading-list-cancel-order-btn">
                             Cancel
                         </a>
+                    </div>
+                </div>
+                <div class="reading-list-reorder-search-box">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-addon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+                        <input type="text" id="reading-list-reorder-search" class="form-control" placeholder="Quick find paper in list by title or author...">
                     </div>
                 </div>
             </div>
@@ -662,53 +678,86 @@ $renderFacetSection = static function (
                     <?php endif; ?>
                 </div>
             </div>
-            <div id='results_tbl' class='row <?= !empty($is_reordering) ? 'reading-list-reorder-mode' : '' ?>'>
-                <?php foreach ($papers as $paper) {
-                        $pid = (int) $paper['internal_id'];
-                        echo ResultItem::widget([
-                        'impact_indicators' => $impact_indicators,
-                        'internal_id' => $paper['internal_id'],
-                        'edit_perm' => $edit_perm,
-                        'doi' => $paper['doi'],
-                        'title' => $paper['title'],
-                        'authors' => $paper['authors'],
-                        'journal' => $paper['journal'],
-                        'year' => $paper['year'],
-                        'user_id' => isset($current_reading_list)
-                            ? ($paper['liked_by_user_id'] ?? null)
-                            : true,
-                        'concepts' => $paper['concepts'],
-                        'reading_status' => $paper['reading_status'],
-                        'reading_status_choices' => Yii::$app->params['reading_fields'],
-                        'tags' => $paper['tags'],
-                        'notes' => $paper['notes'],
-                        'involvements' => Involvement::getInvolvementFieldsByWorkType($paper['type']),
-                        'involved' => $paper['involvement'],
-                        'pop_score' => $paper['attrank'],
-                        'inf_score' => $paper['pagerank'],
-                        'imp_score' => $paper['3y_cc'],
-                        'cc_score' => $paper['citation_count'],
-                        'pop_class' => $paper['pop_class'],
-                        'inf_class' => $paper['inf_class'],
-                        'imp_class' => $paper['imp_class'],
-                        'cc_class' => $paper['cc_class'],
-                        'is_oa' => $paper['is_oa'],
-                        'type' => $paper['type'],
-                        'software_metadata' => $paper['software_metadata'] ?? null,
-                        'own_reading_lists' => $edit_perm ? $own_reading_lists : [],
-                        'paper_reading_list_ids' => $paper_reading_list_ids[$pid] ?? [],
-                        'current_reading_list_id' => isset($current_reading_list) ? (int) $current_reading_list->id : null,
-                        'bookmark_with_menu' => (bool) $edit_perm,
-                        'show' => [
-                            'concepts' => true,
-                            'tags' => true,
-                            'reading_status' => true,
-                            'notes' => true,
-                            'bookmark' => true,
-                        ]
-                    ]);
-                    } ?>
-            </div>
+            <?php if (!empty($is_compact_reorder)): ?>
+                <div id='results_tbl' class='reading-list-reorder-mode reading-list-compact-reorder-list'>
+                    <?php foreach ($papers as $idx => $paper): ?>
+                        <div id="res_<?= $paper['internal_id'] ?>" class="panel panel-default reading-list-compact-row" data-paper-id="<?= $paper['internal_id'] ?>">
+                            <div class="reading-list-compact-handle" title="Drag to reorder">
+                                <i class="fa-solid fa-grip-vertical" aria-hidden="true"></i>
+                                <span class="reorder-card-pos-badge">#<span class="js-reorder-pos-num"><?= $idx + 1 ?></span></span>
+                            </div>
+                            <div class="reading-list-compact-body">
+                                <span class="reading-list-compact-title" title="<?= Html::encode($paper['title'] ?: 'Untitled publication') ?>">
+                                    <?= Html::encode($paper['title'] ?: 'Untitled publication') ?>
+                                </span>
+                                <span class="reading-list-compact-meta text-muted">
+                                    <?= Html::encode($paper['authors'] ?? '') ?>
+                                    <?= !empty($paper['year']) ? ' (' . Html::encode($paper['year']) . ')' : '' ?>
+                                </span>
+                            </div>
+                            <div class="reading-list-compact-actions">
+                                <button type="button" class="btn btn-default btn-xs js-reorder-move-top" title="Move to top">
+                                    <i class="fa-solid fa-angles-up" aria-hidden="true"></i> Top
+                                </button>
+                                <button type="button" class="btn btn-default btn-xs js-reorder-move-bottom" title="Move to bottom">
+                                    <i class="fa-solid fa-angles-down" aria-hidden="true"></i> Bottom
+                                </button>
+                                <button type="button" class="btn btn-default btn-xs js-reorder-move-to-pos-btn" title="Move to specific position">
+                                    <i class="fa-solid fa-arrow-right-to-bracket" aria-hidden="true"></i> Move to...
+                                </button>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div id='results_tbl' class='row <?= !empty($is_reordering) ? 'reading-list-reorder-mode' : '' ?>'>
+                    <?php foreach ($papers as $paper) {
+                            $pid = (int) $paper['internal_id'];
+                            echo ResultItem::widget([
+                            'impact_indicators' => $impact_indicators,
+                            'internal_id' => $paper['internal_id'],
+                            'edit_perm' => $edit_perm,
+                            'doi' => $paper['doi'],
+                            'title' => $paper['title'],
+                            'authors' => $paper['authors'],
+                            'journal' => $paper['journal'],
+                            'year' => $paper['year'],
+                            'user_id' => isset($current_reading_list)
+                                ? ($paper['liked_by_user_id'] ?? null)
+                                : true,
+                            'concepts' => $paper['concepts'],
+                            'reading_status' => $paper['reading_status'],
+                            'reading_status_choices' => Yii::$app->params['reading_fields'],
+                            'tags' => $paper['tags'],
+                            'notes' => $paper['notes'],
+                            'involvements' => Involvement::getInvolvementFieldsByWorkType($paper['type']),
+                            'involved' => $paper['involvement'],
+                            'pop_score' => $paper['attrank'],
+                            'inf_score' => $paper['pagerank'],
+                            'imp_score' => $paper['3y_cc'],
+                            'cc_score' => $paper['citation_count'],
+                            'pop_class' => $paper['pop_class'],
+                            'inf_class' => $paper['inf_class'],
+                            'imp_class' => $paper['imp_class'],
+                            'cc_class' => $paper['cc_class'],
+                            'is_oa' => $paper['is_oa'],
+                            'type' => $paper['type'],
+                            'software_metadata' => $paper['software_metadata'] ?? null,
+                            'own_reading_lists' => $edit_perm ? $own_reading_lists : [],
+                            'paper_reading_list_ids' => $paper_reading_list_ids[$pid] ?? [],
+                            'current_reading_list_id' => isset($current_reading_list) ? (int) $current_reading_list->id : null,
+                            'bookmark_with_menu' => (bool) $edit_perm,
+                            'show' => [
+                                'concepts' => true,
+                                'tags' => true,
+                                'reading_status' => true,
+                                'notes' => true,
+                                'bookmark' => true,
+                            ]
+                        ]);
+                        } ?>
+                </div>
+            <?php endif; ?>
         </div>
         <?php else: ?>
             <p class="text-center grey-text reading-list-empty-message"><?php if (isset($current_reading_list)): ?>

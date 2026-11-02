@@ -143,9 +143,17 @@ class ReadingsController extends BaseController {
             ((int) $current_reading_list->user_id === (int) $viewer_user_id) &&
             (bool) Yii::$app->request->get('reorder');
 
+        $is_compact_reorder = false;
+
         if ($is_reordering) {
             $topics = $tags = $rd_status = $accesses = $types = null;
             $sort_field = 'position';
+
+            $totalInList = (int) (new \yii\db\Query())
+                ->from('reading_list_papers')
+                ->where(['reading_list_id' => (int) $current_reading_list->id])
+                ->count();
+            $is_compact_reorder = ($totalInList > 200);
         } else {
             $sort_field = Yii::$app->request->get('sort');
 
@@ -174,7 +182,8 @@ class ReadingsController extends BaseController {
                 $accesses,
                 $types,
                 $sort_field,
-                $pageSize
+                $pageSize,
+                $is_compact_reorder
             );
         } else {
             $result = $readings->get($topics, $tags, $rd_status, $accesses, $types, $sort_field);
@@ -377,6 +386,7 @@ class ReadingsController extends BaseController {
             'is_current_list_saved' => $is_current_list_saved,
             'paper_reading_list_ids' => $paper_reading_list_ids,
             'is_reordering' => $is_reordering,
+            'is_compact_reorder' => $is_compact_reorder,
         ]);
     }
 

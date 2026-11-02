@@ -85,7 +85,7 @@ class Readings extends Model {
     /**
      * Papers assigned to a reading list (explicit membership), with optional sidebar filters.
      */
-    public function getByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $sort_field, $pageSize = 20) {
+    public function getByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $sort_field, $pageSize = 20, $compact = false) {
         $impact_fields = Yii::$app->params['impact_fields'];
         $ownerId = (int) $this->user->id;
 
@@ -111,15 +111,25 @@ class Readings extends Model {
             'totalCount' => $papers_num,
         ]);
 
+        $selectFields = $compact
+            ? 'pmc_paper.internal_id, pmc_paper.title, pmc_paper.authors, pmc_paper.year, rlp.position'
+            : 'pmc_paper.*, pmc_paper_pids.doi, notes_to_papers.notes, users_likes.reading_status, users_likes.user_id AS liked_by_user_id, GROUP_CONCAT(DISTINCT tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags';
+
         $papersQuery = (new \yii\db\Query())
-            ->select('pmc_paper.*, pmc_paper_pids.doi, notes_to_papers.notes, users_likes.reading_status, users_likes.user_id AS liked_by_user_id, GROUP_CONCAT(DISTINCT tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags')
+            ->select($selectFields)
             ->from(['rlp' => 'reading_list_papers'])
-            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
-            ->leftJoin('users_likes', 'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = ' . $ownerId . ' AND users_likes.showit = true')
-            ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id AND tags_to_papers.user_id = ' . $ownerId)
-            ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')
-            ->leftJoin('notes_to_papers', 'pmc_paper.internal_id = notes_to_papers.paper_id AND notes_to_papers.user_id = ' . $ownerId)
+            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id');
+
+        if (! $compact) {
+            $papersQuery
+                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('users_likes', 'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = ' . $ownerId . ' AND users_likes.showit = true')
+                ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id AND tags_to_papers.user_id = ' . $ownerId)
+                ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')
+                ->leftJoin('notes_to_papers', 'pmc_paper.internal_id = notes_to_papers.paper_id AND notes_to_papers.user_id = ' . $ownerId);
+        }
+
+        $papersQuery
             ->where(['rlp.paper_id' => $base_query])
             ->andWhere(['rlp.reading_list_id' => $readingListId])
             ->groupBy('pmc_paper.internal_id')
@@ -131,9 +141,11 @@ class Readings extends Model {
 
         $papers = $papersQuery->all();
 
-        $papers = SearchForm::get_impact_class($papers);
-        $papers = Concepts::getConcepts($papers, 'internal_id');
-        $papers = SearchForm::get_concepts_impact_class($papers);
+        if (! $compact) {
+            $papers = SearchForm::get_impact_class($papers);
+            $papers = Concepts::getConcepts($papers, 'internal_id');
+            $papers = SearchForm::get_concepts_impact_class($papers);
+        }
 
         return [
             'pagination' => $pagination,
