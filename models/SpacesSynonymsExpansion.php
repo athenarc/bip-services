@@ -91,7 +91,7 @@ class SpacesSynonymsExpansion extends \yii\db\ActiveRecord {
 
     /**
      * Creates and populates a set of models.
-     * https://github.com/wbraganca/yii2-dynamicform?tab=readme-ov-file#model-class.
+     * https://github.com/kidzen/yii2-dynamicform?tab=readme-ov-file#model-class.
      *
      * @param string $modelClass
      * @param array $multipleModels
@@ -103,9 +103,16 @@ class SpacesSynonymsExpansion extends \yii\db\ActiveRecord {
         $post = Yii::$app->request->post($formName);
         $models = [];
 
+        // Index only persisted rows by id. New models have null id; ArrayHelper::map
+        // drops those keys on PHP 8+, so array_combine() would throw ValueError.
         if (! empty($multipleModels)) {
-            $keys = array_keys(ArrayHelper::map($multipleModels, 'id', 'id'));
-            $multipleModels = array_combine($keys, $multipleModels);
+            $byId = [];
+            foreach ($multipleModels as $existingModel) {
+                if ($existingModel->id !== null && $existingModel->id !== '') {
+                    $byId[$existingModel->id] = $existingModel;
+                }
+            }
+            $multipleModels = $byId;
         }
 
         if ($post && is_array($post)) {

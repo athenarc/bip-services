@@ -23,6 +23,28 @@
         {
             "type": "composer",
             "url": "https://asset-packagist.org"
+        },
+        {
+            "type": "package",
+            "package": {
+                "name": "kidzen/yii2-dynamicform",
+                "version": "2.5.1",
+                "type": "yii2-extension",
+                "dist": {
+                    "url": "https://github.com/kidzen/yii2-dynamicform/archive/refs/tags/2.5.1.zip",
+                    "type": "zip"
+                },
+                "require": {
+                    "yiisoft/yii2": "~2.0.5",
+                    "symfony/css-selector": "*",
+                    "symfony/dom-crawler": "*"
+                },
+                "autoload": {
+                    "psr-4": {
+                        "kidzen\\dynamicform\\": "src"
+                    }
+                }
+            }
         }
     ],
     "require": {
@@ -41,7 +63,7 @@
         "kartik-v/yii2-field-range": "dev-master",
         "schatzopoulos/yii2-scholar-indicators": "^1.0",
         "stefanak-michal/bolt": "==v3.1.4",
-        "wbraganca/yii2-dynamicform": "*",
+        "kidzen/yii2-dynamicform": "2.5.1",
         "kartik-v/yii2-widget-select2": "^2.2",
         "kartik-v/yii2-builder": "^1.6",
         "akiraz2/yii2-blog": "~1.3",
