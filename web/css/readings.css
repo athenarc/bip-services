@@ -845,3 +845,78 @@
     opacity: 1;
     transform: translate(-50%, 0);
 }
+
+/* Reading list paper reordering mode */
+.reading-list-reorder-banner {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 55px;
+    z-index: 1010;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    background-color: #f0fdf4;
+    border: 1px solid #86efac;
+    color: #14532d;
+    padding: 12px 18px;
+    border-radius: 6px;
+}
+
+.reading-list-reorder-banner-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.reading-list-reorder-banner-text {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.reading-list-reorder-banner-text i {
+    color: #16a34a;
+    font-size: 16px;
+}
+
+.reading-list-reorder-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.reading-list-reorder-btn.is-active {
+    color: #16a34a !important;
+}
+
+#results_tbl.reading-list-reorder-mode > .panel {
+    cursor: grab;
+    user-select: none;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+    border-left: 4px solid #16a34a;
+    position: relative;
+}
+
+#results_tbl.reading-list-reorder-mode > .panel:active {
+    cursor: grabbing;
+}
+
+#results_tbl.reading-list-reorder-mode > .panel.sortable-paper-ghost {
+    opacity: 0.35;
+    background-color: #f0fdf4;
+    border: 2px dashed #16a34a;
+}
+
+#results_tbl.reading-list-reorder-mode > .panel.sortable-paper-chosen {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    transform: scale(1.01);
+}
+
+.readings-reorder-sort-label {
+    font-weight: 600;
+    color: #16a34a;
+    margin-left: 4px;
+}
+

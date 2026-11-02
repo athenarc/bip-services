@@ -85,11 +85,13 @@ class Readings extends Model {
     /**
      * Papers assigned to a reading list (explicit membership), with optional sidebar filters.
      */
-    public function getByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $sort_field) {
+    public function getByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $sort_field, $pageSize = 20) {
         $impact_fields = Yii::$app->params['impact_fields'];
         $ownerId = (int) $this->user->id;
 
-        if ($sort_field === 'bookmarked') {
+        if ($sort_field === 'position') {
+            $orderByClause = ['rlp.position' => SORT_ASC, 'pmc_paper.year' => SORT_DESC];
+        } elseif ($sort_field === 'bookmarked') {
             $orderByClause = ['users_likes.bookmarked_at' => SORT_DESC];
         } elseif (isset($impact_fields[$sort_field])) {
             $orderByClause = [$impact_fields[$sort_field] => SORT_DESC];
@@ -103,12 +105,13 @@ class Readings extends Model {
             ->from(['t' => $base_query])
             ->count();
 
+        $effectivePageSize = ($pageSize !== null && $pageSize > 0) ? $pageSize : max(1, (int) $papers_num);
         $pagination = new Pagination([
-            'pageSize' => 20,
+            'pageSize' => $effectivePageSize,
             'totalCount' => $papers_num,
         ]);
 
-        $papers = (new \yii\db\Query())
+        $papersQuery = (new \yii\db\Query())
             ->select('pmc_paper.*, pmc_paper_pids.doi, notes_to_papers.notes, users_likes.reading_status, users_likes.user_id AS liked_by_user_id, GROUP_CONCAT(DISTINCT tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags')
             ->from(['rlp' => 'reading_list_papers'])
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
@@ -120,10 +123,13 @@ class Readings extends Model {
             ->where(['rlp.paper_id' => $base_query])
             ->andWhere(['rlp.reading_list_id' => $readingListId])
             ->groupBy('pmc_paper.internal_id')
-            ->orderBy($orderByClause)
-            ->offset($pagination->offset)
-            ->limit($pagination->limit)
-            ->all();
+            ->orderBy($orderByClause);
+
+        if ($pageSize !== null && $pageSize > 0) {
+            $papersQuery->offset($pagination->offset)->limit($pagination->limit);
+        }
+
+        $papers = $papersQuery->all();
 
         $papers = SearchForm::get_impact_class($papers);
         $papers = Concepts::getConcepts($papers, 'internal_id');

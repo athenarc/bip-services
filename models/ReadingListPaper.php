@@ -113,4 +113,40 @@ class ReadingListPaper extends \yii\db\ActiveRecord {
             ->where(['rlp.paper_id' => $paperId, 'rl.user_id' => $userId])
             ->column());
     }
+
+    /**
+     * Update positions of papers in a reading list according to the given ordered array of paper IDs.
+     *
+     * @param int $readingListId
+     * @param int[] $paperIds
+     * @return bool
+     */
+    public static function updateOrder(int $readingListId, array $paperIds) {
+        $paperIds = array_values(array_unique(array_filter(array_map('intval', $paperIds))));
+        if (empty($paperIds)) {
+            return false;
+        }
+
+        $transaction = \Yii::$app->db->beginTransaction();
+        try {
+            $position = 1;
+            foreach ($paperIds as $pid) {
+                if ($pid <= 0) {
+                    continue;
+                }
+                self::updateAll(
+                    ['position' => $position],
+                    ['reading_list_id' => $readingListId, 'paper_id' => $pid]
+                );
+                $position++;
+            }
+            $transaction->commit();
+
+            return true;
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            throw $e;
+        }
+    }
 }
+

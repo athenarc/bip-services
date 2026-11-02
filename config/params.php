@@ -13,6 +13,7 @@ $params = [
         'year' => 'year',
     ],
     'readings_orderings' => [
+        'position' => 'List order',
         'bookmarked' => 'Date bookmarked',
         'year' => 'Publication year',
         'influence' => 'Influence',

@@ -134,10 +134,24 @@ class ReadingsController extends BaseController {
             unset($orderings['bookmarked']);
         }
 
-        $sort_field = Yii::$app->request->get('sort');
+        if (! isset($current_reading_list)) {
+            unset($orderings['position']);
+        }
 
-        if (! isset($orderings[$sort_field])) {
-            $sort_field = isset($orderings[$default_sort]) ? $default_sort : 'year';
+        $is_reordering = isset($current_reading_list) &&
+            isset($viewer_user_id) &&
+            ((int) $current_reading_list->user_id === (int) $viewer_user_id) &&
+            (bool) Yii::$app->request->get('reorder');
+
+        if ($is_reordering) {
+            $topics = $tags = $rd_status = $accesses = $types = null;
+            $sort_field = 'position';
+        } else {
+            $sort_field = Yii::$app->request->get('sort');
+
+            if (! isset($orderings[$sort_field])) {
+                $sort_field = isset($orderings[$default_sort]) ? $default_sort : 'year';
+            }
         }
 
         // replace empty access with null, indicating unknown
@@ -149,8 +163,9 @@ class ReadingsController extends BaseController {
 
         $readings = new Readings($user);
 
-        // fetch papers in current page
+        // fetch papers in current page (or all papers when in reorder mode)
         if (isset($current_reading_list)) {
+            $pageSize = $is_reordering ? 0 : 20;
             $result = $readings->getByReadingList(
                 (int) $current_reading_list->id,
                 $topics,
@@ -158,7 +173,8 @@ class ReadingsController extends BaseController {
                 $rd_status,
                 $accesses,
                 $types,
-                $sort_field
+                $sort_field,
+                $pageSize
             );
         } else {
             $result = $readings->get($topics, $tags, $rd_status, $accesses, $types, $sort_field);
@@ -360,6 +376,7 @@ class ReadingsController extends BaseController {
             'can_save_current_list' => $can_save_current_list,
             'is_current_list_saved' => $is_current_list_saved,
             'paper_reading_list_ids' => $paper_reading_list_ids,
+            'is_reordering' => $is_reordering,
         ]);
     }
 
@@ -753,6 +770,39 @@ class ReadingsController extends BaseController {
 
         return ['success' => true];
     }
+
+    public function actionAjaxUpdateReadingListPapersOrder() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
+
+        $reading_list_id = (int) Yii::$app->request->post('reading_list_id');
+        $ordered_ids = Yii::$app->request->post('ordered_ids', []);
+
+        if ($reading_list_id <= 0 || ! is_array($ordered_ids)) {
+            throw new \yii\web\BadRequestHttpException('Invalid payload.');
+        }
+
+        $reading_list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+
+        if (! $reading_list) {
+            throw new \yii\web\ForbiddenHttpException('You do not have permission to modify this list.');
+        }
+
+        ReadingListPaper::updateOrder($reading_list_id, $ordered_ids);
+
+        Yii::$app->session->setFlash('success', 'Papers order has been updated.');
+
+        return [
+            'success' => true,
+            'redirect' => Url::to(['/library/list/' . $reading_list->id, 'sort' => 'position']),
+        ];
+    }
+
 
     public function actionAddPaperToReadingList() {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;

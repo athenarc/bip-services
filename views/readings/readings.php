@@ -473,6 +473,7 @@ $renderFacetSection = static function (
                                               data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
                                               data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
                                               data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
+                                              data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
                                               class="grey-link small"
                                               title="Edit current list">
                                             <i class="fa-solid fa-gear fa-2xs" aria-hidden="true"></i>
@@ -487,10 +488,19 @@ $renderFacetSection = static function (
                                               data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
                                               data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
                                               data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
+                                              data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
                                               class="grey-link small"
                                               title="Copy list to new">
                                             <i class="fa-solid fa-copy fa-2xs" aria-hidden="true"></i>
                                         </span>
+                                        <?php if ($papers_num > 1): ?>
+                                            <a href="<?= !empty($is_reordering) ? Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position']) : Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position', 'reorder' => 1]) ?>"
+                                               id="reading-list-reorder-btn"
+                                               class="grey-link small reading-list-reorder-btn <?= !empty($is_reordering) ? 'is-active' : '' ?>"
+                                               title="<?= !empty($is_reordering) ? 'Cancel reordering' : 'Reorder papers in list' ?>">
+                                                <i class="fa-solid fa-arrow-down-up-across-line fa-2xs" aria-hidden="true"></i>
+                                            </a>
+                                        <?php endif; ?>
                                     <?php endif; ?>
                                     <?php if ($readingListFeedUrl !== null): ?>
                                         <span role="button"
@@ -603,6 +613,24 @@ $renderFacetSection = static function (
         </div>
     </div>
     <?php if ($papers_num > 0): ?>
+        <?php if (!empty($is_reordering)): ?>
+            <div id="reading-list-reorder-banner" class="reading-list-reorder-banner alert alert-info">
+                <div class="reading-list-reorder-banner-content">
+                    <div class="reading-list-reorder-banner-text">
+                        <i class="fa-solid fa-arrow-down-up-across-line" aria-hidden="true"></i>
+                        <strong>Reorder papers:</strong> Drag and drop papers to rearrange them, then click Save order.
+                    </div>
+                    <div class="reading-list-reorder-banner-actions">
+                        <button type="button" id="reading-list-save-order-btn" class="btn btn-sm btn-success">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i> Save order
+                        </button>
+                        <a href="<?= Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position']) ?>" class="btn btn-sm btn-default" id="reading-list-cancel-order-btn">
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
         <div id="publications">
             <div class='row readings-results-toolbar'>
                 <div class='col-md-4 col-sm-12 text-left results-header readings-results-left'
@@ -612,25 +640,29 @@ $renderFacetSection = static function (
                      data-page-param="<?= Html::encode($result['pagination']->pageParam) ?>">
                     <span class="js-readings-results-label">
                         <?= Yii::$app->formatter->asDecimal($result['pagination']->totalCount, 0) ?> results
-                        <?php if ($result['pagination']->pageCount > 1): ?>
+                        <?php if (empty($is_reordering) && $result['pagination']->pageCount > 1): ?>
                             (<?= Yii::$app->formatter->asDecimal($result['pagination']->pageCount, 0) ?> pages)
                         <?php endif; ?>
                     </span>
                 </div>
-                <div class='col-md-4 col-sm-12 text-center readings-results-center' id="readings-results-pager"><?= LinkPager::widget([
+                <div class='col-md-4 col-sm-12 text-center readings-results-center' id="readings-results-pager"><?php if (empty($is_reordering)): ?><?= LinkPager::widget([
                     'pagination' => $result['pagination'],
                     'maxButtonCount' => 5,
                     'options' => ['class' => 'pagination bip-link-pager']
-                ]); ?></div>
+                ]); ?><?php endif; ?></div>
                 <div class='col-md-4 col-sm-12 text-right readings-results-right'>
                     <i class="fa-solid fa-arrow-down-wide-short"></i>
-                    <?= Html::dropDownList('sort', $sort_field, $orderings, [
-                        'id' => 'sort-dropdown',
-                        'form' => 'scholar-form',
-                    ]) ?>
+                    <?php if (!empty($is_reordering)): ?>
+                        <span class="readings-reorder-sort-label">List order</span>
+                    <?php else: ?>
+                        <?= Html::dropDownList('sort', $sort_field, $orderings, [
+                            'id' => 'sort-dropdown',
+                            'form' => 'scholar-form',
+                        ]) ?>
+                    <?php endif; ?>
                 </div>
             </div>
-            <div id='results_tbl' class='row'>
+            <div id='results_tbl' class='row <?= !empty($is_reordering) ? 'reading-list-reorder-mode' : '' ?>'>
                 <?php foreach ($papers as $paper) {
                         $pid = (int) $paper['internal_id'];
                         echo ResultItem::widget([
@@ -807,7 +839,18 @@ $renderFacetSection = static function (
                     currently matching your filters will be added to this list.
                 </div>
             <?php endif; ?>
-            <input id="new_reading_list_default_sort" name="new_reading_list_default_sort" type="hidden" value="<?= Html::encode($sort_field) ?>" />
+            <?php
+                $modalSortOptions = Yii::$app->params['readings_orderings'];
+                unset($modalSortOptions['bookmarked']);
+            ?>
+            <div class="form-group bip-focus">
+                <label for="new_reading_list_default_sort">Default sorting:</label>
+                <?= Html::dropDownList('new_reading_list_default_sort', 'year', $modalSortOptions, [
+                    'id' => 'new_reading_list_default_sort',
+                    'class' => 'form-control',
+                ]) ?>
+                <p class="help-block">Choose how papers are sorted by default when opening this list.</p>
+            </div>
             <input id="reading-list-summarize-paper-ids" type="hidden" value='<?= Html::encode($paperIdsForSummary) ?>' />
             <input id="reading-list-summarize-threshold" type="hidden" value="<?= (int) $summaryThreshold ?>" />
         </div>

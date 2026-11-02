@@ -263,4 +263,73 @@
             $input.prop('disabled', false);
         });
     });
+
+    // Reordering mode for reading list papers
+    const $reorderTbl = $('#results_tbl.reading-list-reorder-mode');
+    const SortableLib = /** @type {any} */ (window).Sortable;
+
+    if ($reorderTbl.length && typeof SortableLib !== 'undefined') {
+        SortableLib.create($reorderTbl.get(0), {
+            animation: 150,
+            draggable: '> .panel',
+            ghostClass: 'sortable-paper-ghost',
+            chosenClass: 'sortable-paper-chosen',
+            dragClass: 'sortable-paper-drag',
+            onStart: function () {
+                $reorderTbl.addClass('is-dragging');
+            },
+            onEnd: function () {
+                $reorderTbl.removeClass('is-dragging');
+            }
+        });
+
+        // Prevent accidental link navigation on click while in reorder mode
+        $reorderTbl.on('click', 'a', function (e) {
+            e.preventDefault();
+        });
+
+        $('#reading-list-save-order-btn').on('click', function (e) {
+            e.preventDefault();
+            const $btn = $(this);
+            const listId = currentReadingListId();
+            if (!listId) {
+                return;
+            }
+
+            const orderedPaperIds = [];
+            $reorderTbl.find('> .panel').each(function () {
+                const idAttr = $(this).attr('id') || '';
+                const match = idAttr.match(/^res_(\d+)$/);
+                if (match && match[1]) {
+                    orderedPaperIds.push(parseInt(match[1], 10));
+                }
+            });
+
+            if (!orderedPaperIds.length) {
+                return;
+            }
+
+            $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-pulse fa-fw"></i> Saving...');
+            $('#reading-list-cancel-order-btn').addClass('disabled').css('pointer-events', 'none');
+
+            postListAction(appBaseUrl + '/library/ajax-update-reading-list-papers-order', {
+                reading_list_id: listId,
+                ordered_ids: orderedPaperIds
+            }).done(function (res) {
+                if (res && res.redirect) {
+                    window.location.href = res.redirect;
+                } else {
+                    window.location.href = appBaseUrl + '/library/list/' + listId + '?sort=position';
+                }
+            }).fail(function (xhr) {
+                $btn.prop('disabled', false).html('<i class="fa-solid fa-check"></i> Save order');
+                $('#reading-list-cancel-order-btn').removeClass('disabled').css('pointer-events', '');
+                const msg = (xhr.responseJSON && xhr.responseJSON.message)
+                    ? xhr.responseJSON.message
+                    : 'Could not save the new paper order. Please try again.';
+                window.alert(msg);
+            });
+        });
+    }
 })(jQuery);
+
