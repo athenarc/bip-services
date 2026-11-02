@@ -76,9 +76,19 @@
         window.location.reload();
     }
 
+    function updatePositionNumbers() {
+        const $reorder = $('#results_tbl.reading-list-reorder-mode');
+        if ($reorder.length) {
+            $reorder.find('> .panel').each(function (idx) {
+                $(this).find('.js-reorder-pos-num').text(idx + 1);
+            });
+        }
+    }
+
     function fadeOutPaper(paperId) {
         $('#res_' + paperId).fadeOut(200, function () {
             $(this).remove();
+            updatePositionNumbers();
             const stats = updateResultsCountAfterRemove();
             const remainingOnPage = $('#results_tbl .panel').length;
 
@@ -269,12 +279,6 @@
     const SortableLib = /** @type {any} */ (window).Sortable;
 
     if ($reorderTbl.length && typeof SortableLib !== 'undefined') {
-        function updatePositionNumbers() {
-            $reorderTbl.find('> .panel').each(function (idx) {
-                $(this).find('.js-reorder-pos-num').text(idx + 1);
-            });
-        }
-
         function flashItem($panel) {
             $panel.addClass('reorder-highlight-flash');
             setTimeout(function () {
