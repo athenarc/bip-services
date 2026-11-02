@@ -476,6 +476,7 @@ $renderFacetSection = static function (
                                               data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
                                               data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
                                               data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
+                                              data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
                                               class="grey-link small"
                                               title="Edit current list">
                                             <i class="fa-solid fa-gear fa-2xs" aria-hidden="true"></i>
@@ -491,6 +492,7 @@ $renderFacetSection = static function (
                                               data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
                                               data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
                                               data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
+                                              data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
                                               class="grey-link small"
                                               title="Copy list to new">
                                             <i class="fa-solid fa-copy fa-2xs" aria-hidden="true"></i>
@@ -899,6 +901,19 @@ $renderFacetSection = static function (
                     'class' => 'form-control',
                 ]) ?>
                 <p class="help-block">Choose how papers are sorted by default when opening this list.</p>
+            </div>
+            <div class="form-group bip-focus">
+                <label for="new_reading_list_page_size">Papers per page:</label>
+                <?= Html::dropDownList('new_reading_list_page_size', 20, [
+                    20 => '20 papers per page',
+                    50 => '50 papers per page',
+                    100 => '100 papers per page',
+                    200 => '200 papers per page',
+                ], [
+                    'id' => 'new_reading_list_page_size',
+                    'class' => 'form-control',
+                ]) ?>
+                <p class="help-block">Select pagination size for this list (20 to 200 papers per page).</p>
             </div>
             <input id="reading-list-summarize-paper-ids" type="hidden" value='<?= Html::encode($paperIdsForSummary) ?>' />
             <input id="reading-list-summarize-threshold" type="hidden" value="<?= (int) $summaryThreshold ?>" />

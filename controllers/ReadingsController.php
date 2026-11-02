@@ -173,7 +173,8 @@ class ReadingsController extends BaseController {
 
         // fetch papers in current page (or all papers when in reorder mode)
         if (isset($current_reading_list)) {
-            $pageSize = $is_reordering ? 0 : 20;
+            $listPageSize = $current_reading_list->getEffectivePageSize();
+            $pageSize = $is_reordering ? 0 : $listPageSize;
             $result = $readings->getByReadingList(
                 (int) $current_reading_list->id,
                 $topics,
@@ -563,6 +564,14 @@ class ReadingsController extends BaseController {
 
         if (! empty($posted_sort) && isset(Yii::$app->params['readings_orderings'][$posted_sort])) {
             $reading_list->default_sort = $posted_sort;
+        }
+
+        $posted_page_size = (int) Yii::$app->request->post('new_reading_list_page_size');
+
+        if (in_array($posted_page_size, ReadingList::ALLOWED_PAGE_SIZES, true)) {
+            $reading_list->page_size = $posted_page_size;
+        } elseif (empty($reading_list->page_size)) {
+            $reading_list->page_size = ReadingList::DEFAULT_PAGE_SIZE;
         }
 
         if (! $reading_list->save()) {
