@@ -363,6 +363,135 @@ class ReadingsController extends BaseController {
         ]);
     }
 
+    /**
+     * Atom feed of the most recently added papers of a *public* reading list.
+     *
+     * The feed is generated on the fly from the current database state, so it
+     * is available only while the list exists and is public: as soon as the
+     * list is made private or deleted, this action answers with a 404.
+     */
+    public function actionFeed($reading_list_id) {
+        $reading_list = ReadingList::findOne(['id' => (int) $reading_list_id]);
+
+        if (! $reading_list || (int) $reading_list->is_public !== 1) {
+            throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
+        }
+
+        $list_id = (int) $reading_list->id;
+
+        $rows = (new \yii\db\Query())
+            ->select(['rlp.paper_id', 'rlp.added_at', 'p.title', 'p.authors', 'p.journal', 'p.year', 'ids.doi'])
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin(['p' => 'pmc_paper'], 'p.internal_id = rlp.paper_id')
+            ->innerJoin(['ids' => 'pmc_paper_pids'], 'ids.paper_id = p.internal_id')
+            ->where(['rlp.reading_list_id' => $list_id])
+            ->orderBy(['rlp.added_at' => SORT_DESC, 'rlp.id' => SORT_DESC])
+            ->limit(100)
+            ->all();
+
+        // a paper may have several identifiers; keep one entry per paper (max 50)
+        $entries = [];
+        foreach ($rows as $row) {
+            $pid = (int) $row['paper_id'];
+            if (! isset($entries[$pid])) {
+                $entries[$pid] = $row;
+            }
+            if (count($entries) >= 50) {
+                break;
+            }
+        }
+
+        $toAtomDate = function ($value) {
+            $ts = empty($value) ? false : strtotime($value);
+
+            return gmdate('Y-m-d\TH:i:s\Z', $ts !== false ? $ts : 0);
+        };
+        $clean = function ($value) {
+            // strip characters that are not allowed in XML 1.0
+            return preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', (string) $value) ?? '';
+        };
+
+        $list_url = Url::to(['/' . ReadingList::getReadingListUrl($list_id, $reading_list->slug)], true);
+        $feed_url = Url::to(['/readings/feed', 'reading_list_id' => $list_id], true);
+
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $dom->formatOutput = true;
+
+        $feed = $dom->createElementNS('http://www.w3.org/2005/Atom', 'feed');
+        $dom->appendChild($feed);
+
+        $addText = function (\DOMElement $parent, $name, $text) use ($dom, $clean) {
+            $el = $dom->createElement($name);
+            $el->appendChild($dom->createTextNode($clean($text)));
+            $parent->appendChild($el);
+
+            return $el;
+        };
+        $addLink = function (\DOMElement $parent, $href, $rel = null, $type = null) use ($dom) {
+            $el = $dom->createElement('link');
+            $el->setAttribute('href', $href);
+            if ($rel !== null) {
+                $el->setAttribute('rel', $rel);
+            }
+            if ($type !== null) {
+                $el->setAttribute('type', $type);
+            }
+            $parent->appendChild($el);
+        };
+
+        $first = reset($entries);
+        $feed_updated = $first ? $toAtomDate($first['added_at']) : $toAtomDate(null);
+
+        $addText($feed, 'id', $feed_url);
+        $addText($feed, 'title', $reading_list->title . ' - BIP! Services Library');
+        if (! empty($reading_list->description)) {
+            $addText($feed, 'subtitle', strip_tags($reading_list->description));
+        }
+        $addText($feed, 'updated', $feed_updated);
+        $addLink($feed, $feed_url, 'self', 'application/atom+xml');
+        $addLink($feed, $list_url, 'alternate', 'text/html');
+        $author = $dom->createElement('author');
+        $addText($author, 'name', 'BIP! Services');
+        $feed->appendChild($author);
+
+        foreach ($entries as $pid => $row) {
+            $details_url = Url::to(['/site/details', 'id' => $row['doi']], true);
+
+            $entry = $dom->createElement('entry');
+            $addText($entry, 'id', 'urn:bip:reading-list:' . $list_id . ':paper:' . $pid);
+            $addText($entry, 'title', trim((string) $row['title']) !== '' ? $row['title'] : 'Untitled');
+            $addLink($entry, $details_url, 'alternate', 'text/html');
+            $addText($entry, 'updated', $toAtomDate($row['added_at']));
+
+            $summary = [];
+            if (trim((string) $row['authors']) !== '') {
+                $summary[] = trim($row['authors']);
+            }
+            if (trim((string) $row['journal']) !== '') {
+                $summary[] = trim($row['journal']);
+            }
+            if (! empty($row['year'])) {
+                $summary[] = (string) $row['year'];
+            }
+            if (! empty($row['doi'])) {
+                $summary[] = 'DOI: ' . $row['doi'];
+            }
+            if (! empty($summary)) {
+                $addText($entry, 'summary', implode(' | ', $summary));
+            }
+
+            $feed->appendChild($entry);
+        }
+
+        $response = Yii::$app->response;
+        $response->format = \yii\web\Response::FORMAT_RAW;
+        $response->headers->set('Content-Type', 'application/atom+xml; charset=UTF-8');
+        // short cache so that a list turned private disappears quickly from intermediaries
+        $response->headers->set('Cache-Control', 'public, max-age=300');
+
+        return $dom->saveXML();
+    }
+
     public function actionSaveReadingList() {
         $reading_list_id = Yii::$app->request->post('reading_list_id');
         $user_id = Yii::$app->user->id;

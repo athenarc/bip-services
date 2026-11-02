@@ -128,6 +128,7 @@ $config = [
                 // library pages (canonical)
                 'library' => 'readings/index',
                 'library/list/<reading_list_id:[^/]+>' => 'readings/list',
+                'library/feed/<reading_list_id:\d+>' => 'readings/feed',
                 'library/<action:[\w-]+>' => 'readings/<action>',
 
                 // readings pages (legacy)

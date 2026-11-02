@@ -333,6 +333,58 @@ function updateProfileRoleFacet(listId, involvementId, involvementName, selected
 $(document).ready(() => {
     initializeFacetPreview();
 
+    $(document).on('click', '#reading-list-feed-btn', function (event) {
+        event.preventDefault();
+        const $btn = $(this);
+        const feedUrl = String($btn.attr('data-feed-url') || '');
+        if (!feedUrl) { return; }
+
+        const onCopied = () => {
+            const originalTitle = 'Copy the RSS/Atom feed URL of this list';
+            $btn.addClass('is-copied')
+                .attr('title', 'Feed URL copied!')
+                .attr('data-original-title', 'Feed URL copied!');
+            setTimeout(() => {
+                $btn.removeClass('is-copied')
+                    .attr('title', originalTitle)
+                    .attr('data-original-title', originalTitle);
+            }, 1800);
+
+            // Visible confirmation message
+            let $toast = $('#feed-copied-toast');
+            if (!$toast.length) {
+                $toast = $('<div id="feed-copied-toast" class="feed-copied-toast" role="status" aria-live="polite">'
+                    + '<i class="fa-solid fa-circle-check" aria-hidden="true"></i> Feed URL copied</div>').appendTo('body');
+            }
+            $toast.stop(true, true).addClass('is-visible');
+            setTimeout(() => { $toast.removeClass('is-visible'); }, 2200);
+        };
+
+        const fallbackCopy = () => {
+            const $tmp = $('<textarea readonly>').val(feedUrl).css({ position: 'fixed', top: '-1000px' }).appendTo('body');
+            const el = $tmp.get(0);
+            if (el instanceof HTMLTextAreaElement) {
+                el.select();
+                try {
+                    if (document.execCommand('copy')) {
+                        onCopied();
+                    } else {
+                        window.prompt('Copy the feed URL:', feedUrl);
+                    }
+                } catch (e) {
+                    window.prompt('Copy the feed URL:', feedUrl);
+                }
+            }
+            $tmp.remove();
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(feedUrl).then(onCopied, fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
+    });
+
     $(document).on('click', '#reading-list-visibility-toggle', function (event) {
         event.preventDefault();
         const $btn = $(this);
@@ -361,6 +413,8 @@ $(document).ready(() => {
             },
             success: function () {
                 $btn.attr('data-is-public', newIsPublic ? '1' : '0');
+                // the Atom feed exists only while the list is public
+                $('#reading-list-feed-btn').toggle(!!newIsPublic);
                 const $icon = $btn.find('i');
                 if (newIsPublic) {
                     $icon.removeClass('fa-lock').addClass('fa-lock-open');

@@ -452,8 +452,14 @@
     cursor: not-allowed;
 }
 
-.reading-list-visibility-btn {
+.reading-list-visibility-btn,
+.reading-list-feed-btn {
     cursor: pointer;
+}
+
+.reading-list-feed-btn.is-copied,
+.reading-list-feed-btn.is-copied i {
+    color: var(--main-color, #278f89);
 }
 
 @media (max-width: 767px) {
@@ -808,3 +814,34 @@
     }
 }
 
+
+/* "Feed URL copied" confirmation message */
+.feed-copied-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 2000;
+    transform: translate(-50%, 16px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.feed-copied-toast i {
+    color: #4ade80;
+}
+
+.feed-copied-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}

@@ -12,6 +12,20 @@ use yii\widgets\LinkPager;
 
 $this->title = 'BIP! Services - My Library';
 
+// Atom feed (only for public reading lists): URL used by the feed icon and for browser/reader autodiscovery
+$readingListFeedUrl = null;
+if (isset($current_reading_list)) {
+    $readingListFeedUrl = Url::to(['/readings/feed', 'reading_list_id' => (int) $current_reading_list->id], true);
+    if (! empty($current_reading_list->is_public)) {
+        $this->registerLinkTag([
+            'rel' => 'alternate',
+            'type' => 'application/atom+xml',
+            'title' => $current_reading_list->title . ' (Atom feed)',
+            'href' => $readingListFeedUrl,
+        ]);
+    }
+}
+
 $this->registerJsFile('@web/js/third-party/chartjs/chart_v4.2.0.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/third-party/chartjs/chart_labels_v2.2.0.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/chartjs_radar.js', ['position' => View::POS_HEAD, 'depends' => [\yii\web\JqueryAsset::className()]]);
@@ -37,6 +51,13 @@ $this->registerCssFile('@web/css/readings.css');
 $this->registerCssFile('@web/css/scholar-profile.css');
 $this->registerCssFile('@web/css/on-off-switch.css');
 $this->registerCssFile('@web/css/fixed-sidebar.css');
+$this->registerCssFile('@web/css/library-sidebar-toggle.css');
+// Collapsible side panels. Loaded in <head> so the saved collapsed/expanded state is applied before first paint.
+$this->registerJsFile('@web/js/library-sidebar-toggle.js', [
+    'position' => View::POS_HEAD,
+    'data-lists' => (! Yii::$app->user->isGuest) ? '1' : '0',
+    'data-filters' => ! empty($result['facets']) ? '1' : '0',
+]);
 $this->registerCssFile('@web/css/radarChart.css');
 
 $papers_num = $result['papers_num'];
@@ -61,6 +82,11 @@ $hasActiveLibraryFilters = ! empty($selected_topics) ||
     ! empty($selected_rd_status) ||
     ! empty($selected_accesses) ||
     ! empty($selected_types);
+$activeLibraryFilterCount = array_sum(array_map(
+    function ($selected) { return is_array($selected) ? count($selected) : 0; },
+    [$selected_topics ?? null, $selected_tags ?? null, $selected_rd_status ?? null, $selected_accesses ?? null, $selected_types ?? null]
+));
+$libraryListsContextLabel = isset($current_reading_list) ? (string) $current_reading_list->title : 'All bookmarks';
 $showCreateListFromFiltersBtn = $edit_perm && ! isset($current_reading_list);
 $canCreateListFromFilters = $showCreateListFromFiltersBtn &&
     $hasActiveLibraryFilters &&
@@ -197,8 +223,21 @@ $renderFacetSection = static function (
         <?php if ($canShowReadingListsSidebar || ! empty($result['facets'])): ?>
             <div class="col-md-3 readings-sidebar-col sidebar">
                 <?php if ($canShowReadingListsSidebar): ?>
-                    <div id="toc-panel">
-                        <div class="sidebar-body">
+                    <div id="toc-panel" class="library-panel">
+                        <div class="library-panel-header">
+                            <button type="button"
+                                    class="library-panel-toggle"
+                                    data-library-panel="lists"
+                                    data-library-label="bookmarks and lists"
+                                    aria-controls="toc-panel-body"
+                                    aria-expanded="true">
+                                <i class="fa-solid fa-bookmark library-panel-icon" aria-hidden="true"></i>
+                                <span class="library-panel-title">Bookmarks &amp; lists</span>
+                                <span class="library-panel-context" title="<?= Html::encode($libraryListsContextLabel) ?>"><?= Html::encode($libraryListsContextLabel) ?></span>
+                                <i class="fa-solid fa-chevron-down library-panel-chevron" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="sidebar-body" id="toc-panel-body">
                             <?php $isAllBookmarksActive = ! isset($current_reading_list); ?>
                             <h5 class="toc-heading reading-lists-main-heading <?= $isAllBookmarksActive ? 'is-active' : '' ?>">
                                 <a class="toc-link <?= $isAllBookmarksActive ? 'green-bip' : '' ?>" href="<?= Url::to(['/library/list']) ?>"><strong>All bookmarks</strong></a>
@@ -282,11 +321,22 @@ $renderFacetSection = static function (
                 <?php endif; ?>
 
                 <?php if (! empty($result['facets'])): ?>
-                    <div id="readings-facets-panel" class="readings-facets-panel">
-                        <div class="facets-panel-header">
+                    <div id="readings-facets-panel" class="readings-facets-panel library-panel">
+                        <div class="facets-panel-header library-panel-header">
                             <h5 class="facets-panel-title">
-                                <i class="fa-solid fa-filter main-icon" aria-hidden="true"></i>
-                                <span>Filters</span>
+                                <button type="button"
+                                        class="library-panel-toggle"
+                                        data-library-panel="filters"
+                                        data-library-label="filters"
+                                        aria-controls="readings-facets-panel-body"
+                                        aria-expanded="true">
+                                    <i class="fa-solid fa-filter main-icon library-panel-icon" aria-hidden="true"></i>
+                                    <span class="library-panel-title">Filters</span>
+                                    <?php if ($activeLibraryFilterCount > 0): ?>
+                                        <span class="library-panel-badge" title="<?= (int) $activeLibraryFilterCount ?> active filter(s)"><?= (int) $activeLibraryFilterCount ?></span>
+                                    <?php endif; ?>
+                                    <i class="fa-solid fa-chevron-down library-panel-chevron" aria-hidden="true"></i>
+                                </button>
                             </h5>
                             <?php if ($hasActiveLibraryFilters): ?>
                                 <button type="button"
@@ -298,6 +348,7 @@ $renderFacetSection = static function (
                                 </button>
                             <?php endif; ?>
                         </div>
+                        <div class="library-panel-body" id="readings-facets-panel-body">
                         <?php ActiveForm::begin([
                             'id' => 'scholar-form',
                             'method' => 'get',
@@ -371,6 +422,7 @@ $renderFacetSection = static function (
                                 $facetPreviewLimit
                             ) ?>
                         <?php ActiveForm::end(); ?>
+                        </div>
                     </div>
                 <?php endif; ?>
             </div>
@@ -438,6 +490,17 @@ $renderFacetSection = static function (
                                               class="grey-link small"
                                               title="Copy list to new">
                                             <i class="fa-solid fa-copy fa-2xs" aria-hidden="true"></i>
+                                        </span>
+                                    <?php endif; ?>
+                                    <?php if ($readingListFeedUrl !== null): ?>
+                                        <span role="button"
+                                              id="reading-list-feed-btn"
+                                              class="grey-link small reading-list-feed-btn"
+                                              data-feed-url="<?= Html::encode($readingListFeedUrl) ?>"
+                                              title="Copy the RSS/Atom feed URL of this list"
+                                              aria-label="Copy the RSS/Atom feed URL of this list"
+                                              <?= empty($current_reading_list->is_public) ? 'style="display: none;"' : '' ?>>
+                                            <i class="fa-solid fa-rss fa-2xs" aria-hidden="true"></i>
                                         </span>
                                     <?php endif; ?>
                                 </span>
