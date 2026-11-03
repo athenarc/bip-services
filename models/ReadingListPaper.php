@@ -122,31 +122,44 @@ class ReadingListPaper extends \yii\db\ActiveRecord {
      * @return bool
      */
     public static function updateOrder(int $readingListId, array $paperIds) {
-        $paperIds = array_values(array_unique(array_filter(array_map('intval', $paperIds))));
+        $paperIds = array_values(array_unique(array_filter(
+            array_map('intval', $paperIds),
+            static function ($pid) {
+                return $pid > 0;
+            }
+        )));
         if (empty($paperIds)) {
             return false;
         }
 
-        $transaction = \Yii::$app->db->beginTransaction();
-        try {
-            $position = 1;
-            foreach ($paperIds as $pid) {
-                if ($pid <= 0) {
-                    continue;
-                }
-                self::updateAll(
-                    ['position' => $position],
-                    ['reading_list_id' => $readingListId, 'paper_id' => $pid]
-                );
-                $position++;
-            }
-            $transaction->commit();
+        $db = \Yii::$app->db;
+        $table = $db->quoteTableName(self::tableName());
+        $positionCol = $db->quoteColumnName('position');
+        $paperIdCol = $db->quoteColumnName('paper_id');
+        $readingListIdCol = $db->quoteColumnName('reading_list_id');
 
-            return true;
-        } catch (\Throwable $e) {
-            $transaction->rollBack();
-            throw $e;
+        $params = [':reading_list_id' => $readingListId];
+        $caseParts = [];
+        $inParts = [];
+        foreach ($paperIds as $i => $pid) {
+            $pidParam = ':pid' . $i;
+            $posParam = ':pos' . $i;
+            $caseParts[] = "WHEN {$pidParam} THEN {$posParam}";
+            $inParts[] = $pidParam;
+            $params[$pidParam] = $pid;
+            $params[$posParam] = $i + 1;
         }
+
+        $sql = "UPDATE {$table}
+            SET {$positionCol} = CASE {$paperIdCol}
+                " . implode(' ', $caseParts) . "
+            END
+            WHERE {$readingListIdCol} = :reading_list_id
+              AND {$paperIdCol} IN (" . implode(', ', $inParts) . ')';
+
+        $db->createCommand($sql, $params)->execute();
+
+        return true;
     }
 }
 
