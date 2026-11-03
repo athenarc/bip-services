@@ -1188,6 +1188,42 @@ class SiteController extends BaseController {
     }
 
     /**
+     * Ajax: export current (or stored) search strategy to PRISMA-S / database translations / Haddaway JSON.
+     */
+    public function actionAjaxExportSearchStrategy() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $query = trim((string) Yii::$app->request->post('query', ''));
+        $context = Yii::$app->request->post('context', []);
+        if (is_string($context)) {
+            $decoded = json_decode($context, true);
+            $context = is_array($decoded) ? $decoded : [];
+        }
+        if (! is_array($context)) {
+            $context = [];
+        }
+
+        try {
+            $result = \app\components\SearchStrategy\Exporter::exportAll($query, $context);
+
+            return [
+                'success' => true,
+                'methodsRecord' => $result['methodsRecord'],
+                'haddaway' => $result['haddaway'],
+                'translations' => $result['translations'],
+                'warnings' => $result['warnings'],
+            ];
+        } catch (\Throwable $e) {
+            Yii::error('Failed to export search strategy: ' . $e->getMessage());
+
+            return [
+                'success' => false,
+                'error' => 'Could not export the search strategy. Please try again.',
+            ];
+        }
+    }
+
+    /**
      * Ajax action to save search results (< 3000) into a new Reading List in BIP! Library,
      * along with saving all papers into the user's bookmarks and storing the search strategy.
      */

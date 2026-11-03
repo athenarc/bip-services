@@ -67,11 +67,9 @@ class SearchForm extends Model {
         $this->start_year = intval($start_year);
         $this->end_year = intval($end_year);
 
-        if (! empty($topics)) {
-            $this->topics = array_filter($topics);
-        } else {
-            $this->topics = [];
-        }
+        $this->topics = array_values(array_filter(self::ensureList($topics), static function ($v) {
+            return $v !== null && $v !== '';
+        }));
         $location_parts = explode('-', $location);
         /*
          * Set the selected search to initially empty
@@ -89,12 +87,30 @@ class SearchForm extends Model {
         $this->popularity = $popularity;
         $this->impulse = $impulse;
         $this->cc = $cc;
-        $this->type = $type;
-        $this->is_oa = $is_oa;
-        $this->pubmed_types = $pubmed_types;
-        $this->provided_by = $provided_by;
-        $this->annotations = is_array($annotations) ? $annotations : [];
+        $this->type = self::ensureList($type);
+        $this->is_oa = self::ensureList($is_oa);
+        $this->pubmed_types = self::ensureList($pubmed_types);
+        $this->provided_by = self::ensureList($provided_by);
+        $this->annotations = self::ensureList($annotations);
         $this->space_model = $space_model;
+    }
+
+    /**
+     * Coerce GET/POST multi-value filters to arrays.
+     * Query strings like is_oa=1 (without []) arrive as scalars and would break foreach filters.
+     *
+     * @param mixed $value
+     * @return array
+     */
+    public static function ensureList($value): array {
+        if ($value === null || $value === '' || $value === []) {
+            return [];
+        }
+        if (! is_array($value)) {
+            return [(string) $value];
+        }
+
+        return array_values($value);
     }
 
     /*

@@ -24,26 +24,30 @@ $defaultTitle = ! empty($keywords) ? 'Search: ' . mb_substr($keywords, 0, 85) : 
                     <span aria-hidden="true">&times;</span>
                 </button>
                 <h4 class="modal-title" id="saveResultsToLibraryModalLabel">
-                    <i class="fa-solid fa-floppy-disk text-success" aria-hidden="true"></i> Save Results to BIP! Library
+                    <i class="fa-solid fa-floppy-disk main-green" aria-hidden="true"></i> Save Results to BIP! Library
                 </h4>
             </div>
             <div class="modal-body">
                 <?php if ($isGuest): ?>
-                    <div class="alert alert-warning">
-                        <p><i class="fa fa-lock" aria-hidden="true"></i> You must be logged in to save search results as a list in BIP! Library.</p>
-                        <div style="margin-top: 12px;">
-                            <a href="<?= Url::to(['/site/login']) ?>" class="btn btn-primary btn-sm">Log in</a>
+                    <div class="alert alert-warning" style="margin-top: 0;">
+                        <i class="fa fa-lock" aria-hidden="true"></i>
+                        You must be logged in to save search results as a list in BIP! Library.
+                        <div style="margin-top: 10px;">
+                            <a href="<?= Url::to(['/site/login']) ?>" class="btn btn-default btn-sm main-green">Log in</a>
                             <a href="<?= Url::to(['/site/signup']) ?>" class="btn btn-default btn-sm" style="margin-left: 6px;">Sign up</a>
                         </div>
                     </div>
                 <?php else: ?>
                     <div id="save-library-form-container">
-                        <div class="alert alert-info" style="font-size: 13.5px; line-height: 1.5;">
-                            <p style="margin-bottom: 8px;">
-                                These <strong><span id="save-library-count"><?= number_format($totalCount) ?></span></strong> search results, together with the used search strategy (keywords, filters, etc.), will be used to create a new list of publications in <strong>BIP! Library</strong>.
+                        <div class="alert alert-warning" style="margin-top: 0;">
+                            <p style="margin-top: 0;">
+                                These <strong><span id="save-library-count"><?= number_format($totalCount) ?></span></strong>
+                                search results, together with the used search strategy (keywords, filters, etc.),
+                                will be used to create a new list of publications in <strong>BIP! Library</strong>.
                             </p>
                             <p style="margin-bottom: 0;">
-                                <i class="fa-solid fa-bookmark text-primary" aria-hidden="true"></i> <strong>Note:</strong> All papers in the search results will also be included in your <strong>bookmarks</strong> set.
+                                <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+                                <strong>Note:</strong> All papers in the search results will also be included in your <strong>bookmarks</strong> set.
                             </p>
                         </div>
 
@@ -54,31 +58,31 @@ $defaultTitle = ! empty($keywords) ? 'Search: ' . mb_substr($keywords, 0, 85) : 
                             <input type="text" id="save-library-list-title" class="form-control" maxlength="100" placeholder="e.g. <?= Html::encode($defaultTitle) ?>" value="<?= Html::encode($defaultTitle) ?>" required>
                         </div>
 
-                        <div class="form-group">
+                        <div class="form-group" style="margin-bottom: 0;">
                             <label for="save-library-list-description" class="control-label">Description <span class="text-muted">(optional)</span></label>
                             <textarea id="save-library-list-description" class="form-control" rows="2" placeholder="Optional description for your new reading list"></textarea>
                         </div>
                     </div>
 
                     <div id="save-library-loading" class="text-center" style="display: none; padding: 25px 0;">
-                        <i class="fa fa-spinner fa-spin fa-2x text-primary" aria-hidden="true"></i>
-                        <p style="margin-top: 12px; font-weight: 500; color: #4a5568;">
-                            Creating reading list and adding publications to bookmarks...<br><small class="text-muted">This may take a few moments for large result sets.</small>
+                        <i class="fa fa-spinner fa-spin fa-2x main-green" aria-hidden="true"></i>
+                        <p class="text-muted" style="margin-top: 12px;">
+                            Creating reading list and adding publications to bookmarks...<br>
+                            <small>This may take a few moments for large result sets.</small>
                         </p>
                     </div>
 
                     <div id="save-library-success" style="display: none;">
-                        <div class="alert alert-success" style="margin-bottom: 0;">
-                            <h4 style="margin-top: 0;"><i class="fa fa-check-circle" aria-hidden="true"></i> Reading list created!</h4>
-                            <p>
-                                Your list <strong id="save-library-success-title"></strong> has been created with <strong id="save-library-success-count"></strong> publications in BIP! Library.
-                            </p>
-                            <div style="margin-top: 14px;">
-                                <a href="#" id="save-library-open-list-btn" class="btn btn-success">
-                                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Open list in BIP! Library
-                                </a>
-                            </div>
-                        </div>
+                        <p class="text-muted" style="margin-top: 0;">
+                            <i class="fa fa-check-circle main-green" aria-hidden="true"></i>
+                            Your list <strong id="save-library-success-title"></strong> has been created with
+                            <strong id="save-library-success-count"></strong> publications in BIP! Library.
+                        </p>
+                        <p style="margin-bottom: 0;">
+                            <a href="#" id="save-library-open-list-btn" class="btn btn-default btn-sm main-green">
+                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Open list in BIP! Library
+                            </a>
+                        </p>
                     </div>
                 <?php endif; ?>
             </div>
@@ -87,7 +91,7 @@ $defaultTitle = ! empty($keywords) ? 'Search: ' . mb_substr($keywords, 0, 85) : 
                     <?= $isGuest ? 'Close' : 'Cancel' ?>
                 </button>
                 <?php if (! $isGuest): ?>
-                    <button type="button" class="btn btn-primary" id="save-library-submit-btn">
+                    <button type="button" class="btn btn-custom-color" id="save-library-submit-btn">
                         <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Create List
                     </button>
                 <?php endif; ?>
@@ -95,4 +99,3 @@ $defaultTitle = ! empty($keywords) ? 'Search: ' . mb_substr($keywords, 0, 85) : 
         </div>
     </div>
 </div>
-
