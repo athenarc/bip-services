@@ -563,34 +563,6 @@ namespace app\models;
         ];
         }
 
-        public function getArticlesWithTopic($topic_id) {
-            $paper_ids = (new \yii\db\Query())
-                ->select(['paper_id'])
-                ->from('papers_to_topics_new')
-                ->where(['topic_id' => $topic_id])
-                ->orderBy(['weight' => SORT_DESC])
-                ->limit(50)
-                ->all();
-
-            $paper_ids = array_column($paper_ids, 'paper_id');
-            // print_r(count($paper_ids));
-
-            // get paper details from the database, join with user likes
-            $current_user = (Yii::$app->user->id ? Yii::$app->user->id : 0);
-
-            return (new \yii\db\Query())
-                ->select(['internal_id', 'doi', 'pmc', 'title', 'authors', 'journal', 'year', 'user_id'])
-                ->from('pmc_paper')
-                ->leftJoin('users_likes', 'users_likes.paper_id = pmc_paper.internal_id AND users_likes.user_id = ' . addslashes($current_user) . ' AND showit = true')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
-                ->leftJoin('papers_to_topics_new', 'papers_to_topics_new.paper_id = pmc_paper.internal_id')
-                ->where(['in', 'internal_id', $paper_ids])
-                ->andWhere(['topic_id' => $topic_id])
-                ->groupBy('internal_id')
-                ->orderBy(['weight' => SORT_DESC])
-                ->all();
-        }
-
         public static function getBibtex($doi) {
             $headers = [
             'Accept: application/x-bibtex; charset=utf-8'

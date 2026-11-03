@@ -1477,18 +1477,6 @@ class SiteController extends BaseController {
         ]);
     }
 
-    public function actionGetPapersInTopic() {
-        $topic_id = Yii::$app->request->get('topic_id');
-
-        $papers = Article::getArticlesWithTopic($topic_id);
-        $impact_indicators = Indicators::getImpactIndicatorsAsArray('Work');
-
-        return $this->renderPartial('papers_list', [
-            'papers' => $papers,
-            'impact_indicators' => $impact_indicators
-        ]);
-    }
-
     public function actionDownloadBibtex() {
         if (($gate = $this->enforceHumanGate()) !== null) {
             return $gate;
