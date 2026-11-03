@@ -15,7 +15,7 @@ $this->title = 'BIP! Services - My Library';
 // Atom feed (only for public reading lists): URL used by the feed icon and for browser/reader autodiscovery
 $readingListFeedUrl = null;
 if (isset($current_reading_list)) {
-    $readingListFeedUrl = Url::to(['/readings/feed', 'reading_list_id' => (int) $current_reading_list->id], true);
+    $readingListFeedUrl = Url::to(['/library/feed/' . (int) $current_reading_list->id], true);
     if (! empty($current_reading_list->is_public)) {
         $this->registerLinkTag([
             'rel' => 'alternate',

@@ -440,7 +440,7 @@ class ReadingsController extends BaseController {
         };
 
         $list_url = Url::to(['/' . ReadingList::getReadingListUrl($list_id, $reading_list->slug)], true);
-        $feed_url = Url::to(['/readings/feed', 'reading_list_id' => $list_id], true);
+        $feed_url = Url::to(['/library/feed/' . $list_id], true);
 
         $dom = new \DOMDocument('1.0', 'UTF-8');
         $dom->formatOutput = true;
