@@ -234,34 +234,6 @@ namespace app\models;
             return $paper_views;
         }
 
-        /*
-         * find all journals in the database
-         *
-         * @returns array of journals
-         *
-         * @author Ilias Kanellos
-         */
-        public static function getJournalNamesAutoComplete($expansion, $max_num, $term) {
-            //Check on max num variable. Should be number
-            $max_num == '' ? $max_num = 7 : $max_num;
-            //Get whether to check left or right
-            $expansion = strtolower($expansion);
-
-            if ($expansion == 'left') {
-                $search_type = '%' . $term;
-            } elseif ($expansion == 'right') {
-                $search_type = $term . '%';
-            } else {
-                $search_type = '%' . $term . '%';
-            }
-
-            $journal_names = self::find()->select('journal')->distinct()->
-                         where(['like', 'journal', $search_type, false])->
-                         limit($max_num)->asArray()->all();
-            //Return json. Don't forget to remove any other strings echoed for testing.
-            return json_encode(array_map('array_pop', $journal_names));
-        }
-
         // public static function getCitationCount($pmc_id){
         // 	$result = (new \yii\db\Query())
         // 		->select('citation_count')

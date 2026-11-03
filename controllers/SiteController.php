@@ -13,7 +13,6 @@ use app\models\FeedbackForm;
 use app\models\GraphConnectionFactory;
 use app\models\Indicators;
 use app\models\Involvement;
-use app\models\Journal;
 use app\models\LikeDislikeAnnotations;
 use app\models\LikeDislikeRecords;
 use app\models\LoginForm;
@@ -1246,19 +1245,6 @@ class SiteController extends BaseController {
     /*
      * ##################################################################################################
      */
-
-    /*
-     * Action to get autocomplete results for journal names in a magic search box
-     */
-    public function actionAutoCompleteJournals($expansion, $max_num = 7, $term) {
-        $journal_names = Journal::autocomplete($term, $max_num);
-
-        if (empty($journal_names)) {
-            $journal_names = ['No suggestions found'];
-        }
-
-        return json_encode($journal_names);
-    }
 
     /*
      * Action to get autocomplete results for concept names in a magic search box

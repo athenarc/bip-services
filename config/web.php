@@ -111,7 +111,6 @@ $config = [
                 'author/<author>/<ordering:(popularity|influence)>' => 'site/author',
                 'author/<author>/<page:\d+>' => 'site/author',
                 'author/<author>' => 'site/author',
-                'site/auto-complete-journals/<expansion>/<max_num>' => 'site/auto-complete-journals',
                 'site/auto-complete-concepts/<expansion>/<max_num>' => 'site/auto-complete-concepts',
 
                 // annotation pages
