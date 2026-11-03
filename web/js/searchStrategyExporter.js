@@ -1459,26 +1459,6 @@
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
         });
-
-        // Dynamic visibility toggle for the search strategy button
-        function updateExportButtonVisibility() {
-            const $searchInput = $('#keywords, input[name="keywords"], .search-box').first();
-            const hasQuery = $searchInput.length > 0 && String($searchInput.val() || '').trim().length > 0;
-            const $btns = $('.export-search-strategy-btn');
-            if (hasQuery) {
-                $btns.css('display', 'inline-flex');
-            } else {
-                $btns.hide();
-            }
-        }
-
-        $(document).on('input keyup change paste search', '#keywords, input[name="keywords"], .search-box', updateExportButtonVisibility);
-        $(document).on('reset', '#search-form', () => {
-            setTimeout(updateExportButtonVisibility, 50);
-        });
-
-        // Run initial check
-        updateExportButtonVisibility();
     }
 
     // Auto-initialize when document is ready in browser

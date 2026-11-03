@@ -135,14 +135,15 @@ if ($in_space) {
                             <!-- class sr-only instead of hidden because of Safari browser -->
                             <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
                         </div>
-                        <?php $has_keywords = ! empty(trim((string)$keywords)); ?>
-                        <button type="button" class="btn btn-default export-search-strategy-btn export-search-strategy-trigger" title="Export search strategy" aria-label="Export search strategy"<?= ! $has_keywords ? ' style="display: none;"' : '' ?>>
-                            <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
-                        </button>
-                        <?php if (isset($results['pagination']) && $results['pagination']->totalCount > 0 && $results['pagination']->totalCount < 3000): ?>
-                            <button type="button" class="btn btn-default export-search-strategy-btn save-results-library-trigger" title="Save results in a list in BIP! Library" aria-label="Save results in a list in BIP! Library">
-                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                        <?php if (isset($results['pagination']) && $results['pagination']->totalCount > 0): ?>
+                            <button type="button" class="btn btn-default export-search-strategy-btn export-search-strategy-trigger" title="Export search strategy" aria-label="Export search strategy">
+                                <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
                             </button>
+                            <?php if ($results['pagination']->totalCount < 3000): ?>
+                                <button type="button" class="btn btn-default export-search-strategy-btn save-results-library-trigger" title="Save results in a list in BIP! Library" aria-label="Save results in a list in BIP! Library">
+                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                                </button>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -342,14 +343,6 @@ if ($in_space) {
                                         data-ai-model-label="<?= Html::encode($aiModelLabel) ?>"
                                     >
                                     <i class="fa-solid fa-wand-magic-sparkles"></i> Summarize top results
-                                </button>
-                            <?php endif; ?>
-                            <button type="button" class="btn btn-default btn-sm export-search-strategy-trigger" style="margin-left: 4px;" title="Export search strategy" aria-label="Export search strategy">
-                                <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
-                            </button>
-                            <?php if (isset($results['pagination']) && $results['pagination']->totalCount > 0 && $results['pagination']->totalCount < 3000): ?>
-                                <button type="button" class="btn btn-default btn-sm save-results-library-trigger" style="margin-left: 4px;" title="Save results in a list in BIP! Library" aria-label="Save results in a list in BIP! Library">
-                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
                                 </button>
                             <?php endif; ?>
                         </div>
