@@ -368,6 +368,7 @@
         $('#save-library-success').hide();
         $('#save-library-form-container').show();
         $('#save-library-submit-btn').show().prop('disabled', false);
+        $('#save-library-open-list-btn').hide().attr('href', '#');
         $('#save-library-cancel-btn').text('Cancel');
 
         const $resultsHdr = $('.results-header');
@@ -433,7 +434,9 @@
             if (res && res.success) {
                 $('#save-library-success-title').text(res.list_title || title);
                 $('#save-library-success-count').text(res.count ? Number(res.count).toLocaleString() : '');
-                $('#save-library-open-list-btn').attr('href', res.url || (`${appBase()}/library/list/${res.list_id}`));
+                $('#save-library-open-list-btn')
+                    .attr('href', res.url || (`${appBase()}/library/list/${res.list_id}`))
+                    .show();
                 $('#save-library-success').show();
                 $('#save-library-cancel-btn').text('Close');
             } else {

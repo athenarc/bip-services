@@ -73,15 +73,10 @@ $defaultTitle = ! empty($keywords) ? 'Search: ' . mb_substr($keywords, 0, 85) : 
                     </div>
 
                     <div id="save-library-success" style="display: none;">
-                        <p class="text-muted" style="margin-top: 0;">
+                        <p class="text-muted" style="margin-top: 0; margin-bottom: 0;">
                             <i class="fa fa-check-circle main-green" aria-hidden="true"></i>
                             Your list <strong id="save-library-success-title"></strong> has been created with
                             <strong id="save-library-success-count"></strong> publications in BIP! Library.
-                        </p>
-                        <p style="margin-bottom: 0;">
-                            <a href="#" id="save-library-open-list-btn" class="btn btn-default btn-sm main-green">
-                                <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Open list in BIP! Library
-                            </a>
                         </p>
                     </div>
                 <?php endif; ?>
@@ -94,6 +89,9 @@ $defaultTitle = ! empty($keywords) ? 'Search: ' . mb_substr($keywords, 0, 85) : 
                     <button type="button" class="btn btn-custom-color" id="save-library-submit-btn">
                         <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Create List
                     </button>
+                    <a href="#" id="save-library-open-list-btn" class="btn btn-custom-color" style="display: none;" target="_blank" rel="noopener noreferrer">
+                        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Open list in BIP! Library
+                    </a>
                 <?php endif; ?>
             </div>
         </div>
