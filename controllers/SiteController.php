@@ -1299,11 +1299,11 @@ class SiteController extends BaseController {
             ];
         } catch (\Throwable $e) {
             $transaction->rollBack();
-            Yii::error('Failed to save search results to reading list: ' . $e->getMessage());
+            Yii::error($e, __METHOD__);
 
             return [
                 'success' => false,
-                'error' => 'An error occurred while creating the list: ' . $e->getMessage(),
+                'error' => 'Could not create the list. Please try again.',
             ];
         }
     }
