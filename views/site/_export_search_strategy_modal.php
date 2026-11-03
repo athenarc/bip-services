@@ -43,6 +43,7 @@
 
                 <div class="tab-content" style="padding-top: 12px;">
                     <div role="tabpanel" class="tab-pane active" id="export-tab-methods">
+                        <pre id="export-methods-pre" class="export-preview-box"></pre>
                         <div class="export-action-bar">
                             <button type="button" class="btn btn-default btn-sm export-copy-btn" data-target="#export-methods-pre">
                                 <i class="fa fa-clipboard" aria-hidden="true"></i> Copy for methods
@@ -51,7 +52,6 @@
                                 <i class="fa fa-download" aria-hidden="true"></i> Download JSON (Haddaway et al., 2022)
                             </button>
                         </div>
-                        <pre id="export-methods-pre" class="export-preview-box"></pre>
                         <p class="help-block" style="margin-bottom: 0;">
                             <i class="fa fa-info-circle" aria-hidden="true"></i>
                             Following Haddaway et al. (2022), Campbell Systematic Reviews 18(4): e1288.
