@@ -58,6 +58,8 @@ if (isset($space_model) && $space_model->enable_like_dislike_annotations) {
 }
 
 $this->registerCssFile('@web/css/tags.css');
+$this->registerCssFile('@web/css/search-strategy-export.css', ['depends' => [\app\assets\AppAsset::className()]]);
+$this->registerJsFile('@web/js/searchStrategyExporter.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
 $this->registerJsFile('@web/js/third-party/countUp/countUp_v2.8.0.umd.js', ['depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/indexAnimation.js', ['depends' => [\yii\web\JqueryAsset::className()]]);
@@ -127,10 +129,16 @@ if ($in_space) {
 
             <div class='row'>
                 <div class="col-md-8 col-md-offset-2">
-                    <div class='has-search'>
-                        <?= $form->field($model, 'keywords', $fieldOptions)->input('search', $keywords_params) ?>
-                        <!-- class sr-only instead of hidden because of Safari browser -->
-                        <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                    <div class="search-input-wrapper">
+                        <div class='has-search'>
+                            <?= $form->field($model, 'keywords', $fieldOptions)->input('search', $keywords_params) ?>
+                            <!-- class sr-only instead of hidden because of Safari browser -->
+                            <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                        </div>
+                        <?php $has_keywords = ! empty(trim((string)$keywords)); ?>
+                        <button type="button" class="btn btn-default export-search-strategy-btn export-search-strategy-trigger" title="Export search strategy" aria-label="Export search strategy"<?= ! $has_keywords ? ' style="display: none;"' : '' ?>>
+                            <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -331,6 +339,9 @@ if ($in_space) {
                                     <i class="fa-solid fa-wand-magic-sparkles"></i> Summarize top results
                                 </button>
                             <?php endif; ?>
+                            <button type="button" class="btn btn-default btn-sm export-search-strategy-trigger" style="margin-left: 4px;" title="Export search strategy" aria-label="Export search strategy">
+                                <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
+                            </button>
                         </div>
                     </div>
 
@@ -561,4 +572,6 @@ if ($in_space) {
         ]) ?>
 
     <?php endif; ?>
+
+    <?= $this->render('_export_search_strategy_modal') ?>
 
