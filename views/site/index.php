@@ -139,6 +139,11 @@ if ($in_space) {
                         <button type="button" class="btn btn-default export-search-strategy-btn export-search-strategy-trigger" title="Export search strategy" aria-label="Export search strategy"<?= ! $has_keywords ? ' style="display: none;"' : '' ?>>
                             <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
                         </button>
+                        <?php if (isset($results['pagination']) && $results['pagination']->totalCount > 0 && $results['pagination']->totalCount < 3000): ?>
+                            <button type="button" class="btn btn-default export-search-strategy-btn save-results-library-trigger" title="Save results in a list in BIP! Library" aria-label="Save results in a list in BIP! Library">
+                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                            </button>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -342,6 +347,11 @@ if ($in_space) {
                             <button type="button" class="btn btn-default btn-sm export-search-strategy-trigger" style="margin-left: 4px;" title="Export search strategy" aria-label="Export search strategy">
                                 <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
                             </button>
+                            <?php if (isset($results['pagination']) && $results['pagination']->totalCount > 0 && $results['pagination']->totalCount < 3000): ?>
+                                <button type="button" class="btn btn-default btn-sm save-results-library-trigger" style="margin-left: 4px;" title="Save results in a list in BIP! Library" aria-label="Save results in a list in BIP! Library">
+                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                                </button>
+                            <?php endif; ?>
                         </div>
                     </div>
 
@@ -574,4 +584,5 @@ if ($in_space) {
     <?php endif; ?>
 
     <?= $this->render('_export_search_strategy_modal') ?>
+    <?= $this->render('_save_results_to_library_modal', ['results' => $results, 'keywords' => $keywords]) ?>
 

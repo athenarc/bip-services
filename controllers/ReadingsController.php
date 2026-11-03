@@ -305,7 +305,7 @@ class ReadingsController extends BaseController {
         }
 
         // edit permissions are granted if no reading list is provided OR the user is the owner of the reading list
-        $edit_perm = (isset($current_reading_list) && ($current_reading_list->user_id === $viewer_user_id)) || ! isset($current_reading_list);
+        $edit_perm = (isset($current_reading_list) && isset($viewer_user_id) && ((int) $current_reading_list->user_id === (int) $viewer_user_id)) || ! isset($current_reading_list);
         $is_current_list_saved = isset($current_reading_list) && in_array((int) $current_reading_list->id, $saved_reading_list_ids, true);
         $can_save_current_list = isset($viewer_user_id) &&
             isset($current_reading_list) &&

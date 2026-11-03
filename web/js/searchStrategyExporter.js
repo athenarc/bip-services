@@ -846,6 +846,25 @@
     // 6. Methods Record & Haddaway JSON Serializers
     // =========================================================================
 
+    function formatSearchTimestamp(d) {
+        const dateObj = (d instanceof Date && !isNaN(d.getTime())) ? d : new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const YYYY = dateObj.getFullYear();
+        const MM = pad(dateObj.getMonth() + 1);
+        const DD = pad(dateObj.getDate());
+        const hh = pad(dateObj.getHours());
+        const mm = pad(dateObj.getMinutes());
+        const ss = pad(dateObj.getSeconds());
+
+        const offsetMin = -dateObj.getTimezoneOffset();
+        const sign = offsetMin >= 0 ? '+' : '-';
+        const offsetH = pad(Math.floor(Math.abs(offsetMin) / 60));
+        const offsetM = pad(Math.abs(offsetMin) % 60);
+        const tzString = `UTC${sign}${offsetH}:${offsetM}`;
+
+        return `${YYYY}-${MM}-${DD} ${hh}:${mm}:${ss} (${tzString})`;
+    }
+
     class MethodsRecordSerializer {
         static serialize(context = {}) {
             const lines = [];
@@ -855,7 +874,7 @@
             lines.push('SEARCH STRATEGY REPORT (PRISMA-S)');
             lines.push(divider);
             lines.push(`Database / Search Engine: BIP! Finder (https://bip.imsi.athenarc.gr)`);
-            lines.push(`Date & Time of Search:   ${context.searchTimestamp || new Date().toISOString()}`);
+            lines.push(`Date & Time of Search:   ${context.searchTimestamp || formatSearchTimestamp()}`);
             lines.push(`Total Results Retrieved: ${context.totalResults ? context.totalResults.toLocaleString() : '0'}`);
             lines.push('');
             lines.push('DATA SOURCE & SNAPSHOT');
@@ -949,7 +968,7 @@
                 search_string: context.query || '',
                 date: {
                     search_conducted: today,
-                    search_timestamp: context.searchTimestamp || new Date().toISOString(),
+                    search_timestamp: context.searchTimestamp || formatSearchTimestamp(),
                     data_snapshot: context.dataSnapshotDate || '2026-10-08',
                 },
                 results_count: context.totalResults || 0,
@@ -1135,13 +1154,16 @@
                 type: selectedTypes,
                 is_oa: selectedOa,
                 totalResults: totalCount,
-                searchTimestamp: new Date().toLocaleString(),
+                searchTimestamp: formatSearchTimestamp(),
                 openaireGraphVersion: 'v6.0.0',
                 dataSnapshotDate: '2026-10-08',
             };
 
             const result = Exporter.exportAll(query, context);
+            populateExportModal(result, null);
+        });
 
+        function populateExportModal(result, finderUrl) {
             // Populate Modal UI
             $('#export-methods-pre').text(result.methodsRecord);
             $('#export-pubmed-pre').text(result.translations.pubmed.query);
@@ -1158,8 +1180,242 @@
             // Store JSON data on download button
             $('#export-download-json-btn').data('json-content', result.haddaway.json);
 
+            // Configure Finder re-run button
+            if (finderUrl) {
+                $('#export-search-again-btn').attr('href', finderUrl).show();
+            } else {
+                $('#export-search-again-btn').hide();
+            }
+
             // Show modal
             $('#exportSearchStrategyModal').modal('show');
+        }
+
+        function buildFinderSearchUrl(searchParams) {
+            const baseUrl = (typeof window.appBaseUrl === 'string')
+                ? window.appBaseUrl
+                : ((typeof appBaseUrl === 'string') ? appBaseUrl : '');
+            const target = `${baseUrl }/site/index`;
+            if (!searchParams) {
+                return target;
+            }
+            const clean = {};
+            Object.keys(searchParams).forEach(k => {
+                const v = searchParams[k];
+                if (v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0)) {
+                    clean[k] = v;
+                }
+            });
+            const qs = $.param(clean);
+            return target + (qs ? `?${ qs}` : '');
+        }
+
+        function gatherCurrentSearchStrategy() {
+            const $searchInput = $('#search-form input[name*="keywords"]');
+            const searchVal = $searchInput.val();
+            const query = typeof searchVal === 'string' ? searchVal.trim() : String(searchVal || '').trim();
+
+            const startYearVal = parseInt(String($('#start_year_input').val() || ''), 10) || 0;
+            const endYearVal = parseInt(String($('#end_year_input').val() || ''), 10) || 0;
+
+            const selectedTypes = [];
+            $('input[name*="type"]:checked').each(function () {
+                const label = $(this).closest('label').text().trim();
+                selectedTypes.push(label || $(this).val());
+            });
+
+            const selectedOa = [];
+            $('input[name*="is_oa"]:checked').each(function () {
+                const label = $(this).closest('label').text().trim();
+                selectedOa.push(label || $(this).val());
+            });
+
+            let totalCount = 0;
+            const $resultsHdr = $('.results-header');
+            if ($resultsHdr.length) {
+                const text = $resultsHdr.text().replace(/,/g, '');
+                const m = text.match(/(\d+)\s+results/i);
+                if (m && m[1]) {
+                    totalCount = parseInt(m[1], 10);
+                }
+            }
+
+            const context = {
+                start_year: startYearVal,
+                end_year: endYearVal,
+                type: selectedTypes,
+                is_oa: selectedOa,
+                totalResults: totalCount,
+                searchTimestamp: formatSearchTimestamp(),
+                openaireGraphVersion: 'v6.0.0',
+                dataSnapshotDate: '2026-10-08',
+            };
+
+            const searchParams = {};
+            const formData = $('#search-form').serializeArray();
+            formData.forEach(item => {
+                if (!item.name || item.value === '' || item.name === '_csrf') {
+                    return;
+                }
+                let key = item.name;
+                const match = key.match(/\[([^\]]+)\]/);
+                if (match) {
+                    key = match[1];
+                }
+                if (searchParams[key]) {
+                    if (Array.isArray(searchParams[key])) {
+                        searchParams[key].push(item.value);
+                    } else {
+                        searchParams[key] = [searchParams[key], item.value];
+                    }
+                } else {
+                    searchParams[key] = item.value;
+                }
+            });
+
+            const finderUrl = buildFinderSearchUrl(searchParams);
+
+            return {
+                query,
+                context,
+                search_params: searchParams,
+                finder_url: finderUrl,
+            };
+        }
+
+        // View search strategy from a Reading List header
+        $(document).on('click', '.reading-list-strategy-trigger', function (e) {
+            e.preventDefault();
+            const raw = $(this).attr('data-strategy') || $(this).data('strategy');
+            if (!raw) {
+                return;
+            }
+            let strategy = raw;
+            if (typeof strategy === 'string') {
+                try {
+                    strategy = JSON.parse(strategy);
+                } catch (err) {
+                    return;
+                }
+            }
+            if (!strategy || !strategy.query) {
+                return;
+            }
+
+            const result = Exporter.exportAll(strategy.query, strategy.context || {});
+            const finderUrl = strategy.finder_url
+                || (strategy.search_params ? buildFinderSearchUrl(strategy.search_params) : null);
+            populateExportModal(result, finderUrl);
+        });
+
+        // Trigger Save results to BIP! Library modal
+        $(document).on('click', '.save-results-library-trigger', e => {
+            e.preventDefault();
+            $('#save-library-error-msg').hide().empty();
+            $('#save-library-loading').hide();
+            $('#save-library-success').hide();
+            $('#save-library-form-container').show();
+            $('#save-library-submit-btn').show().prop('disabled', false);
+            $('#save-library-cancel-btn').text('Cancel');
+
+            const $resultsHdr = $('.results-header');
+            if ($resultsHdr.length) {
+                const text = $resultsHdr.text().replace(/,/g, '');
+                const m = text.match(/(\d+)\s+results/i);
+                if (m && m[1]) {
+                    $('#save-library-count').text(Number(m[1]).toLocaleString());
+                }
+            }
+
+            $('#saveResultsToLibraryModal').modal('show');
+        });
+
+        // Submit Save results to BIP! Library
+        $(document).on('click', '#save-library-submit-btn', () => {
+            const title = String($('#save-library-list-title').val() || '').trim();
+            if (!title) {
+                $('#save-library-error-msg').text('Please enter a title for the reading list.').show();
+                $('#save-library-list-title').focus();
+                return;
+            }
+
+            const description = String($('#save-library-list-description').val() || '').trim();
+            const strategy = gatherCurrentSearchStrategy();
+
+            $('#save-library-error-msg').hide().empty();
+            $('#save-library-form-container').hide();
+            $('#save-library-submit-btn').prop('disabled', true).hide();
+            $('#save-library-loading').show();
+
+            const postData = {
+                title,
+                description,
+                search_strategy: JSON.stringify(strategy),
+            };
+
+            const formSerialized = $('#search-form').serializeArray();
+            formSerialized.forEach(item => {
+                if (item.name && item.name !== '_csrf' && !(item.name in postData)) {
+                    postData[item.name] = item.value;
+                }
+            });
+
+            const token = $('meta[name="csrf-token"]').attr('content') ||
+                (window.yii && window.yii.getCsrfToken ? window.yii.getCsrfToken() : '');
+            if (token) {
+                postData._csrf = token;
+            }
+
+            let queryString = window.location.search || '';
+            if (!queryString && strategy && strategy.bip_finder && strategy.bip_finder.query) {
+                const params = {
+                    keywords: strategy.bip_finder.query,
+                };
+                if (strategy.bip_finder.filters) {
+                    if (strategy.bip_finder.filters.start_year) {
+                        params.start_year = strategy.bip_finder.filters.start_year;
+                    }
+                    if (strategy.bip_finder.filters.end_year) {
+                        params.end_year = strategy.bip_finder.filters.end_year;
+                    }
+                }
+                queryString = `?${ $.param(params)}`;
+            }
+            const spaceVal = $('#space_url_suffix').val();
+            if (spaceVal && !queryString.includes('space_url_suffix=')) {
+                const joinChar = queryString ? '&' : '?';
+                queryString = `${queryString}${joinChar}space_url_suffix=${encodeURIComponent(spaceVal)}`;
+            }
+
+            const baseUrl = (typeof window.appBaseUrl === 'string')
+                ? window.appBaseUrl
+                : ((typeof appBaseUrl === 'string') ? appBaseUrl : '');
+
+            $.ajax({
+                url: `${baseUrl }/site/ajax-save-search-results-to-list${queryString}`,
+                type: 'POST',
+                dataType: 'json',
+                data: postData,
+            }).done(res => {
+                $('#save-library-loading').hide();
+                if (res && res.success) {
+                    $('#save-library-success-title').text(res.list_title || title);
+                    $('#save-library-success-count').text(res.count ? Number(res.count).toLocaleString() : '');
+                    $('#save-library-open-list-btn').attr('href', res.url || (`${baseUrl }/library/list/${ res.list_id}`));
+                    $('#save-library-success').show();
+                    $('#save-library-cancel-btn').text('Close');
+                } else {
+                    $('#save-library-form-container').show();
+                    $('#save-library-submit-btn').show().prop('disabled', false);
+                    $('#save-library-error-msg').text(res && res.error ? res.error : 'Failed to save results.').show();
+                }
+            }).fail(xhr => {
+                $('#save-library-loading').hide();
+                $('#save-library-form-container').show();
+                $('#save-library-submit-btn').show().prop('disabled', false);
+                const msg = (xhr.responseJSON && xhr.responseJSON.error) || 'A network error occurred. Please try again.';
+                $('#save-library-error-msg').text(msg).show();
+            });
         });
 
         function renderDifferences(containerSelector, differences, warnings) {
@@ -1251,6 +1507,7 @@
         WebOfScienceSerializer,
         MethodsRecordSerializer,
         HaddawayJsonSerializer,
+        formatSearchTimestamp,
         Exporter,
         initUI,
     };

@@ -52,6 +52,8 @@ $this->registerCssFile('@web/css/scholar-profile.css');
 $this->registerCssFile('@web/css/on-off-switch.css');
 $this->registerCssFile('@web/css/fixed-sidebar.css');
 $this->registerCssFile('@web/css/library-sidebar-toggle.css');
+$this->registerCssFile('@web/css/search-strategy-export.css', ['depends' => [\app\assets\AppAsset::className()]]);
+$this->registerJsFile('@web/js/searchStrategyExporter.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 // Collapsible side panels. Loaded in <head> so the saved collapsed/expanded state is applied before first paint.
 $this->registerJsFile('@web/js/library-sidebar-toggle.js', [
     'position' => View::POS_HEAD,
@@ -497,6 +499,16 @@ $renderFacetSection = static function (
                                               title="Copy list to new">
                                             <i class="fa-solid fa-copy fa-2xs" aria-hidden="true"></i>
                                         </span>
+                                        <?php if (! empty($current_reading_list->search_strategy)): ?>
+                                            <span role="button"
+                                                  class="grey-link small reading-list-strategy-trigger"
+                                                  id="reading-list-search-strategy-btn"
+                                                  data-strategy="<?= Html::encode($current_reading_list->search_strategy) ?>"
+                                                  title="View search strategy"
+                                                  aria-label="View search strategy">
+                                                <i class="fa-solid fa-chess-knight fa-2xs" aria-hidden="true"></i>
+                                            </span>
+                                        <?php endif; ?>
                                         <?php if ($papers_num > 1): ?>
                                             <a href="<?= !empty($is_reordering) ? Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position']) : Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position', 'reorder' => 1]) ?>"
                                                id="reading-list-reorder-btn"
@@ -1057,3 +1069,5 @@ $renderFacetSection = static function (
         </div>
     <?php Modal::end(); ?>
 <?php endif; ?>
+
+<?= $this->render('@app/views/site/_export_search_strategy_modal') ?>

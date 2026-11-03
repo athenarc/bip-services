@@ -19,7 +19,7 @@ class ReadingList extends \yii\db\ActiveRecord {
             [['user_id', 'is_public', 'nav_order', 'page_size'], 'integer'],
             [['page_size'], 'in', 'range' => self::ALLOWED_PAGE_SIZES],
             [['page_size'], 'default', 'value' => self::DEFAULT_PAGE_SIZE],
-            [['description'], 'string'],
+            [['description', 'search_strategy'], 'string'],
             [['title'], 'string', 'max' => 100],
             [['slug'], 'string', 'max' => 100],
             [['cover_image'], 'string', 'max' => 100],
@@ -38,7 +38,16 @@ class ReadingList extends \yii\db\ActiveRecord {
             'default_sort' => 'Default Sort',
             'cover_image' => 'Cover Image',
             'page_size' => 'Page Size',
+            'search_strategy' => 'Search Strategy',
         ];
+    }
+
+    public function getSearchStrategyData() {
+        if (empty($this->search_strategy)) {
+            return null;
+        }
+        $data = json_decode($this->search_strategy, true);
+        return is_array($data) ? $data : null;
     }
 
     public function getEffectivePageSize(): int {

@@ -87,7 +87,7 @@ class Readings extends Model {
      */
     public function getByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $sort_field, $pageSize = 20, $compact = false) {
         $impact_fields = Yii::$app->params['impact_fields'];
-        $ownerId = (int) $this->user->id;
+        $ownerId = $this->user ? (int) $this->user->id : 0;
 
         if ($sort_field === 'position') {
             $orderByClause = ['rlp.position' => SORT_ASC, 'pmc_paper.year' => SORT_DESC];
@@ -158,7 +158,7 @@ class Readings extends Model {
      * Facet counts for papers in a reading list (filters apply within the membership set).
      */
     public function getFacetsByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $ownerId = (int) $this->user->id;
+        $ownerId = $this->user ? (int) $this->user->id : 0;
 
         $topic_facets = $this->listTopicFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field);
         $tag_facets = $this->listTagFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field);
@@ -483,7 +483,7 @@ class Readings extends Model {
     }
 
     private function readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, $excludeFacet = null) {
-        $ownerId = (int) $this->user->id;
+        $ownerId = $this->user ? (int) $this->user->id : 0;
 
         $base_query = (new \yii\db\Query())
             ->select('rlp.paper_id')

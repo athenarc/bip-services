@@ -126,6 +126,9 @@ use yii\helpers\Html;
                 </div>
             </div>
             <div class="modal-footer">
+                <a id="export-search-again-btn" href="#" target="_blank" class="btn btn-primary btn-sm pull-left" style="display: none;">
+                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Search again in BIP! Finder
+                </a>
                 <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
             </div>
         </div>

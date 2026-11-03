@@ -364,8 +364,8 @@ class SiteController extends BaseController {
         // When "All" is selected we need extra facet results so that after filtering by enable_facet we still have 5
         $facet_limit = ($annotation_type_id === null || $annotation_type_id === 'all') ? 50 : 5;
         $annotations_result = $search_model->getAnnotationsFacet($facet_limit, $annotation_type_id);
-        $top_annotations_raw = $annotations_result['counts'];
-        $annotation_type_map_raw = $annotations_result['types'];
+        $top_annotations_raw = $annotations_result['counts'] ?? [];
+        $annotation_type_map_raw = $annotations_result['types'] ?? [];
 
         // Only show annotations whose type has enable_facet
         $facet_annotation_ids = $space_model ? array_keys($space_model->getFacetAnnotationMap()) : [];
@@ -1184,6 +1184,127 @@ class SiteController extends BaseController {
                 'reading_list_id' => $ownedListIds,
                 'paper_id' => $paper_id,
             ]);
+        }
+    }
+
+    /**
+     * Ajax action to save search results (< 3000) into a new Reading List in BIP! Library,
+     * along with saving all papers into the user's bookmarks and storing the search strategy.
+     */
+    public function actionAjaxSaveSearchResultsToList() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        if (Yii::$app->user->isGuest) {
+            return [
+                'success' => false,
+                'error' => 'You need to log in or sign up to save search results to BIP! Library.',
+            ];
+        }
+
+        $userId = (int) Yii::$app->user->id;
+        $title = trim((string) Yii::$app->request->post('title', ''));
+        if ($title === '') {
+            return [
+                'success' => false,
+                'error' => 'Please provide a title for the reading list.',
+            ];
+        }
+        if (mb_strlen($title) > 100) {
+            $title = mb_substr($title, 0, 100);
+        }
+
+        $description = trim((string) Yii::$app->request->post('description', ''));
+        $searchStrategy = Yii::$app->request->post('search_strategy');
+        $searchStrategyJson = is_string($searchStrategy) ? $searchStrategy : json_encode($searchStrategy);
+
+        // Fetch all matching paper IDs
+        [ $search_model, $space_model ] = $this->prepareSearchModels();
+
+        if (trim((string) $search_model->keywords) === '' && ! empty($searchStrategyJson)) {
+            $strategyDecoded = is_array($searchStrategy) ? $searchStrategy : json_decode($searchStrategyJson, true);
+            if (! empty($strategyDecoded['bip_finder']['query'])) {
+                $search_model->keywords = trim($strategyDecoded['bip_finder']['query']);
+                if (empty($search_model->start_year) && ! empty($strategyDecoded['bip_finder']['filters']['start_year'])) {
+                    $search_model->start_year = (int) $strategyDecoded['bip_finder']['filters']['start_year'];
+                }
+                if (empty($search_model->end_year) && ! empty($strategyDecoded['bip_finder']['filters']['end_year'])) {
+                    $search_model->end_year = (int) $strategyDecoded['bip_finder']['filters']['end_year'];
+                }
+            }
+        }
+
+        $paperIds = $search_model->getAllMatchingPaperIds(3001);
+
+        if (empty($paperIds)) {
+            return [
+                'success' => false,
+                'error' => 'No matching publications found to save.',
+            ];
+        }
+
+        if (count($paperIds) >= 3000) {
+            return [
+                'success' => false,
+                'error' => 'This action is only supported for searches with fewer than 3,000 results.',
+            ];
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            // 1. Create reading list
+            $list = new ReadingList();
+            $list->user_id = $userId;
+            $list->title = $title;
+            $list->description = ($description !== '') ? $description : null;
+            $list->is_public = 0;
+            $list->search_strategy = $searchStrategyJson;
+            $maxNavOrder = (int) ReadingList::find()->where(['user_id' => $userId])->max('nav_order');
+            $list->nav_order = $maxNavOrder + 1;
+            $list->default_sort = 'year';
+            $list->cover_image = ReadingList::getDefaultCover();
+            $list->page_size = ReadingList::DEFAULT_PAGE_SIZE;
+
+            if (! $list->save()) {
+                $errors = $list->getFirstErrors();
+                throw new \Exception(reset($errors) ?: 'Could not create reading list.');
+            }
+
+            // 2. Add all papers to user's bookmarks (users_likes)
+            $now = date('Y-m-d H:i:s');
+            foreach (array_chunk($paperIds, 500) as $chunk) {
+                $placeholders = [];
+                $chunkParams = [':now' => $now, ':user_id' => $userId];
+                foreach ($chunk as $idx => $pid) {
+                    $pParam = ':p' . $idx;
+                    $placeholders[] = "(:user_id, {$pParam}, 1, :now)";
+                    $chunkParams[$pParam] = (int) $pid;
+                }
+                $sql = 'INSERT INTO users_likes (user_id, paper_id, showit, bookmarked_at) VALUES '
+                    . implode(', ', $placeholders)
+                    . ' ON DUPLICATE KEY UPDATE showit = 1, bookmarked_at = VALUES(bookmarked_at)';
+                Yii::$app->db->createCommand($sql, $chunkParams)->execute();
+            }
+
+            // 3. Add all papers to reading_list_papers
+            ReadingListPaper::addPapers((int) $list->id, $paperIds);
+
+            $transaction->commit();
+
+            return [
+                'success' => true,
+                'list_id' => (int) $list->id,
+                'list_title' => $list->title,
+                'count' => count($paperIds),
+                'url' => Url::to(['/readings/list', 'reading_list_id' => $list->id . (! empty($list->slug) ? '-' . $list->slug : '')]),
+            ];
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            Yii::error('Failed to save search results to reading list: ' . $e->getMessage());
+
+            return [
+                'success' => false,
+                'error' => 'An error occurred while creating the list: ' . $e->getMessage(),
+            ];
         }
     }
 
@@ -2247,8 +2368,33 @@ class SiteController extends BaseController {
 
     private function prepareSearchModels() {
         $space_url_suffix = Yii::$app->request->get('space_url_suffix');
+        if ($space_url_suffix === null) {
+            $space_url_suffix = Yii::$app->request->post('space_url_suffix');
+        }
 
         [ $search_params, $space_model ] = Spaces::getSearchParams($space_url_suffix);
+
+        // Fallback: If keywords are missing from GET parameters, inspect POST parameters
+        if (trim((string) $search_params['keywords']) === '') {
+            $post = Yii::$app->request->post();
+            $postForm = isset($post['SearchForm']) && is_array($post['SearchForm']) ? $post['SearchForm'] : [];
+            $postKeywords = $post['keywords'] ?? ($postForm['keywords'] ?? null);
+            if ($postKeywords !== null && trim((string) $postKeywords) !== '') {
+                $search_params['keywords'] = trim((string) $postKeywords);
+            }
+            if (empty($search_params['ordering']) && (! empty($post['ordering']) || ! empty($postForm['ordering']))) {
+                $search_params['ordering'] = $post['ordering'] ?? $postForm['ordering'];
+            }
+            if (empty($search_params['relevance']) && (! empty($post['relevance']) || ! empty($postForm['relevance']))) {
+                $search_params['relevance'] = $post['relevance'] ?? $postForm['relevance'];
+            }
+            if (empty($search_params['start_year']) && (! empty($post['start_year']) || ! empty($postForm['start_year']))) {
+                $search_params['start_year'] = (int) ($post['start_year'] ?? $postForm['start_year']);
+            }
+            if (empty($search_params['end_year']) && (! empty($post['end_year']) || ! empty($postForm['end_year']))) {
+                $search_params['end_year'] = (int) ($post['end_year'] ?? $postForm['end_year']);
+            }
+        }
 
         //Initialise the form model
         $search_model = new SearchForm(

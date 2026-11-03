@@ -50,6 +50,8 @@ $config = [
     ],
     'cache' => [
         'class' => 'yii\caching\FileCache',
+        'dirMode' => 0777,
+        'fileMode' => 0666,
     ],
     'bipstring' => [
         'class' => 'app\components\BipStringHelper',

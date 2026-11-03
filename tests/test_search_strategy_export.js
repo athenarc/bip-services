@@ -12,6 +12,7 @@ const {
     WebOfScienceSerializer,
     MethodsRecordSerializer,
     HaddawayJsonSerializer,
+    formatSearchTimestamp,
 } = require('../web/js/searchStrategyExporter');
 
 console.log('Running SearchStrategyExporter Test Suite...\n');
@@ -167,6 +168,52 @@ it('Handles empty query gracefully', () => {
     const res = Exporter.exportAll('', {});
     assert(res.methodsRecord.includes('(empty query)'), 'Should report empty query');
     assert.strictEqual(res.translations.pubmed.query, '', 'Empty query yields empty pubmed');
+});
+
+// =========================================================================
+// 7. Saved Strategy Round-trip (Library List storage)
+// =========================================================================
+
+it('Correctly round-trips saved search strategy JSON from reading lists', () => {
+    const originalQuery = '("machine learning" OR "deep learning") AND healthcare';
+    const originalContext = {
+        start_year: 2020,
+        end_year: 2025,
+        type: ['Article'],
+        is_oa: ['Open Access'],
+        totalResults: 142,
+        searchTimestamp: '2026-11-03 14:00:00',
+        openaireGraphVersion: 'v6.0.0',
+        dataSnapshotDate: '2026-10-08',
+    };
+    const savedPayload = JSON.stringify({
+        query: originalQuery,
+        context: originalContext,
+        search_params: {
+            keywords: originalQuery,
+            start_year: 2020,
+            end_year: 2025,
+        },
+        finder_url: '/vbip/web/site/index?keywords=test',
+    });
+
+    const parsed = JSON.parse(savedPayload);
+    const res = Exporter.exportAll(parsed.query, parsed.context);
+    assert(res.methodsRecord.includes('142'), 'Should reflect saved total count');
+    assert(res.methodsRecord.includes('2020 to 2025'), 'Should reflect saved year range');
+    assert(res.translations.pubmed.query.includes('2020:2025[dp]'), 'PubMed should include date filter');
+    assert(res.translations.scopus.query.includes('TITLE-ABS(('), 'Scopus query generated');
+    assert(res.translations.wos.query.includes('TI=('), 'WoS query generated');
+});
+
+it('Formats search timestamp with unambiguous date, time, and UTC offset', () => {
+    const ts = formatSearchTimestamp();
+    const pattern = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(UTC[+-]\d{2}:\d{2}\)$/;
+    assert(pattern.test(ts), `Timestamp '${ts}' should match YYYY-MM-DD HH:mm:ss (UTC+-HH:mm)`);
+
+    const specificDate = new Date(Date.UTC(2026, 10, 3, 13, 53, 56));
+    const formatted = formatSearchTimestamp(specificDate);
+    assert(pattern.test(formatted), `Specific date timestamp '${formatted}' should match pattern`);
 });
 
 console.log(`\nResults: ${passedTests}/${totalTests} tests passed.`);

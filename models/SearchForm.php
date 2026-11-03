@@ -715,12 +715,12 @@ class SearchForm extends Model {
         $query = $this->prepareSearchQuery();
 
         if (! $query) {
-            return [];
+            return ['counts' => [], 'types' => []];
         }
 
         // Only show annotations if we're in a space with annotations enabled
         if (! $this->space_model || empty($this->space_model->annotations)) {
-            return [];
+            return ['counts' => [], 'types' => []];
         }
 
         // do not return actual results, only facets
@@ -1586,5 +1586,37 @@ class SearchForm extends Model {
             $pagination,
             $paper_ids
         ];
+    }
+
+    /**
+     * Retrieve all matching internal IDs up to $maxLimit (for saving search results to a list).
+     *
+     * @param int $maxLimit Maximum number of IDs to return (default: 3000)
+     * @return int[]
+     */
+    public function getAllMatchingPaperIds($maxLimit = 3000) {
+        $query = $this->prepareSearchQuery();
+        if (! $query) {
+            return [];
+        }
+        $query->setStart(0);
+        $query->setRows($maxLimit);
+        $query->setFields(['internal_id']);
+
+        $result = \Yii::$app->solr->select($query);
+        $response = $result->getData()['response'];
+        if (empty($response['docs'])) {
+            return [];
+        }
+
+        $paper_ids = [];
+        foreach ($response['docs'] as $doc) {
+            if (isset($doc['internal_id'])) {
+                $id = is_array($doc['internal_id']) ? reset($doc['internal_id']) : $doc['internal_id'];
+                $paper_ids[] = (int) $id;
+            }
+        }
+
+        return $paper_ids;
     }
 }
