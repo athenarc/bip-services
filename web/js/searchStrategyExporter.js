@@ -95,6 +95,27 @@
         return values;
     }
 
+    function normalizePubmedTypes(raw) {
+        if (raw === undefined || raw === null || raw === '') {
+            return [];
+        }
+        const parts = Array.isArray(raw) ? raw : [raw];
+        const values = [];
+        parts.forEach(part => {
+            String(part).split(',').forEach(token => {
+                const v = token.trim();
+                if (v !== '') {
+                    values.push(v);
+                }
+            });
+        });
+        return values;
+    }
+
+    function selectedPubmedTypeValues() {
+        return normalizePubmedTypes($('#filter-pubmed-types-hidden').val());
+    }
+
     function gatherPageSearchContext() {
         const startYearVal = parseInt(String($('#start_year_input').val() || ''), 10) || 0;
         const endYearVal = parseInt(String($('#end_year_input').val() || ''), 10) || 0;
@@ -114,6 +135,7 @@
             end_year: endYearVal,
             type: checkedValues('type'),
             is_oa: checkedValues('is_oa'),
+            pubmed_types: selectedPubmedTypeValues(),
             topics: selectedTopicValues(),
             popularity: selectedFilterRadio('popularity', 'all'),
             influence: selectedFilterRadio('influence', 'all'),
@@ -146,7 +168,12 @@
                 }
             }
             // Keep multi-select filters as arrays so URLs use type[]= / is_oa[]= / topics[]=
-            const multiKeys = { type: true, is_oa: true, topics: true, pubmed_types: true, annotations: true, provided_by: true };
+            // pubmed_types is a comma-separated hidden input, not a checkbox group.
+            if (key === 'pubmed_types') {
+                searchParams.pubmed_types = normalizePubmedTypes(item.value);
+                return;
+            }
+            const multiKeys = { type: true, is_oa: true, topics: true, annotations: true, provided_by: true };
             if (multiKeys[key] || item.name.endsWith('[]')) {
                 if (!Array.isArray(searchParams[key])) {
                     searchParams[key] = searchParams[key] !== undefined ? [searchParams[key]] : [];
@@ -214,6 +241,9 @@
         }
         if ((!context.topics || context.topics.length === 0) && searchParams.topics) {
             context.topics = Array.isArray(searchParams.topics) ? searchParams.topics : [searchParams.topics];
+        }
+        if ((!context.pubmed_types || context.pubmed_types.length === 0) && searchParams.pubmed_types) {
+            context.pubmed_types = normalizePubmedTypes(searchParams.pubmed_types);
         }
         if ((!context.start_year || context.start_year === 0) && searchParams.start_year) {
             context.start_year = parseInt(searchParams.start_year, 10) || 0;

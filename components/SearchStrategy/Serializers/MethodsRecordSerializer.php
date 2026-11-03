@@ -63,9 +63,13 @@ class MethodsRecordSerializer
             $lines[] = '- Open Access / Access:  ' . implode(', ', $oaLabelsHuman);
         }
 
-        if (!empty($context['pubmed_types']) && is_array($context['pubmed_types']) && count($context['pubmed_types']) > 0) {
+        $pubmedTypeLabels = SearchFilterLabels::humanizeFilterValues(
+            $context['pubmed_types'] ?? null,
+            SearchFilterLabels::pubmedTypes()
+        );
+        if (count($pubmedTypeLabels) > 0) {
             $filterCount++;
-            $lines[] = '- NLM / PubMed Types:    ' . implode(', ', $context['pubmed_types']);
+            $lines[] = '- NLM / PubMed Types:    ' . implode(', ', $pubmedTypeLabels);
         }
 
         if (!empty($context['topics']) && is_array($context['topics']) && count($context['topics']) > 0) {

@@ -79,11 +79,17 @@ class HaddawayJsonSerializer
             $filters['is_oa'] = $oaLabels;
         }
 
-        foreach (['pubmed_types', 'topics'] as $key) {
-            $value = $context[$key] ?? null;
-            if (is_array($value) && count($value) > 0) {
-                $filters[$key] = array_values($value);
-            }
+        $pubmedTypeLabels = SearchFilterLabels::humanizeFilterValues(
+            is_array($context['pubmed_types'] ?? null) ? $context['pubmed_types'] : null,
+            SearchFilterLabels::pubmedTypes()
+        );
+        if (count($pubmedTypeLabels) > 0) {
+            $filters['pubmed_types'] = $pubmedTypeLabels;
+        }
+
+        $topics = $context['topics'] ?? null;
+        if (is_array($topics) && count($topics) > 0) {
+            $filters['topics'] = array_values($topics);
         }
 
         $impact = [];

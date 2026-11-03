@@ -1258,13 +1258,16 @@ class SiteController extends BaseController {
 
         if (trim((string) $search_model->keywords) === '' && ! empty($searchStrategyJson)) {
             $strategyDecoded = is_array($searchStrategy) ? $searchStrategy : json_decode($searchStrategyJson, true);
-            if (! empty($strategyDecoded['bip_finder']['query'])) {
-                $search_model->keywords = trim($strategyDecoded['bip_finder']['query']);
-                if (empty($search_model->start_year) && ! empty($strategyDecoded['bip_finder']['filters']['start_year'])) {
-                    $search_model->start_year = (int) $strategyDecoded['bip_finder']['filters']['start_year'];
+            // Client stores { query, context, search_params, finder_url }.
+            $fallbackQuery = trim((string) ($strategyDecoded['query'] ?? ''));
+            if ($fallbackQuery !== '') {
+                $search_model->keywords = $fallbackQuery;
+                $fallbackContext = is_array($strategyDecoded['context'] ?? null) ? $strategyDecoded['context'] : [];
+                if (empty($search_model->start_year) && ! empty($fallbackContext['start_year'])) {
+                    $search_model->start_year = (int) $fallbackContext['start_year'];
                 }
-                if (empty($search_model->end_year) && ! empty($strategyDecoded['bip_finder']['filters']['end_year'])) {
-                    $search_model->end_year = (int) $strategyDecoded['bip_finder']['filters']['end_year'];
+                if (empty($search_model->end_year) && ! empty($fallbackContext['end_year'])) {
+                    $search_model->end_year = (int) $fallbackContext['end_year'];
                 }
             }
         }

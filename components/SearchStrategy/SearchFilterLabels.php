@@ -7,7 +7,7 @@ use Yii;
 class SearchFilterLabels
 {
     /**
-     * @return array{work_types: array<string, string>, openness: array<string, string>, impact_filters: array<string, string>}
+     * @return array{work_types: array<string, string>, openness: array<string, string>, pubmed_types: array<string, string>, impact_filters: array<string, string>}
      */
     public static function all(): array
     {
@@ -23,11 +23,17 @@ class SearchFilterLabels
             $openness[(string) $key] = $item['name'] ?? '';
         }
 
+        $pubmedTypes = [];
+        foreach ($params['pubmed_types_fields'] ?? [] as $key => $label) {
+            $pubmedTypes[(string) $key] = (string) $label;
+        }
+
         $impactClasses = $params['impact_classes'] ?? [];
 
         return [
             'work_types' => $workTypes,
             'openness' => $openness,
+            'pubmed_types' => $pubmedTypes,
             'impact_filters' => [
                 'top001' => ucfirst($impactClasses['A']['name'] ?? 'top 0.01%'),
                 'top01' => ucfirst($impactClasses['B']['name'] ?? 'top 0.1%'),
@@ -52,6 +58,14 @@ class SearchFilterLabels
     public static function openness(): array
     {
         return self::all()['openness'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function pubmedTypes(): array
+    {
+        return self::all()['pubmed_types'];
     }
 
     /**
