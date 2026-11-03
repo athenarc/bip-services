@@ -1334,7 +1334,7 @@ class SiteController extends BaseController {
                 'list_id' => (int) $list->id,
                 'list_title' => $list->title,
                 'count' => count($paperIds),
-                'url' => Url::to(['/readings/list', 'reading_list_id' => $list->id . (! empty($list->slug) ? '-' . $list->slug : '')]),
+                'url' => Url::to(['/' . ReadingList::getReadingListUrl($list->id, $list->slug)]),
             ];
         } catch (\Throwable $e) {
             $transaction->rollBack();
