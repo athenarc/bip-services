@@ -24,10 +24,8 @@ class MethodsRecordSerializer
         $lines[] = 'Total Results Retrieved: ' . ($totalResults ? number_format((int) $totalResults) : '0');
         $lines[] = '';
         $lines[] = 'DATA SOURCE & SNAPSHOT';
-        $lines[] = 'Knowledge Base:          OpenAIRE Graph ' . ($context['openaireGraphVersion'] ?? 'v6.0.0');
-        if (!empty($context['dataSnapshotDate'])) {
-            $lines[] = 'Index Snapshot Date:     ' . $context['dataSnapshotDate'];
-        }
+        $lines[] = 'Knowledge Base:          OpenAIRE Graph ' . \Yii::$app->params['openaireGraphVersion'];
+        $lines[] = 'Index Snapshot Date:     ' . \Yii::$app->params['dataSnapshotDate'];
         $lines[] = '';
         $lines[] = 'SEARCH QUERY (as executed)';
         $queryText = isset($context['query']) ? (string) $context['query'] : '';

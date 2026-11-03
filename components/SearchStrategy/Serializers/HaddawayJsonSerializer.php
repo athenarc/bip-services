@@ -17,12 +17,12 @@ class HaddawayJsonSerializer
 
         $data = [
             'platform' => 'BIP! Finder',
-            'database' => ['OpenAIRE Graph ' . ($context['openaireGraphVersion'] ?? 'v6.0.0')],
+            'database' => ['OpenAIRE Graph ' . \Yii::$app->params['openaireGraphVersion']],
             'search_string' => $context['query'] ?? '',
             'date' => [
                 'search_conducted' => $today,
                 'search_timestamp' => $context['searchTimestamp'] ?? Exporter::formatSearchTimestamp(),
-                'data_snapshot' => $context['dataSnapshotDate'] ?? '2026-10-08',
+                'data_snapshot' => \Yii::$app->params['dataSnapshotDate'],
             ],
             'results_count' => $context['totalResults'] ?? 0,
             'record_info' => [

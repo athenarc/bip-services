@@ -13,7 +13,7 @@ use app\components\SearchStrategy\Serializers\WebOfScienceSerializer;
 class Exporter
 {
     /**
-     * Format a timestamp as YYYY-MM-DD HH:mm:ss (UTC±HH:mm), matching the JS exporter.
+     * Format a timestamp as "j M Y H:i:s (UTC±HH:mm)", e.g. "7 Sep 2026 14:30:00 (UTC+02:00)".
      *
      * @param \DateTimeInterface|null $d
      */
@@ -27,20 +27,12 @@ class Exporter
             $dateObj = \DateTimeImmutable::createFromInterface($d);
         }
 
-        $YYYY = $dateObj->format('Y');
-        $MM = $dateObj->format('m');
-        $DD = $dateObj->format('d');
-        $hh = $dateObj->format('H');
-        $mm = $dateObj->format('i');
-        $ss = $dateObj->format('s');
-
         $offsetMin = (int) ($dateObj->getOffset() / 60);
         $sign = $offsetMin >= 0 ? '+' : '-';
         $offsetH = str_pad((string) (int) floor(abs($offsetMin) / 60), 2, '0', STR_PAD_LEFT);
         $offsetM = str_pad((string) (abs($offsetMin) % 60), 2, '0', STR_PAD_LEFT);
-        $tzString = "UTC{$sign}{$offsetH}:{$offsetM}";
 
-        return "{$YYYY}-{$MM}-{$DD} {$hh}:{$mm}:{$ss} ({$tzString})";
+        return $dateObj->format('j M Y H:i:s') . " (UTC{$sign}{$offsetH}:{$offsetM})";
     }
 
     /**

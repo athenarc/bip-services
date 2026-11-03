@@ -51,9 +51,7 @@ it('Golden Query: osteoporosis + ML', function () {
         'type' => ['Publication'],
         'is_oa' => ['1'],
         'totalResults' => 1456,
-        'searchTimestamp' => '2026-11-03 11:30:00 (UTC+02:00)',
-        'openaireGraphVersion' => 'v6.0.0',
-        'dataSnapshotDate' => '2026-10-08',
+        'searchTimestamp' => '3 Nov 2026 11:30:00 (UTC+02:00)',
     ];
     $res = Exporter::exportAll($query, $context);
 
@@ -69,8 +67,12 @@ it('Golden Query: osteoporosis + ML', function () {
     assertTrue(str_contains($res['methodsRecord'], 'SEARCH STRATEGY REPORT (PRISMA-S)'), 'Methods title');
     assertTrue(str_contains($res['methodsRecord'], '1,456'), 'Methods count');
     assertTrue(str_contains($res['methodsRecord'], '2015 to 2025'), 'Methods years');
+    assertTrue(str_contains($res['methodsRecord'], 'OpenAIRE Graph ' . Yii::$app->params['openaireGraphVersion']), 'Methods graph version from params');
+    assertTrue(str_contains($res['methodsRecord'], 'Index Snapshot Date:     ' . Yii::$app->params['dataSnapshotDate']), 'Methods snapshot from params');
     assertTrue($res['haddaway']['object']['platform'] === 'BIP! Finder', 'Haddaway platform');
     assertTrue($res['haddaway']['object']['results_count'] === 1456, 'Haddaway count');
+    assertTrue($res['haddaway']['object']['database'][0] === 'OpenAIRE Graph ' . Yii::$app->params['openaireGraphVersion'], 'Haddaway graph version');
+    assertTrue($res['haddaway']['object']['date']['data_snapshot'] === Yii::$app->params['dataSnapshotDate'], 'Haddaway snapshot');
 });
 
 it('Flags unparenthesized mixed AND and OR', function () {
@@ -147,19 +149,19 @@ it('Round-trips saved search strategy context', function () {
         'type' => ['Article'],
         'is_oa' => ['Open Access'],
         'totalResults' => 142,
-        'searchTimestamp' => '2026-11-03 14:00:00',
-        'openaireGraphVersion' => 'v6.0.0',
-        'dataSnapshotDate' => '2026-10-08',
+        'searchTimestamp' => '3 Nov 2026 14:00:00 (UTC+02:00)',
     ];
     $res = Exporter::exportAll($query, $context);
     assertTrue(str_contains($res['methodsRecord'], '142'), 'saved count');
     assertTrue(str_contains($res['methodsRecord'], '2020 to 2025'), 'saved years');
+    assertTrue(str_contains($res['methodsRecord'], 'OpenAIRE Graph ' . Yii::$app->params['openaireGraphVersion']), 'params graph version');
+    assertTrue(str_contains($res['methodsRecord'], 'Index Snapshot Date:     ' . Yii::$app->params['dataSnapshotDate']), 'params snapshot');
     assertTrue(str_contains($res['translations']['pubmed']['query'], '2020:2025[dp]'), 'PubMed dates');
 });
 
 it('Formats search timestamp with UTC offset', function () {
     $ts = Exporter::formatSearchTimestamp();
-    assertTrue((bool) preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(UTC[+-]\d{2}:\d{2}\)$/', $ts), "bad ts: {$ts}");
+    assertTrue((bool) preg_match('/^\d{1,2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} \(UTC[+-]\d{2}:\d{2}\)$/', $ts), "bad ts: {$ts}");
 });
 
 it('Humanizes type and OA codes in methods record', function () {

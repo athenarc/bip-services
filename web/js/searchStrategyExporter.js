@@ -146,8 +146,6 @@
                 || selectedFilterRadio('ordering', 'popularity')
             ),
             totalResults: totalCount,
-            openaireGraphVersion: 'v6.0.0',
-            dataSnapshotDate: '2026-10-08',
         };
     }
 

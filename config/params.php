@@ -230,7 +230,9 @@ $params = [
         ['label' => 'Scholar', 'url' => ['/scholar/index'], 'description' => 'Create and share your scholar profile'],
         ['label' => 'Spaces', 'url' => ['/spaces/index'], 'description' => 'Get access to a customized version of BIP! Finder'],
     ],
-    'openaireGraphVersion' => 'v6.0.0',
+    /* OpenAIRE Graph release + BIP Solr index snapshot used in search-strategy exports. */
+    'openaireGraphVersion' => 'v11.4.0',
+    'dataSnapshotDate' => '7 Sep 2026',
     'defaultTemplateUrlName' => 'Inclusive_Profile',
     'defaultTemplatePreviewOrcid' => '0000-0003-1714-5225',
     /* Reading list ID linked from the About page (“Other relevant publications”). */
