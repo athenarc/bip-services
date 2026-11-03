@@ -331,7 +331,7 @@ if ($space_model->enable_like_dislike_annotations) {
                 <!-- <?= CustomBootstrapModal::widget(['id' => 'citations-modal']); ?> -->
                 <?= CustomBootstrapModal::widget(['id' => 'relations-modal']); ?>
                 <?= CustomBootstrapModal::widget(['id' => 'similar-modal']); ?>
-                <?= CustomBootstrapModal::widget(['id' => 'bibtex-modal']); ?>
+                <?= CustomBootstrapModal::widget(['id' => 'bibtex-modal', 'enableCopy' => true]); ?>
                 <?= CustomBootstrapModal::widget(['id' => 'versions-modal']); ?>
             </div>
         </div>

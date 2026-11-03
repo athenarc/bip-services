@@ -11,6 +11,13 @@
                   Loading (it may take a couple of seconds)...</center>
                 </span>
             </div>
+            <?php if (! empty($enableCopy)): ?>
+                <div id="<?= $id ?>-copy-wrapper" class="modal-footer" style="display: none;">
+                    <a id="<?= $id ?>-copy-btn" class="btn btn-default btn-xs fs-inherit grey-link" role="button" data-toggle="tooltip">
+                        <i class="fa-solid fa-copy" aria-hidden="true"></i> Copy to clipboard
+                    </a>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

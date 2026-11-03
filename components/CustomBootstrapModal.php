@@ -9,18 +9,27 @@
 namespace app\components;
 
 use yii\base\Widget;
+use yii\bootstrap\BootstrapPluginAsset;
 use yii\helpers\Html;
+use yii\web\JqueryAsset;
+use yii\web\View;
 
 class CustomBootstrapModal extends Widget {
     public $id;
 
+    /** Show a "Copy to clipboard" control (used by the BibTeX modal). */
+    public $enableCopy = false;
+
     public function init() {
         parent::init();
+
+        $copyShow = $this->enableCopy ? 'true' : 'false';
 
         $js_code = <<<JS
         $(document).on('show.bs.modal', '#{$this->id}', function(e) {
           let link = $(e.relatedTarget);
           $(this).find("#{$this->id}-title").html(link.attr("modal-title"));
+          $(this).find("#{$this->id}-copy-wrapper").hide();
 
           $.ajax({
             url: link.attr("href"),
@@ -30,25 +39,39 @@ class CustomBootstrapModal extends Widget {
               }
 
               $(this).find("#{$this->id}-contents").html(result);
+              if ({$copyShow}) {
+                $(this).find("#{$this->id}-copy-wrapper").show();
+              }
               StartPopover();
             },
             error: () => {
               $(this).find("#{$this->id}-contents").html("An error has occurred while fetching papers from the database, please try again");
+              $(this).find("#{$this->id}-copy-wrapper").hide();
             }
           });
         });
 
         $(document).on('hidden.bs.modal', '#{$this->id}', function(e) {
-          $(this).find("#{$this->id}-contents").html("<center><i class=\"fa fa-spinner fa-pulse fa-3x fa-fw\"></i><br/><br/>Loading (it may take a couple of seconds)...</center>");
+          $(this).find("#{$this->id}-contents").html("<center><i class=\\"fa fa-spinner fa-pulse fa-3x fa-fw\\"></i><br/><br/>Loading (it may take a couple of seconds)...</center>");
+          $(this).find("#{$this->id}-copy-wrapper").hide();
         });
 JS;
 
         echo Html::script($js_code, ['type' => 'text/javascript']);
+
+        if ($this->enableCopy) {
+            $view = $this->getView();
+            $view->registerJsFile('@web/js/bibtexCopy.js', [
+                'position' => View::POS_END,
+                'depends' => [JqueryAsset::class, BootstrapPluginAsset::class],
+            ]);
+        }
     }
 
     public function run() {
         return $this->render('custom_modal', [
             'id' => $this->id,
+            'enableCopy' => $this->enableCopy,
         ]);
     }
 }

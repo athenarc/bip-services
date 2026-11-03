@@ -1509,7 +1509,7 @@ class SiteController extends BaseController {
         }
 
         $doi = Yii::$app->request->get('doi');
-        $bibtex = Article::getBibtex($doi);
+        $bibtex = (string) Article::getBibtex($doi);
 
         // add new line before each comma
         $bibtex = str_replace(',', ',<br/><span class="tab"></span>', $bibtex);

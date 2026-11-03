@@ -619,7 +619,7 @@ namespace app\models;
                 ->all();
         }
 
-        public function getBibtex($doi) {
+        public static function getBibtex($doi) {
             $headers = [
             'Accept: application/x-bibtex; charset=utf-8'
         ];
@@ -632,10 +632,14 @@ namespace app\models;
             $server_output = curl_exec($ch);
             curl_close($ch);
 
+            if ($server_output === false || $server_output === '') {
+                return 'BibTeX not available for this DOI.';
+            }
+
             return $server_output;
         }
 
-        public function getPDFLink($doi) {
+        public static function getPDFLink($doi) {
             $ch = curl_init();
             curl_setopt($ch, CURLOPT_URL, 'https://api.unpaywall.org/v2/' . $doi . '?email=diwis@imis.athena-innovation.gr');
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
