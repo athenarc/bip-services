@@ -113,4 +113,53 @@ class ReadingListPaper extends \yii\db\ActiveRecord {
             ->where(['rlp.paper_id' => $paperId, 'rl.user_id' => $userId])
             ->column());
     }
+
+    /**
+     * Update positions of papers in a reading list according to the given ordered array of paper IDs.
+     *
+     * @param int $readingListId
+     * @param int[] $paperIds
+     * @return bool
+     */
+    public static function updateOrder(int $readingListId, array $paperIds) {
+        $paperIds = array_values(array_unique(array_filter(
+            array_map('intval', $paperIds),
+            static function ($pid) {
+                return $pid > 0;
+            }
+        )));
+        if (empty($paperIds)) {
+            return false;
+        }
+
+        $db = \Yii::$app->db;
+        $table = $db->quoteTableName(self::tableName());
+        $positionCol = $db->quoteColumnName('position');
+        $paperIdCol = $db->quoteColumnName('paper_id');
+        $readingListIdCol = $db->quoteColumnName('reading_list_id');
+
+        $params = [':reading_list_id' => $readingListId];
+        $caseParts = [];
+        $inParts = [];
+        foreach ($paperIds as $i => $pid) {
+            $pidParam = ':pid' . $i;
+            $posParam = ':pos' . $i;
+            $caseParts[] = "WHEN {$pidParam} THEN {$posParam}";
+            $inParts[] = $pidParam;
+            $params[$pidParam] = $pid;
+            $params[$posParam] = $i + 1;
+        }
+
+        $sql = "UPDATE {$table}
+            SET {$positionCol} = CASE {$paperIdCol}
+                " . implode(' ', $caseParts) . "
+            END
+            WHERE {$readingListIdCol} = :reading_list_id
+              AND {$paperIdCol} IN (" . implode(', ', $inParts) . ')';
+
+        $db->createCommand($sql, $params)->execute();
+
+        return true;
+    }
 }
+

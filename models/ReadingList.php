@@ -6,6 +6,8 @@ use yii\helpers\Inflector;
 
 class ReadingList extends \yii\db\ActiveRecord {
     public const DEFAULT_COVER = 'bip-cover-contours.svg';
+    public const DEFAULT_PAGE_SIZE = 20;
+    public const ALLOWED_PAGE_SIZES = [20, 50, 100, 200];
 
     public static function tableName() {
         return 'reading_lists';
@@ -14,8 +16,10 @@ class ReadingList extends \yii\db\ActiveRecord {
     public function rules() {
         return [
             [['title', 'user_id', 'is_public'], 'required'],
-            [['user_id', 'is_public', 'nav_order'], 'integer'],
-            [['description'], 'string'],
+            [['user_id', 'is_public', 'nav_order', 'page_size'], 'integer'],
+            [['page_size'], 'in', 'range' => self::ALLOWED_PAGE_SIZES],
+            [['page_size'], 'default', 'value' => self::DEFAULT_PAGE_SIZE],
+            [['description', 'search_strategy'], 'string'],
             [['title'], 'string', 'max' => 100],
             [['slug'], 'string', 'max' => 100],
             [['cover_image'], 'string', 'max' => 100],
@@ -33,7 +37,23 @@ class ReadingList extends \yii\db\ActiveRecord {
             'nav_order' => 'Nav Order',
             'default_sort' => 'Default Sort',
             'cover_image' => 'Cover Image',
+            'page_size' => 'Page Size',
+            'search_strategy' => 'Search Strategy',
         ];
+    }
+
+    public function getSearchStrategyData() {
+        if (empty($this->search_strategy)) {
+            return null;
+        }
+        $data = json_decode($this->search_strategy, true);
+        return is_array($data) ? $data : null;
+    }
+
+    public function getEffectivePageSize(): int {
+        return in_array((int) $this->page_size, self::ALLOWED_PAGE_SIZES, true)
+            ? (int) $this->page_size
+            : self::DEFAULT_PAGE_SIZE;
     }
 
     public function getUser() {

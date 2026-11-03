@@ -67,11 +67,9 @@ class SearchForm extends Model {
         $this->start_year = intval($start_year);
         $this->end_year = intval($end_year);
 
-        if (! empty($topics)) {
-            $this->topics = array_filter($topics);
-        } else {
-            $this->topics = [];
-        }
+        $this->topics = array_values(array_filter(self::ensureList($topics), static function ($v) {
+            return $v !== null && $v !== '';
+        }));
         $location_parts = explode('-', $location);
         /*
          * Set the selected search to initially empty
@@ -89,12 +87,30 @@ class SearchForm extends Model {
         $this->popularity = $popularity;
         $this->impulse = $impulse;
         $this->cc = $cc;
-        $this->type = $type;
-        $this->is_oa = $is_oa;
-        $this->pubmed_types = $pubmed_types;
-        $this->provided_by = $provided_by;
-        $this->annotations = is_array($annotations) ? $annotations : [];
+        $this->type = self::ensureList($type);
+        $this->is_oa = self::ensureList($is_oa);
+        $this->pubmed_types = self::ensureList($pubmed_types);
+        $this->provided_by = self::ensureList($provided_by);
+        $this->annotations = self::ensureList($annotations);
         $this->space_model = $space_model;
+    }
+
+    /**
+     * Coerce GET/POST multi-value filters to arrays.
+     * Query strings like is_oa=1 (without []) arrive as scalars and would break foreach filters.
+     *
+     * @param mixed $value
+     * @return array
+     */
+    public static function ensureList($value): array {
+        if ($value === null || $value === '' || $value === []) {
+            return [];
+        }
+        if (! is_array($value)) {
+            return [(string) $value];
+        }
+
+        return array_values($value);
     }
 
     /*
@@ -715,12 +731,12 @@ class SearchForm extends Model {
         $query = $this->prepareSearchQuery();
 
         if (! $query) {
-            return [];
+            return ['counts' => [], 'types' => []];
         }
 
         // Only show annotations if we're in a space with annotations enabled
         if (! $this->space_model || empty($this->space_model->annotations)) {
-            return [];
+            return ['counts' => [], 'types' => []];
         }
 
         // do not return actual results, only facets
@@ -1586,5 +1602,37 @@ class SearchForm extends Model {
             $pagination,
             $paper_ids
         ];
+    }
+
+    /**
+     * Retrieve all matching internal IDs up to $maxLimit (for saving search results to a list).
+     *
+     * @param int $maxLimit Maximum number of IDs to return (default: 3000)
+     * @return int[]
+     */
+    public function getAllMatchingPaperIds($maxLimit = 3000) {
+        $query = $this->prepareSearchQuery();
+        if (! $query) {
+            return [];
+        }
+        $query->setStart(0);
+        $query->setRows($maxLimit);
+        $query->setFields(['internal_id']);
+
+        $result = \Yii::$app->solr->select($query);
+        $response = $result->getData()['response'];
+        if (empty($response['docs'])) {
+            return [];
+        }
+
+        $paper_ids = [];
+        foreach ($response['docs'] as $doc) {
+            if (isset($doc['internal_id'])) {
+                $id = is_array($doc['internal_id']) ? reset($doc['internal_id']) : $doc['internal_id'];
+                $paper_ids[] = (int) $id;
+            }
+        }
+
+        return $paper_ids;
     }
 }

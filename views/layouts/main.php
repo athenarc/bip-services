@@ -165,11 +165,6 @@ require_once(Yii::$app->basePath . DIRECTORY_SEPARATOR . 'views' . DIRECTORY_SEP
                 </a>
             </div>
             <div>
-                Follow us:
-                <a href="https://twitter.com/BipFinder" target="_blank"><i class="fa-brands fa-twitter main-green"></i></a>
-                <a rel="me" href="https://mastodon.social/@BipServices" target="_blank"><i class="fa-brands fa-mastodon main-green"></i></a>
-            </div>
-            <div>
                 <a href="https://graph.openaire.eu/" target="_blank">
                     <?= Html::img('@web/img/openaire_badge.png', ['class' => 'logo-footer img-responsive', 'style' => 'max-height: 17px', 'alt' => 'Openaire logo']) ?>
                 </a>

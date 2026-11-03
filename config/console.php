@@ -13,6 +13,8 @@ $config = [
     'components' => [
         'cache' => [
             'class' => 'yii\caching\FileCache',
+            'dirMode' => 0777,
+            'fileMode' => 0666,
         ],
         'log' => [
             'targets' => [

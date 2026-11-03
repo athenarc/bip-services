@@ -53,6 +53,8 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     const titleInput = $('#new_reading_list_title');
     const descriptionInput = $('#new_reading_list_description');
     const slugInput = $('#new_reading_list_slug');
+    const defaultSortSelect = $('#new_reading_list_default_sort');
+    const pageSizeSelect = $('#new_reading_list_page_size');
 
     if (mode === 'edit') {
         modalTitle.text('Edit reading list');
@@ -64,6 +66,8 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         const slugValue = trigger.data('reading-list-slug') || '';
         slugInput.val(slugValue);
         slugInput.prop('readonly', !!slugValue);
+        defaultSortSelect.val(trigger.data('reading-list-default-sort') || 'year');
+        pageSizeSelect.val(trigger.data('reading-list-page-size') || 20);
         selectReadingListCover(trigger.data('reading-list-cover'));
         setSeedFromLibraryEnabled(false);
         return;
@@ -77,6 +81,8 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         titleInput.val('');
         descriptionInput.val(trigger.data('reading-list-description') || '');
         slugInput.prop('readonly', false).val('');
+        defaultSortSelect.val(trigger.data('reading-list-default-sort') || 'year');
+        pageSizeSelect.val(trigger.data('reading-list-page-size') || 20);
         selectReadingListCover(trigger.data('reading-list-cover'));
         setSeedFromLibraryEnabled(false);
         return;
@@ -90,6 +96,8 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
         titleInput.val('');
         descriptionInput.val('');
         slugInput.prop('readonly', false).val('');
+        defaultSortSelect.val('year');
+        pageSizeSelect.val(20);
         selectReadingListCover('bip-cover-contours.svg');
         setSeedFromLibraryEnabled(true);
 
@@ -109,6 +117,8 @@ $('#new-reading-list-modal').on('show.bs.modal', function (event) {
     titleInput.val('');
     descriptionInput.val('');
     slugInput.prop('readonly', false).val('');
+    defaultSortSelect.val('year');
+    pageSizeSelect.val(20);
     selectReadingListCover('bip-cover-contours.svg');
     setSeedFromLibraryEnabled(false);
 

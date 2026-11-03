@@ -1,0 +1,118 @@
+.search-input-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.search-input-wrapper .has-search {
+    flex: 1;
+    margin-bottom: 0 !important;
+}
+
+.search-input-wrapper .has-search .form-group {
+    margin-bottom: 0 !important;
+    height: 34px;
+}
+
+.export-search-strategy-btn {
+    border-radius: 14px;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin: 0;
+    box-sizing: border-box;
+    align-self: center;
+    color: #777;
+    background-color: #f5f5f5;
+    border-color: #ccc;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.export-search-strategy-btn:hover,
+.export-search-strategy-btn:focus {
+    color: var(--main-color, #439d44);
+    background-color: #fff;
+    border-color: var(--main-color, #439d44);
+}
+
+.export-search-strategy-btn i {
+    font-size: 15px;
+    line-height: 1;
+}
+
+#exportSearchStrategyModal .nav-tabs > li > a {
+    color: var(--main-color, #278f89);
+}
+
+#exportSearchStrategyModal .nav-tabs > li > a:hover,
+#exportSearchStrategyModal .nav-tabs > li > a:focus {
+    color: var(--darker-color, #1b7e5a);
+}
+
+#exportSearchStrategyModal .nav-tabs > li.active > a,
+#exportSearchStrategyModal .nav-tabs > li.active > a:hover,
+#exportSearchStrategyModal .nav-tabs > li.active > a:focus {
+    color: var(--main-color, #278f89);
+    border-bottom: 2px solid var(--main-color, #278f89);
+}
+
+#exportSearchStrategyModal .export-action-bar {
+    margin-bottom: 10px;
+}
+
+#exportSearchStrategyModal .export-action-bar .btn {
+    margin-right: 6px;
+    margin-bottom: 4px;
+}
+
+#exportSearchStrategyModal .export-preview-box {
+    background-color: #f5f5f5;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 12px;
+    font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #333;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 280px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+}
+
+#exportSearchStrategyModal .differences-box {
+    background-color: #f9f9f9;
+    border-left: 3px solid var(--main-color, #278f89);
+    padding: 8px 12px;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+#exportSearchStrategyModal .differences-box ul {
+    margin-bottom: 0;
+    padding-left: 18px;
+}
+
+#exportSearchStrategyModal .differences-box li {
+    margin-top: 3px;
+}
+
+@media (max-width: 768px) {
+    .search-input-wrapper {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .export-search-strategy-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

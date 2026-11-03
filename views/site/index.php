@@ -58,6 +58,8 @@ if (isset($space_model) && $space_model->enable_like_dislike_annotations) {
 }
 
 $this->registerCssFile('@web/css/tags.css');
+$this->registerCssFile('@web/css/search-strategy-export.css', ['depends' => [\app\assets\AppAsset::className()]]);
+$this->registerJsFile('@web/js/searchStrategyExporter.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
 $this->registerJsFile('@web/js/third-party/countUp/countUp_v2.8.0.umd.js', ['depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/indexAnimation.js', ['depends' => [\yii\web\JqueryAsset::className()]]);
@@ -127,10 +129,22 @@ if ($in_space) {
 
             <div class='row'>
                 <div class="col-md-8 col-md-offset-2">
-                    <div class='has-search'>
-                        <?= $form->field($model, 'keywords', $fieldOptions)->input('search', $keywords_params) ?>
-                        <!-- class sr-only instead of hidden because of Safari browser -->
-                        <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                    <div class="search-input-wrapper">
+                        <div class='has-search'>
+                            <?= $form->field($model, 'keywords', $fieldOptions)->input('search', $keywords_params) ?>
+                            <!-- class sr-only instead of hidden because of Safari browser -->
+                            <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                        </div>
+                        <?php if (isset($results['pagination']) && $results['pagination']->totalCount > 0): ?>
+                            <button type="button" class="btn btn-default export-search-strategy-btn export-search-strategy-trigger" title="Export search strategy" aria-label="Export search strategy">
+                                <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
+                            </button>
+                            <?php if ($results['pagination']->totalCount < 3000): ?>
+                                <button type="button" class="btn btn-default export-search-strategy-btn save-results-library-trigger" title="Save results in a list in BIP! Library" aria-label="Save results in a list in BIP! Library">
+                                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                                </button>
+                            <?php endif; ?>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -561,4 +575,7 @@ if ($in_space) {
         ]) ?>
 
     <?php endif; ?>
+
+    <?= $this->render('_export_search_strategy_modal') ?>
+    <?= $this->render('_save_results_to_library_modal', ['results' => $results, 'keywords' => $keywords]) ?>
 

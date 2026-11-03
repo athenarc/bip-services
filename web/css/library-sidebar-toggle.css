@@ -1,0 +1,242 @@
+/*
+ * BIP Library: collapsible side panels ("Bookmarks & lists" and "Filters").
+ * State classes live on <html> (set by js/library-sidebar-toggle.js):
+ *   .lib-collapse-lists, .lib-collapse-filters
+ */
+
+/* ---------- Toggle header (shared by both panels) ---------- */
+#readings .library-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#readings #toc-panel .library-panel-header {
+    padding: 0 2px 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+#readings .library-panel-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #1e293b;
+    text-align: left;
+    cursor: pointer;
+}
+
+#readings .library-panel-toggle:focus {
+    outline: none;
+}
+
+#readings .library-panel-toggle:focus-visible {
+    outline: 2px solid var(--main-color, #278f89);
+    outline-offset: 3px;
+}
+
+#readings .facets-panel-title {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#readings .library-panel-icon {
+    flex: 0 0 auto;
+    font-size: 13px;
+    color: var(--main-color, #278f89);
+}
+
+#readings .library-panel-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Current list / "All bookmarks", only shown while the lists panel is collapsed */
+#readings .library-panel-context {
+    display: none;
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    color: #64748b;
+}
+
+#readings .library-panel-badge {
+    flex: 0 0 auto;
+    min-width: 18px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--main-color, #278f89);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
+#readings .library-panel-chevron {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 11px;
+    color: #94a3b8;
+    transition: transform 0.25s ease, color 0.15s ease;
+}
+
+#readings .library-panel-toggle:hover .library-panel-chevron {
+    color: var(--main-color, #278f89);
+}
+
+/* ---------- Collapsed states ---------- */
+html.lib-collapse-lists #readings #toc-panel .sidebar-body,
+html.lib-collapse-filters #readings #readings-facets-panel .library-panel-body {
+    display: none !important;
+}
+
+html.lib-collapse-lists #readings #toc-panel .library-panel-chevron,
+html.lib-collapse-filters #readings #readings-facets-panel .library-panel-chevron {
+    transform: rotate(-90deg);
+}
+
+html.lib-collapse-lists #readings #toc-panel .library-panel-context {
+    display: block;
+}
+
+html.lib-collapse-lists #readings #toc-panel,
+html.lib-collapse-filters #readings #readings-facets-panel {
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+html.lib-collapse-lists #readings #toc-panel .library-panel-header,
+html.lib-collapse-filters #readings #readings-facets-panel .library-panel-header {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: none;
+}
+
+/* ---------- Mobile & tablet (< 992px): compact stack, panels side by side when collapsed ---------- */
+@media (max-width: 991px) {
+    #readings .readings-layout-row .readings-sidebar-col {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    #readings .readings-layout-row .readings-sidebar-col .library-panel {
+        flex: 1 1 100%;
+        min-width: 0;
+        margin: 0;
+    }
+
+    html.lib-collapse-lists #readings .readings-layout-row .readings-sidebar-col #toc-panel,
+    html.lib-collapse-filters #readings .readings-layout-row .readings-sidebar-col #readings-facets-panel {
+        flex: 1 1 calc(50% - 4px);
+    }
+
+    #readings .library-panel-toggle {
+        padding: 4px 0;
+    }
+}
+
+/* Not enough room for the list name next to the title on small phones */
+@media (max-width: 575px) {
+    #readings .library-panel-context {
+        display: none !important;
+    }
+}
+
+/* ---------- Equal height for the collapsed bars ---------- */
+#readings .library-panel-header,
+#readings .library-panel-toggle {
+    min-height: 24px;
+}
+
+#readings .facets-panel-title {
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
+#readings .library-panel-badge {
+    line-height: 16px;
+    height: 18px;
+}
+
+@media (max-width: 991px) {
+    /* Collapsed bars sharing a row get the same height regardless of their content */
+    #readings .readings-layout-row .readings-sidebar-col {
+        align-items: stretch;
+    }
+
+    html.lib-collapse-lists #readings #toc-panel,
+    html.lib-collapse-filters #readings #readings-facets-panel {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+}
+
+/* ---------- Collapsed bars: deterministic, identical height (mobile & tablet) ---------- */
+@media (max-width: 991px) {
+    html.lib-collapse-lists #readings .readings-layout-row .readings-sidebar-col #toc-panel,
+    html.lib-collapse-filters #readings .readings-layout-row .readings-sidebar-col #readings-facets-panel {
+        box-sizing: border-box !important;
+        height: 52px !important;
+        min-height: 52px !important;
+        max-height: 52px !important;
+        margin: 0 !important;
+        padding: 0 14px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: stretch !important;
+    }
+
+    html.lib-collapse-lists #readings #toc-panel .library-panel-header,
+    html.lib-collapse-filters #readings #readings-facets-panel .library-panel-header {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        min-height: 0 !important;
+    }
+
+    html.lib-collapse-filters #readings #readings-facets-panel .facets-panel-title {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    html.lib-collapse-lists #readings #toc-panel .library-panel-toggle,
+    html.lib-collapse-filters #readings #readings-facets-panel .library-panel-toggle {
+        min-height: 0;
+        padding: 0;
+    }
+
+    /* The "Clear all" button would make the Filters bar taller than the other one */
+    html.lib-collapse-filters #readings #readings-facets-panel .facets-clear-all-btn {
+        display: none !important;
+    }
+}

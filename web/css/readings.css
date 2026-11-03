@@ -452,8 +452,14 @@
     cursor: not-allowed;
 }
 
-.reading-list-visibility-btn {
+.reading-list-visibility-btn,
+.reading-list-feed-btn {
     cursor: pointer;
+}
+
+.reading-list-feed-btn.is-copied,
+.reading-list-feed-btn.is-copied i {
+    color: var(--main-color, #278f89);
 }
 
 @media (max-width: 767px) {
@@ -807,4 +813,276 @@
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+
+/* "Feed URL copied" confirmation message */
+.feed-copied-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 2000;
+    transform: translate(-50%, 16px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #1e293b;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.feed-copied-toast i {
+    color: #4ade80;
+}
+
+.feed-copied-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* Reading list paper reordering mode */
+.reading-list-reorder-banner {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 55px;
+    z-index: 1010;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    background-color: #f0fdf4 !important;
+    border: 1px solid #86efac !important;
+    color: #14532d !important;
+    padding: 14px 18px;
+    border-radius: 8px;
+}
+
+.reading-list-reorder-banner-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.reading-list-reorder-banner-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.reading-list-reorder-icon {
+    color: #16a34a;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.reading-list-reorder-banner-text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #14532d;
+    display: block;
+}
+
+.reading-list-reorder-banner-text strong {
+    color: #0f3d20;
+    font-weight: 700;
+}
+
+.reading-list-reorder-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+    .reading-list-reorder-banner-content {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .reading-list-reorder-banner-actions {
+        justify-content: flex-start;
+    }
+}
+
+.reading-list-reorder-btn.is-active {
+    color: #16a34a !important;
+}
+
+#results_tbl.reading-list-reorder-mode > .panel {
+    cursor: grab;
+    user-select: none;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+    border-left: 4px solid #16a34a;
+    position: relative;
+}
+
+#results_tbl.reading-list-reorder-mode > .panel:active {
+    cursor: grabbing;
+}
+
+#results_tbl.reading-list-reorder-mode > .panel.sortable-paper-ghost {
+    opacity: 0.35;
+    background-color: #f0fdf4;
+    border: 2px dashed #16a34a;
+}
+
+#results_tbl.reading-list-reorder-mode > .panel.sortable-paper-chosen {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    transform: scale(1.01);
+}
+
+.readings-reorder-sort-label {
+    font-weight: 600;
+    color: #16a34a;
+    margin-left: 4px;
+}
+
+/* Card reorder bar for standard cards (<= 200 items) */
+.reading-list-card-reorder-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-top-left-radius: 3px;
+    border-top-right-radius: 3px;
+}
+
+.reorder-card-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #334155;
+    cursor: grab;
+}
+
+.reorder-card-drag-handle i {
+    color: #94a3b8;
+}
+
+.reorder-card-pos-badge {
+    display: inline-block;
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 12px;
+    min-width: 24px;
+    text-align: center;
+}
+
+.reorder-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Compact reorder list for large reading lists (> 200 items) */
+.reading-list-compact-reorder-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 15px;
+}
+
+.reading-list-compact-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 14px;
+    margin-bottom: 0 !important;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #16a34a;
+    border-radius: 4px;
+    gap: 12px;
+    cursor: grab;
+    transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.reading-list-compact-row:active {
+    cursor: grabbing;
+}
+
+.reading-list-compact-row:hover {
+    background-color: #f8fafc;
+}
+
+.reading-list-compact-handle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.reading-list-compact-handle i {
+    color: #94a3b8;
+    font-size: 15px;
+}
+
+.reading-list-compact-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.reading-list-compact-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.reading-list-compact-meta {
+    font-size: 12px;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.reading-list-compact-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Quick search in reorder banner */
+.reading-list-reorder-search-box {
+    margin-top: 10px;
+    width: 100%;
+}
+
+.reading-list-reorder-search-box input {
+    border-radius: 4px;
+    border: 1px solid #86efac;
+}
+
+/* Item highlight flash on move */
+@keyframes reorderFlash {
+    0% { background-color: #bbf7d0; transform: scale(1.01); }
+    100% { background-color: transparent; transform: scale(1); }
+}
+
+.reorder-highlight-flash {
+    animation: reorderFlash 1.5s ease-out;
+}
+
 

@@ -85,11 +85,13 @@ class Readings extends Model {
     /**
      * Papers assigned to a reading list (explicit membership), with optional sidebar filters.
      */
-    public function getByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $sort_field) {
+    public function getByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $sort_field, $pageSize = 20, $compact = false) {
         $impact_fields = Yii::$app->params['impact_fields'];
-        $ownerId = (int) $this->user->id;
+        $ownerId = $this->user ? (int) $this->user->id : 0;
 
-        if ($sort_field === 'bookmarked') {
+        if ($sort_field === 'position') {
+            $orderByClause = ['rlp.position' => SORT_ASC, 'pmc_paper.year' => SORT_DESC];
+        } elseif ($sort_field === 'bookmarked') {
             $orderByClause = ['users_likes.bookmarked_at' => SORT_DESC];
         } elseif (isset($impact_fields[$sort_field])) {
             $orderByClause = [$impact_fields[$sort_field] => SORT_DESC];
@@ -103,31 +105,47 @@ class Readings extends Model {
             ->from(['t' => $base_query])
             ->count();
 
+        $effectivePageSize = ($pageSize !== null && $pageSize > 0) ? $pageSize : max(1, (int) $papers_num);
         $pagination = new Pagination([
-            'pageSize' => 20,
+            'pageSize' => $effectivePageSize,
             'totalCount' => $papers_num,
         ]);
 
-        $papers = (new \yii\db\Query())
-            ->select('pmc_paper.*, pmc_paper_pids.doi, notes_to_papers.notes, users_likes.reading_status, users_likes.user_id AS liked_by_user_id, GROUP_CONCAT(DISTINCT tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags')
+        $selectFields = $compact
+            ? 'pmc_paper.internal_id, pmc_paper.title, pmc_paper.authors, pmc_paper.year, rlp.position'
+            : 'pmc_paper.*, pmc_paper_pids.doi, notes_to_papers.notes, users_likes.reading_status, users_likes.user_id AS liked_by_user_id, GROUP_CONCAT(DISTINCT tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags';
+
+        $papersQuery = (new \yii\db\Query())
+            ->select($selectFields)
             ->from(['rlp' => 'reading_list_papers'])
-            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
-            ->leftJoin('users_likes', 'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = ' . $ownerId . ' AND users_likes.showit = true')
-            ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id AND tags_to_papers.user_id = ' . $ownerId)
-            ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')
-            ->leftJoin('notes_to_papers', 'pmc_paper.internal_id = notes_to_papers.paper_id AND notes_to_papers.user_id = ' . $ownerId)
+            ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id');
+
+        if (! $compact) {
+            $papersQuery
+                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('users_likes', 'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = ' . $ownerId . ' AND users_likes.showit = true')
+                ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id AND tags_to_papers.user_id = ' . $ownerId)
+                ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')
+                ->leftJoin('notes_to_papers', 'pmc_paper.internal_id = notes_to_papers.paper_id AND notes_to_papers.user_id = ' . $ownerId);
+        }
+
+        $papersQuery
             ->where(['rlp.paper_id' => $base_query])
             ->andWhere(['rlp.reading_list_id' => $readingListId])
             ->groupBy('pmc_paper.internal_id')
-            ->orderBy($orderByClause)
-            ->offset($pagination->offset)
-            ->limit($pagination->limit)
-            ->all();
+            ->orderBy($orderByClause);
 
-        $papers = SearchForm::get_impact_class($papers);
-        $papers = Concepts::getConcepts($papers, 'internal_id');
-        $papers = SearchForm::get_concepts_impact_class($papers);
+        if ($pageSize !== null && $pageSize > 0) {
+            $papersQuery->offset($pagination->offset)->limit($pagination->limit);
+        }
+
+        $papers = $papersQuery->all();
+
+        if (! $compact) {
+            $papers = SearchForm::get_impact_class($papers);
+            $papers = Concepts::getConcepts($papers, 'internal_id');
+            $papers = SearchForm::get_concepts_impact_class($papers);
+        }
 
         return [
             'pagination' => $pagination,
@@ -140,7 +158,7 @@ class Readings extends Model {
      * Facet counts for papers in a reading list (filters apply within the membership set).
      */
     public function getFacetsByReadingList($readingListId, $topics, $tags, $rd_status, $accesses, $types, $facet_field) {
-        $ownerId = (int) $this->user->id;
+        $ownerId = $this->user ? (int) $this->user->id : 0;
 
         $topic_facets = $this->listTopicFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field);
         $tag_facets = $this->listTagFacets($readingListId, $ownerId, $topics, $tags, $rd_status, $accesses, $types, $facet_field);
@@ -465,7 +483,7 @@ class Readings extends Model {
     }
 
     private function readingListMembershipQuery($readingListId, $topics, $tags, $rd_status, $accesses, $types, $excludeFacet = null) {
-        $ownerId = (int) $this->user->id;
+        $ownerId = $this->user ? (int) $this->user->id : 0;
 
         $base_query = (new \yii\db\Query())
             ->select('rlp.paper_id')

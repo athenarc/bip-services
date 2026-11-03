@@ -134,10 +134,32 @@ class ReadingsController extends BaseController {
             unset($orderings['bookmarked']);
         }
 
-        $sort_field = Yii::$app->request->get('sort');
+        if (! isset($current_reading_list)) {
+            unset($orderings['position']);
+        }
 
-        if (! isset($orderings[$sort_field])) {
-            $sort_field = isset($orderings[$default_sort]) ? $default_sort : 'year';
+        $is_reordering = isset($current_reading_list) &&
+            isset($viewer_user_id) &&
+            ((int) $current_reading_list->user_id === (int) $viewer_user_id) &&
+            (bool) Yii::$app->request->get('reorder');
+
+        $is_compact_reorder = false;
+
+        if ($is_reordering) {
+            $topics = $tags = $rd_status = $accesses = $types = null;
+            $sort_field = 'position';
+
+            $totalInList = (int) (new \yii\db\Query())
+                ->from('reading_list_papers')
+                ->where(['reading_list_id' => (int) $current_reading_list->id])
+                ->count();
+            $is_compact_reorder = ($totalInList > 200);
+        } else {
+            $sort_field = Yii::$app->request->get('sort');
+
+            if (! isset($orderings[$sort_field])) {
+                $sort_field = isset($orderings[$default_sort]) ? $default_sort : 'year';
+            }
         }
 
         // replace empty access with null, indicating unknown
@@ -149,8 +171,10 @@ class ReadingsController extends BaseController {
 
         $readings = new Readings($user);
 
-        // fetch papers in current page
+        // fetch papers in current page (or all papers when in reorder mode)
         if (isset($current_reading_list)) {
+            $listPageSize = $current_reading_list->getEffectivePageSize();
+            $pageSize = $is_reordering ? 0 : $listPageSize;
             $result = $readings->getByReadingList(
                 (int) $current_reading_list->id,
                 $topics,
@@ -158,7 +182,9 @@ class ReadingsController extends BaseController {
                 $rd_status,
                 $accesses,
                 $types,
-                $sort_field
+                $sort_field,
+                $pageSize,
+                $is_compact_reorder
             );
         } else {
             $result = $readings->get($topics, $tags, $rd_status, $accesses, $types, $sort_field);
@@ -279,7 +305,7 @@ class ReadingsController extends BaseController {
         }
 
         // edit permissions are granted if no reading list is provided OR the user is the owner of the reading list
-        $edit_perm = (isset($current_reading_list) && ($current_reading_list->user_id === $viewer_user_id)) || ! isset($current_reading_list);
+        $edit_perm = (isset($current_reading_list) && isset($viewer_user_id) && ((int) $current_reading_list->user_id === (int) $viewer_user_id)) || ! isset($current_reading_list);
         $is_current_list_saved = isset($current_reading_list) && in_array((int) $current_reading_list->id, $saved_reading_list_ids, true);
         $can_save_current_list = isset($viewer_user_id) &&
             isset($current_reading_list) &&
@@ -360,7 +386,138 @@ class ReadingsController extends BaseController {
             'can_save_current_list' => $can_save_current_list,
             'is_current_list_saved' => $is_current_list_saved,
             'paper_reading_list_ids' => $paper_reading_list_ids,
+            'is_reordering' => $is_reordering,
+            'is_compact_reorder' => $is_compact_reorder,
         ]);
+    }
+
+    /**
+     * Atom feed of the most recently added papers of a *public* reading list.
+     *
+     * The feed is generated on the fly from the current database state, so it
+     * is available only while the list exists and is public: as soon as the
+     * list is made private or deleted, this action answers with a 404.
+     */
+    public function actionFeed($reading_list_id) {
+        $reading_list = ReadingList::findOne(['id' => (int) $reading_list_id]);
+
+        if (! $reading_list || (int) $reading_list->is_public !== 1) {
+            throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
+        }
+
+        $list_id = (int) $reading_list->id;
+
+        $rows = (new \yii\db\Query())
+            ->select(['rlp.paper_id', 'rlp.added_at', 'p.title', 'p.authors', 'p.journal', 'p.year', 'ids.doi'])
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin(['p' => 'pmc_paper'], 'p.internal_id = rlp.paper_id')
+            ->innerJoin(['ids' => 'pmc_paper_pids'], 'ids.paper_id = p.internal_id')
+            ->where(['rlp.reading_list_id' => $list_id])
+            ->orderBy(['rlp.added_at' => SORT_DESC, 'rlp.id' => SORT_DESC])
+            ->limit(100)
+            ->all();
+
+        // a paper may have several identifiers; keep one entry per paper (max 50)
+        $entries = [];
+        foreach ($rows as $row) {
+            $pid = (int) $row['paper_id'];
+            if (! isset($entries[$pid])) {
+                $entries[$pid] = $row;
+            }
+            if (count($entries) >= 50) {
+                break;
+            }
+        }
+
+        $toAtomDate = function ($value) {
+            $ts = empty($value) ? false : strtotime($value);
+
+            return gmdate('Y-m-d\TH:i:s\Z', $ts !== false ? $ts : 0);
+        };
+        $clean = function ($value) {
+            // strip characters that are not allowed in XML 1.0
+            return preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', (string) $value) ?? '';
+        };
+
+        $list_url = Url::to(['/' . ReadingList::getReadingListUrl($list_id, $reading_list->slug)], true);
+        $feed_url = Url::to(['/library/feed/' . $list_id], true);
+
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $dom->formatOutput = true;
+
+        $feed = $dom->createElementNS('http://www.w3.org/2005/Atom', 'feed');
+        $dom->appendChild($feed);
+
+        $addText = function (\DOMElement $parent, $name, $text) use ($dom, $clean) {
+            $el = $dom->createElement($name);
+            $el->appendChild($dom->createTextNode($clean($text)));
+            $parent->appendChild($el);
+
+            return $el;
+        };
+        $addLink = function (\DOMElement $parent, $href, $rel = null, $type = null) use ($dom) {
+            $el = $dom->createElement('link');
+            $el->setAttribute('href', $href);
+            if ($rel !== null) {
+                $el->setAttribute('rel', $rel);
+            }
+            if ($type !== null) {
+                $el->setAttribute('type', $type);
+            }
+            $parent->appendChild($el);
+        };
+
+        $first = reset($entries);
+        $feed_updated = $first ? $toAtomDate($first['added_at']) : $toAtomDate(null);
+
+        $addText($feed, 'id', $feed_url);
+        $addText($feed, 'title', $reading_list->title . ' - BIP! Services Library');
+        if (! empty($reading_list->description)) {
+            $addText($feed, 'subtitle', strip_tags($reading_list->description));
+        }
+        $addText($feed, 'updated', $feed_updated);
+        $addLink($feed, $feed_url, 'self', 'application/atom+xml');
+        $addLink($feed, $list_url, 'alternate', 'text/html');
+        $author = $dom->createElement('author');
+        $addText($author, 'name', 'BIP! Services');
+        $feed->appendChild($author);
+
+        foreach ($entries as $pid => $row) {
+            $details_url = Url::to(['/site/details', 'id' => $row['doi']], true);
+
+            $entry = $dom->createElement('entry');
+            $addText($entry, 'id', 'urn:bip:reading-list:' . $list_id . ':paper:' . $pid);
+            $addText($entry, 'title', trim((string) $row['title']) !== '' ? $row['title'] : 'Untitled');
+            $addLink($entry, $details_url, 'alternate', 'text/html');
+            $addText($entry, 'updated', $toAtomDate($row['added_at']));
+
+            $summary = [];
+            if (trim((string) $row['authors']) !== '') {
+                $summary[] = trim($row['authors']);
+            }
+            if (trim((string) $row['journal']) !== '') {
+                $summary[] = trim($row['journal']);
+            }
+            if (! empty($row['year'])) {
+                $summary[] = (string) $row['year'];
+            }
+            if (! empty($row['doi'])) {
+                $summary[] = 'DOI: ' . $row['doi'];
+            }
+            if (! empty($summary)) {
+                $addText($entry, 'summary', implode(' | ', $summary));
+            }
+
+            $feed->appendChild($entry);
+        }
+
+        $response = Yii::$app->response;
+        $response->format = \yii\web\Response::FORMAT_RAW;
+        $response->headers->set('Content-Type', 'application/atom+xml; charset=UTF-8');
+        // short cache so that a list turned private disappears quickly from intermediaries
+        $response->headers->set('Cache-Control', 'public, max-age=300');
+
+        return $dom->saveXML();
     }
 
     public function actionSaveReadingList() {
@@ -407,6 +564,14 @@ class ReadingsController extends BaseController {
 
         if (! empty($posted_sort) && isset(Yii::$app->params['readings_orderings'][$posted_sort])) {
             $reading_list->default_sort = $posted_sort;
+        }
+
+        $posted_page_size = (int) Yii::$app->request->post('new_reading_list_page_size');
+
+        if (in_array($posted_page_size, ReadingList::ALLOWED_PAGE_SIZES, true)) {
+            $reading_list->page_size = $posted_page_size;
+        } elseif (empty($reading_list->page_size)) {
+            $reading_list->page_size = ReadingList::DEFAULT_PAGE_SIZE;
         }
 
         if (! $reading_list->save()) {
@@ -624,6 +789,39 @@ class ReadingsController extends BaseController {
 
         return ['success' => true];
     }
+
+    public function actionAjaxUpdateReadingListPapersOrder() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
+
+        $reading_list_id = (int) Yii::$app->request->post('reading_list_id');
+        $ordered_ids = Yii::$app->request->post('ordered_ids', []);
+
+        if ($reading_list_id <= 0 || ! is_array($ordered_ids)) {
+            throw new \yii\web\BadRequestHttpException('Invalid payload.');
+        }
+
+        $reading_list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+
+        if (! $reading_list) {
+            throw new \yii\web\ForbiddenHttpException('You do not have permission to modify this list.');
+        }
+
+        ReadingListPaper::updateOrder($reading_list_id, $ordered_ids);
+
+        Yii::$app->session->setFlash('success', 'Papers order has been updated.');
+
+        return [
+            'success' => true,
+            'redirect' => Url::to(['/library/list/' . $reading_list->id, 'sort' => 'position']),
+        ];
+    }
+
 
     public function actionAddPaperToReadingList() {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;

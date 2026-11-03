@@ -1,0 +1,116 @@
+<?php
+
+namespace app\components\SearchStrategy\Serializers;
+
+use app\components\SearchStrategy\Nodes\AndNode;
+use app\components\SearchStrategy\Nodes\GroupNode;
+use app\components\SearchStrategy\Nodes\NotNode;
+use app\components\SearchStrategy\Nodes\OrNode;
+use app\components\SearchStrategy\Nodes\PhraseNode;
+use app\components\SearchStrategy\Nodes\TermNode;
+
+class ScopusSerializer
+{
+    /**
+     * @param TermNode|PhraseNode|NotNode|AndNode|OrNode|GroupNode|null $ast
+     * @param array $context
+     * @return array{query: string, differences: string[], warnings: string[]}
+     */
+    public static function serialize($ast, array $context = []): array
+    {
+        $differences = [];
+        $warnings = [];
+
+        $differences[] =
+            'BIP! Finder searches title, abstract, and authors; Scopus TITLE-ABS searches title and abstract (TITLE-ABS-KEY would also include indexing terms).';
+        $differences[] =
+            'In Scopus, double quotes "..." also match plurals and spelling variants (loose phrase). Use curly braces {...} in Scopus if strict verbatim matching is required.';
+
+        $serializeNode = function ($node, ?string $parentType = null) use (&$serializeNode) {
+            if ($node === null) {
+                return '';
+            }
+
+            if ($node instanceof TermNode) {
+                return $node->value;
+            }
+
+            if ($node instanceof PhraseNode) {
+                if ($node->slop !== null) {
+                    $words = preg_split('/\s+/u', $node->value, -1, PREG_SPLIT_NO_EMPTY);
+                    if (count($words) === 2) {
+                        return "({$words[0]} W/{$node->slop} {$words[1]})";
+                    }
+                }
+
+                return "\"{$node->value}\"";
+            }
+
+            if ($node instanceof NotNode) {
+                $inner = $serializeNode($node->operand, 'NOT');
+
+                return "AND NOT {$inner}";
+            }
+
+            if ($node instanceof AndNode) {
+                $parts = [];
+                foreach ($node->children as $child) {
+                    $parts[] = $serializeNode($child, 'AND');
+                }
+                $joined = implode(' AND ', $parts);
+
+                return ($parentType !== null && $parentType !== 'AND') ? "({$joined})" : $joined;
+            }
+
+            if ($node instanceof OrNode) {
+                $parts = [];
+                foreach ($node->children as $child) {
+                    $parts[] = $serializeNode($child, 'OR');
+                }
+                $joined = implode(' OR ', $parts);
+
+                return ($parentType !== null && $parentType !== 'OR') ? "({$joined})" : $joined;
+            }
+
+            if ($node instanceof GroupNode) {
+                return '(' . $serializeNode($node->child) . ')';
+            }
+
+            return '';
+        };
+
+        $searchPart = $serializeNode($ast);
+        $query = "TITLE-ABS(({$searchPart}))";
+
+        if (!empty($context['start_year']) && !empty($context['end_year'])) {
+            if ($context['start_year'] === $context['end_year']) {
+                $query .= " AND PUBYEAR = {$context['start_year']}";
+            } else {
+                $query .= ' AND PUBYEAR > ' . ($context['start_year'] - 1) . ' AND PUBYEAR < ' . ($context['end_year'] + 1);
+            }
+            $differences[] = 'Publication years mapped to Scopus PUBYEAR conditions.';
+        } elseif (!empty($context['start_year'])) {
+            $query .= ' AND PUBYEAR > ' . ($context['start_year'] - 1);
+            $differences[] = 'Start year mapped to PUBYEAR > ' . ($context['start_year'] - 1) . '.';
+        } elseif (!empty($context['end_year'])) {
+            $query .= ' AND PUBYEAR < ' . ($context['end_year'] + 1);
+            $differences[] = 'End year mapped to PUBYEAR < ' . ($context['end_year'] + 1) . '.';
+        }
+
+        if (!empty($context['hasUnparenthesizedMixedBool'])) {
+            $warnings[] = 'Your BIP! query mixed AND and OR without parentheses.';
+            $differences[] =
+                'Scopus groups OR first, and AND NOT last. Explicit parentheses have been added to prevent unexpected precedence.';
+        }
+
+        if (!empty($context['hasImpactFilter']) || !empty($context['hasSpaceAnnotations'])) {
+            $differences[] = 'BIP! impact indicator tiers have no equivalent in Scopus and were omitted.';
+        }
+
+        return [
+            'query' => $query,
+            'differences' => $differences,
+            'warnings' => $warnings,
+        ];
+    }
+}
