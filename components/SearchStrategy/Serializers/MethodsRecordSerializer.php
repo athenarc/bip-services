@@ -98,7 +98,7 @@ class MethodsRecordSerializer
         }
 
         if ($filterCount === 0) {
-            $lines[] = '- (No additional filters applied)';
+            $lines[] = '- (No filters applied)';
         }
 
         $lines[] = '';
