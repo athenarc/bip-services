@@ -8,6 +8,7 @@ $(document).ready(() => {
         $('#end_year_input').val('');
         $('#years_error').hide();
         $('#years_form_group').removeClass('has-error');
+        $('#years_form_group .years-field-row').removeClass('is-active');
 
         $('#search-form').submit();
         return false;

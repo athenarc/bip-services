@@ -207,16 +207,20 @@ $renderCheckboxFacet = static function (string $name, string $title, string $ico
         ?>
     <?php endif; ?>
 
+    <?php $yearsActive = ! empty($start_year) || ! empty($end_year); ?>
     <div class="facet-row facet-row-years">
         <div class="facet-header">
             <span class="facet-header-title"><i class="fa-solid fa-calendar main-icon" aria-hidden="true"></i> <strong>Publication years</strong></span>
+            <?php if ($yearsActive): ?>
+                <button type="button" class="btn btn-xs facet-clear-btn js-finder-clear-facet" data-facet="years">clear <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <?php endif; ?>
         </div>
         <div id="years_form_group" class="form-group years-fields" style="margin-bottom: 0;">
-            <div class="years-field-row">
+            <div class="years-field-row<?= ! empty($start_year) ? ' is-active' : '' ?>">
                 <label for="start_year_input">Start Year</label>
                 <input class="search-box form-control" type="number" step="1" name="start_year" id="start_year_input" placeholder="Starting year" min="1400" max="<?= date('Y') ?>" value="<?= $start_year ? Html::encode($start_year) : '' ?>" />
             </div>
-            <div class="years-field-row">
+            <div class="years-field-row<?= ! empty($end_year) ? ' is-active' : '' ?>">
                 <label for="end_year_input">End Year</label>
                 <input class="search-box form-control" type="number" step="1" name="end_year" id="end_year_input" placeholder="Ending year" min="1400" max="<?= date('Y') ?>" value="<?= $end_year ? Html::encode($end_year) : '' ?>" />
             </div>
