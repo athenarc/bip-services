@@ -20,15 +20,20 @@ class CustomBootstrapModal extends Widget {
     /** Show a "Copy to clipboard" control (used by the BibTeX modal). */
     public $enableCopy = false;
 
+    /** Loading message displayed while fetching modal contents. */
+    public $loadingMessage = 'Loading (it may take a couple of seconds)...';
+
     public function init() {
         parent::init();
 
         $copyShow = $this->enableCopy ? 'true' : 'false';
+        $escapedLoadingMessage = addslashes(Html::encode($this->loadingMessage));
 
         $js_code = <<<JS
         $(document).on('show.bs.modal', '#{$this->id}', function(e) {
           let link = $(e.relatedTarget);
           $(this).find("#{$this->id}-title").html(link.attr("modal-title"));
+          $(this).data('bibtex-filename', link.attr("data-bibtex-filename") || 'bibtex.bib');
           $(this).find("#{$this->id}-copy-wrapper").hide();
 
           $.ajax({
@@ -52,7 +57,7 @@ class CustomBootstrapModal extends Widget {
         });
 
         $(document).on('hidden.bs.modal', '#{$this->id}', function(e) {
-          $(this).find("#{$this->id}-contents").html("<center><i class=\\"fa fa-spinner fa-pulse fa-3x fa-fw\\"></i><br/><br/>Loading (it may take a couple of seconds)...</center>");
+          $(this).find("#{$this->id}-contents").html("<center><i class=\\"fa fa-spinner fa-pulse fa-3x fa-fw\\"></i><br/><br/>{$escapedLoadingMessage}</center>");
           $(this).find("#{$this->id}-copy-wrapper").hide();
         });
 JS;
@@ -72,6 +77,7 @@ JS;
         return $this->render('custom_modal', [
             'id' => $this->id,
             'enableCopy' => $this->enableCopy,
+            'loadingMessage' => $this->loadingMessage,
         ]);
     }
 }

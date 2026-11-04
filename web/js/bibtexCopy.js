@@ -50,11 +50,9 @@ $(document).ready(() => {
         return ok;
     }
 
-    $btn.on('click', function (e) {
-        e.preventDefault();
-        const currentElement = $(this);
+    function extractBibtexText() {
         const html = $('#bibtex-modal-contents').html() || '';
-        const text = $('<div>')
+        return $('<div>')
             .html(
                 html
                     .replace(/<br\s*\/?>/gi, '\n')
@@ -62,6 +60,12 @@ $(document).ready(() => {
             )
             .text()
             .trim();
+    }
+
+    $btn.on('click', function (e) {
+        e.preventDefault();
+        const currentElement = $(this);
+        const text = extractBibtexText();
 
         if (!text) {
             return;
@@ -81,5 +85,24 @@ $(document).ready(() => {
         if (copyWithTextarea(text)) {
             showCopied(currentElement);
         }
+    });
+
+    $('#bibtex-modal-download-btn').on('click', function (e) {
+        e.preventDefault();
+        const text = extractBibtexText();
+        if (!text) {
+            return;
+        }
+
+        const filename = $('#bibtex-modal').data('bibtex-filename') || 'bibtex.bib';
+        const blob = new Blob([text + '\n'], { type: 'application/x-bibtex;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     });
 });

@@ -520,6 +520,72 @@ class ReadingsController extends BaseController {
         return $dom->saveXML();
     }
 
+    public function actionDownloadBibtex($reading_list_id = null) {
+        if ($reading_list_id === null) {
+            $reading_list_id = Yii::$app->request->get('reading_list_id');
+        }
+
+        $reading_list = ReadingList::findOne(['id' => (int) $reading_list_id]);
+
+        if (! $reading_list || (! $reading_list->is_public && (int) $reading_list->user_id !== (int) Yii::$app->user->id)) {
+            throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
+        }
+
+        if (Yii::$app->has('session', true)) {
+            Yii::$app->session->close();
+        }
+
+        $list_id = (int) $reading_list->id;
+
+        $rows = (new \yii\db\Query())
+            ->select(['rlp.paper_id', 'rlp.position', 'p.title', 'p.authors', 'p.journal', 'p.year', 'ids.doi'])
+            ->from(['rlp' => 'reading_list_papers'])
+            ->innerJoin(['p' => 'pmc_paper'], 'p.internal_id = rlp.paper_id')
+            ->leftJoin(['ids' => 'pmc_paper_pids'], 'ids.paper_id = p.internal_id')
+            ->where(['rlp.reading_list_id' => $list_id])
+            ->orderBy(['rlp.position' => SORT_ASC, 'rlp.id' => SORT_ASC])
+            ->all();
+
+        $papersById = [];
+        foreach ($rows as $row) {
+            $pid = (int) $row['paper_id'];
+            $candidateDoi = trim((string) ($row['doi'] ?? ''));
+            $isDoi = (\app\components\ArticleHelper::resolvePid($candidateDoi)['label'] ?? null) === 'DOI';
+
+            if (! isset($papersById[$pid])) {
+                $row['resolved_doi'] = $isDoi ? $candidateDoi : null;
+                $papersById[$pid] = $row;
+            } elseif ($papersById[$pid]['resolved_doi'] === null && $isDoi) {
+                $papersById[$pid]['resolved_doi'] = $candidateDoi;
+            }
+        }
+
+        if (empty($papersById)) {
+            return 'No papers found in this reading list.';
+        }
+
+        $dois = [];
+        foreach ($papersById as $paper) {
+            if ($paper['resolved_doi'] !== null) {
+                $dois[] = $paper['resolved_doi'];
+            }
+        }
+
+        $bibtexByDoi = Article::getBibtexBatch($dois);
+
+        $formattedEntries = [];
+        foreach ($papersById as $paper) {
+            $doi = $paper['resolved_doi'];
+            $rawBibtex = ($doi !== null && ! empty($bibtexByDoi[$doi]))
+                ? $bibtexByDoi[$doi]
+                : Article::buildFallbackBibtex($paper);
+
+            $formattedEntries[] = Article::formatBibtexHtml(trim($rawBibtex));
+        }
+
+        return implode('<br/><br/>', $formattedEntries);
+    }
+
     public function actionSaveReadingList() {
         $reading_list_id = Yii::$app->request->post('reading_list_id');
         $user_id = Yii::$app->user->id;

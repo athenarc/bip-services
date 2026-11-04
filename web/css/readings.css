@@ -453,8 +453,15 @@
 }
 
 .reading-list-visibility-btn,
-.reading-list-feed-btn {
+.reading-list-feed-btn,
+.reading-list-bibtex-btn {
     cursor: pointer;
+}
+
+#bibtex-modal .modal-body {
+    max-height: 65vh;
+    overflow-y: auto;
+    text-align: left;
 }
 
 .reading-list-feed-btn.is-copied,

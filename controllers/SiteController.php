@@ -1776,18 +1776,7 @@ class SiteController extends BaseController {
         $doi = Yii::$app->request->get('doi');
         $bibtex = (string) Article::getBibtex($doi);
 
-        // add new line before each comma
-        $bibtex = str_replace(',', ',<br/><span class="tab"></span>', $bibtex);
-
-        // if last char is '}', add a new line before it
-        $last_char = substr($bibtex, -1);
-
-        if ($last_char == '}') {
-            $bibtex = substr($bibtex, 0, -1);
-            $bibtex = $bibtex . '<br/>}';
-        }
-
-        return $bibtex;
+        return Article::formatBibtexHtml($bibtex);
     }
 
     public function actionGetPdfLink() {

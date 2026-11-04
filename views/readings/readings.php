@@ -1,5 +1,6 @@
 <?php
 
+use app\components\CustomBootstrapModal;
 use app\components\ResultItem;
 use app\components\SummaryFormatter;
 use app\models\Involvement;
@@ -537,6 +538,23 @@ $renderFacetSection = static function (
                                               <?= empty($current_reading_list->is_public) ? 'style="display: none;"' : '' ?>>
                                             <i class="fa-solid fa-rss fa-2xs" aria-hidden="true"></i>
                                         </span>
+                                    <?php endif; ?>
+                                    <?php if ($papers_num > 0): ?>
+                                        <?php
+                                            $bibtexFilename = (! empty($current_reading_list->slug) ? $current_reading_list->slug : 'reading-list-' . (int) $current_reading_list->id) . '.bib';
+                                        ?>
+                                        <a href="<?= Url::to(['/library/download-bibtex', 'reading_list_id' => (int) $current_reading_list->id]) ?>"
+                                           id="reading-list-bibtex-btn"
+                                           class="grey-link small reading-list-bibtex-btn"
+                                           modal-title="<i class=&quot;fa-solid fa-file-export&quot; aria-hidden=&quot;true&quot;></i> Export to BibTex"
+                                           data-bibtex-filename="<?= Html::encode($bibtexFilename) ?>"
+                                           data-remote="false"
+                                           data-toggle="modal"
+                                           data-target="#bibtex-modal"
+                                           title="Export list papers to BibTeX format"
+                                           aria-label="Export list papers to BibTeX format">
+                                            <i class="fa-solid fa-file-export fa-2xs" aria-hidden="true"></i>
+                                        </a>
                                     <?php endif; ?>
                                 </span>
                                 <div class="readings-title-right">
@@ -1076,6 +1094,14 @@ $renderFacetSection = static function (
             </script>
         </div>
     <?php Modal::end(); ?>
+<?php endif; ?>
+
+<?php if (isset($current_reading_list)): ?>
+    <?= CustomBootstrapModal::widget([
+        'id' => 'bibtex-modal',
+        'enableCopy' => true,
+        'loadingMessage' => 'Loading (it may take some time)...',
+    ]); ?>
 <?php endif; ?>
 
 <?= $this->render('@app/views/site/_export_search_strategy_modal') ?>
