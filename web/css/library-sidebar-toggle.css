@@ -240,3 +240,166 @@ html.lib-collapse-filters #readings #readings-facets-panel .library-panel-header
         display: none !important;
     }
 }
+
+
+/* ---------- Finder filters panel (same collapse behavior as Library) ---------- */
+#finder .library-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#finder .library-panel-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #1e293b;
+    text-align: left;
+    cursor: pointer;
+}
+
+#finder .library-panel-toggle:focus {
+    outline: none;
+}
+
+#finder .library-panel-toggle:focus-visible {
+    outline: 2px solid var(--main-color);
+    outline-offset: 3px;
+}
+
+#finder .facets-panel-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
+#finder .library-panel-icon {
+    flex: 0 0 auto;
+    font-size: 13px;
+    color: var(--main-color);
+}
+
+#finder .library-panel-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#finder .library-panel-badge {
+    flex: 0 0 auto;
+    min-width: 18px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--main-color);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    height: 18px;
+    text-align: center;
+}
+
+#finder .library-panel-chevron {
+    flex: 0 0 auto;
+    margin-left: auto;
+    font-size: 11px;
+    color: #94a3b8;
+    transition: transform 0.25s ease, color 0.15s ease;
+}
+
+#finder .library-panel-toggle:hover .library-panel-chevron {
+    color: var(--main-color);
+}
+
+html.lib-collapse-filters #finder #finder-facets-panel .library-panel-body {
+    display: none !important;
+}
+
+html.lib-collapse-filters #finder #finder-facets-panel .library-panel-chevron {
+    transform: rotate(-90deg);
+}
+
+html.lib-collapse-filters #finder #finder-facets-panel {
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+html.lib-collapse-filters #finder #finder-facets-panel .library-panel-header {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: none;
+}
+
+@media (max-width: 991px) {
+    #finder .finder-layout-row .finder-sidebar-col {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    #finder .finder-layout-row .finder-sidebar-col .library-panel {
+        flex: 1 1 100%;
+        min-width: 0;
+        margin: 0;
+    }
+
+    #finder .library-panel-toggle {
+        padding: 4px 0;
+    }
+
+    html.lib-collapse-filters #finder .finder-layout-row .finder-sidebar-col #finder-facets-panel {
+        box-sizing: border-box !important;
+        height: 52px !important;
+        min-height: 52px !important;
+        max-height: 52px !important;
+        margin: 0 !important;
+        padding: 0 14px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: stretch !important;
+    }
+
+    html.lib-collapse-filters #finder #finder-facets-panel .library-panel-header {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        min-height: 0 !important;
+    }
+
+    html.lib-collapse-filters #finder #finder-facets-panel .facets-panel-title {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    html.lib-collapse-filters #finder #finder-facets-panel .library-panel-toggle {
+        min-height: 0;
+        padding: 0;
+    }
+
+    html.lib-collapse-filters #finder #finder-facets-panel .facets-clear-all-btn {
+        display: none !important;
+    }
+}

@@ -70,8 +70,19 @@
 
     function checkedValues(nameNeedle) {
         const values = [];
-        $(`#search-form input[name*="${nameNeedle}"]:checked`).each(function () {
+        // Legacy named checkboxes.
+        $(`#search-form input[type="checkbox"][name*="${nameNeedle}"]:checked`).each(function () {
             values.push(String($(this).val()));
+        });
+        // Readings/Finder facet pattern: enabled hidden input => selected.
+        $(`#search-form input[type="hidden"][name="${nameNeedle}[]"], #search-form input[type="hidden"][name="${nameNeedle}"]`).each(function () {
+            if (this.disabled) {
+                return;
+            }
+            const v = String($(this).val() || '');
+            if (v !== '' && values.indexOf(v) === -1) {
+                values.push(v);
+            }
         });
         return values;
     }
@@ -80,6 +91,11 @@
         const checked = $(`#search-form input[name*="${nameNeedle}"]:checked`).val();
         if (checked !== undefined && checked !== null && checked !== '') {
             return checked;
+        }
+        // Impact filters may be condensed selects (Finder facets panel).
+        const selected = $(`#search-form select[name="${nameNeedle}"], #search-form select[name*="[${nameNeedle}]"]`).val();
+        if (selected !== undefined && selected !== null && selected !== '') {
+            return selected;
         }
         return fallback;
     }
@@ -113,7 +129,15 @@
     }
 
     function selectedPubmedTypeValues() {
-        return normalizePubmedTypes($('#filter-pubmed-types-hidden').val());
+        const values = [];
+        $('#search-form input[name="pubmed_types[]"], #search-form input[name="pubmed_types"], #filter-pubmed-types-hidden').each(function () {
+            normalizePubmedTypes($(this).val()).forEach(v => {
+                if (values.indexOf(v) === -1) {
+                    values.push(v);
+                }
+            });
+        });
+        return values;
     }
 
     function gatherPageSearchContext() {
@@ -165,10 +189,16 @@
                     key = match[1];
                 }
             }
-            // Keep multi-select filters as arrays so URLs use type[]= / is_oa[]= / topics[]=
-            // pubmed_types is a comma-separated hidden input, not a checkbox group.
+            // Keep multi-select filters as arrays so URLs use type[]= / is_oa[]= / topics[]= / pubmed_types[]=
             if (key === 'pubmed_types') {
-                searchParams.pubmed_types = normalizePubmedTypes(item.value);
+                if (!Array.isArray(searchParams.pubmed_types)) {
+                    searchParams.pubmed_types = [];
+                }
+                normalizePubmedTypes(item.value).forEach(v => {
+                    if (searchParams.pubmed_types.indexOf(v) === -1) {
+                        searchParams.pubmed_types.push(v);
+                    }
+                });
                 return;
             }
             const multiKeys = { type: true, is_oa: true, topics: true, annotations: true, provided_by: true };

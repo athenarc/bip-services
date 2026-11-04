@@ -71,6 +71,15 @@ body {
 .jumbotron {
     text-align: center;
     background-color: transparent;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+@media screen and (min-width: 768px) {
+    .jumbotron {
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+    }
 }
 
 .jumbotron h1{
@@ -482,11 +491,12 @@ a.text-decoration-none
 #collapsible_menu{
     /* position: fixed; */
     position: absolute;
+    /* top is synced to #results_hdr via toggleFiltersSidebar.js */
     top: 70px;
     left: 0px;
     z-index: 1000;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
 }
 
 #search_filters *

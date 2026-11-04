@@ -1,0 +1,506 @@
+/*
+ * Finder layout: fixed-width filters on the left, results take the rest.
+ * Stays inside the page .container (no 100vw breakout — that clipped edges).
+ */
+/* Jumbotron is hero + search only — kill Bootstrap bottom padding/margins */
+.site-index > .jumbotron {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.site-index > .jumbotron .has-search .form-group {
+    margin-bottom: 4px;
+}
+
+.site-index > .jumbotron .row.grey-text {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.site-index > .jumbotron .row.grey-text > [class*="col-"] {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.site-index > .jumbotron .row.grey-text .form-group {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.site-index > .jumbotron .row.grey-text .help-block {
+    display: none;
+}
+
+.site-index > #finder {
+    margin-top: 4px;
+}
+
+#finder.container-fluid {
+    --finder-sidebar-w: 260px;
+    --finder-sidebar-gap: 20px;
+    width: 100%;
+    max-width: 100%;
+    padding-left: 0;
+    padding-right: 0;
+    box-sizing: border-box;
+}
+
+#finder .finder-layout-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+#finder .finder-sidebar-col {
+    margin-bottom: 16px;
+    box-sizing: border-box;
+}
+
+#finder .finder-results-col {
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+@media (min-width: 992px) {
+    #finder.finder-has-sidebar .finder-layout-row {
+        flex-wrap: nowrap;
+    }
+
+    #finder.finder-has-sidebar .finder-sidebar-col {
+        flex: 0 0 var(--finder-sidebar-w);
+        width: var(--finder-sidebar-w);
+        max-width: var(--finder-sidebar-w);
+        padding: 0;
+        margin-bottom: 0;
+        margin-right: var(--finder-sidebar-gap);
+    }
+
+    #finder.finder-has-sidebar .finder-results-col {
+        flex: 1 1 auto;
+        width: auto;
+        max-width: none;
+        padding: 0;
+    }
+}
+
+/*
+ * Wide screens: hang the sidebar into the container's left margin so results
+ * stay ~full container width. Only when the gutter is large enough.
+ */
+@media (min-width: 1800px) {
+    #finder.finder-has-sidebar.container-fluid {
+        width: calc(100% + var(--finder-sidebar-w) + var(--finder-sidebar-gap));
+        max-width: none;
+        margin-left: calc(-1 * (var(--finder-sidebar-w) + var(--finder-sidebar-gap)));
+    }
+}
+
+#finder-facets-panel {
+    color: #334155;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+    padding: 16px 14px;
+    margin: 0;
+    text-align: left !important;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+#finder-facets-panel:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 22px -2px rgba(15, 23, 42, 0.08), 0 3px 8px -1px rgba(15, 23, 42, 0.04);
+}
+
+#finder-facets-panel .facets-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+#finder-facets-panel .facets-panel-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#finder-facets-panel .facets-panel-title .main-icon {
+    font-size: 13px;
+    color: var(--main-color);
+}
+
+#finder-facets-panel .facets-clear-all-btn,
+#finder-facets-panel .facet-clear-btn {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 2px 8px;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#finder-facets-panel .facet-clear-btn {
+    border: none;
+    font-size: 10.5px;
+    padding: 2px 7px;
+}
+
+#finder-facets-panel .facets-clear-all-btn:hover,
+#finder-facets-panel .facet-clear-btn:hover {
+    color: #ef4444;
+    background: #fee2e2;
+    border-color: #fecaca;
+}
+
+#finder-facets-panel .facet-row {
+    margin-bottom: 0;
+    padding-top: 14px;
+    margin-top: 14px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+#finder-facets-panel .facet-row:first-of-type {
+    padding-top: 0;
+    margin-top: 0;
+    border-top: none;
+}
+
+#finder-facets-panel .impact-metrics-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#finder-facets-panel .impact-metric-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 6px;
+}
+
+#finder-facets-panel .impact-metric-row.is-active {
+    background-color: color-mix(in srgb, var(--main-color) 6%, transparent);
+}
+
+#finder-facets-panel .impact-metric-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #1e293b;
+    cursor: pointer;
+}
+
+#finder-facets-panel .impact-metric-label i {
+    width: 14px;
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+}
+
+#finder-facets-panel .impact-metric-row.is-active .impact-metric-label {
+    color: var(--main-color);
+    font-weight: 600;
+}
+
+#finder-facets-panel .impact-metric-select {
+    width: 112px;
+    flex: 0 0 112px;
+    height: 28px;
+    padding: 2px 6px;
+    font-size: 12px;
+    line-height: 1.2;
+    border-radius: 6px;
+    border-color: #e2e8f0;
+    background-color: #fff;
+    color: #1e293b;
+}
+
+#finder-facets-panel .facet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 0 2px;
+    gap: 8px;
+}
+
+#finder-facets-panel .facet-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+#finder-facets-panel .facet-header-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+#finder-facets-panel .facet-header-icon-btn:hover,
+#finder-facets-panel .facet-header-icon-btn:focus {
+    color: #64748b;
+    background: #f1f5f9;
+    outline: none;
+}
+
+#finder-facets-panel .facet-header-icon-btn.is-active {
+    color: var(--main-color);
+    background: color-mix(in srgb, var(--main-color) 8%, transparent);
+}
+
+#finder-facets-panel .facet-header-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+#finder-facets-panel .facet-header-title i.main-icon {
+    font-size: 13px;
+    color: #64748b;
+}
+
+#finder-facets-panel .facet-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#finder-facets-panel .empty-facet-msg {
+    padding: 4px 6px;
+    font-size: 12.5px;
+    color: #94a3b8;
+}
+
+#finder-facets-panel .facet-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    text-align: left;
+    width: 100%;
+    transition: background-color 0.15s ease;
+    user-select: none;
+}
+
+#finder-facets-panel .facet-item:hover {
+    background-color: #f8fafc;
+}
+
+#finder-facets-panel .facet-item.is-checked {
+    background-color: color-mix(in srgb, var(--main-color) 6%, transparent);
+}
+
+#finder-facets-panel .facet-item.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+#finder-facets-panel .facet-item.is-disabled:hover {
+    background-color: transparent;
+}
+
+#finder-facets-panel .facet-item.is-disabled .facet-item-label,
+#finder-facets-panel .facet-item.is-disabled:hover .facet-item-label {
+    color: #94a3b8;
+}
+
+#finder-facets-panel .facet-checkbox-col {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    padding-top: 1px;
+}
+
+#finder-facets-panel .facet-checkbox,
+#finder-facets-panel .facet-radio {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--main-color);
+}
+
+#finder-facets-panel .facet-item-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#finder-facets-panel .facet-item-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #1e293b;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+#finder-facets-panel .facet-item:hover .facet-item-label,
+#finder-facets-panel .facet-item.is-checked .facet-item-label {
+    color: var(--main-color);
+}
+
+#finder-facets-panel .facet-item.is-checked .facet-item-label {
+    font-weight: 600;
+}
+
+#finder-facets-panel .facet-item-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+#finder-facets-panel .facet-item-count {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1e293b;
+    flex-shrink: 0;
+}
+
+#finder-facets-panel .facet-item-viz-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+#finder-facets-panel .facet-item-viz-btn:hover,
+#finder-facets-panel .facet-item-viz-btn:focus {
+    color: #64748b;
+    background: #f1f5f9;
+    outline: none;
+}
+
+#finder-facets-panel .facet-search-input {
+    display: none;
+    margin-bottom: 8px;
+    height: 30px;
+    font-size: 12.5px;
+    border-radius: 6px;
+    border-color: #e2e8f0;
+}
+
+#finder-facets-panel .facet-search-input.is-open {
+    display: block;
+}
+
+#finder-facets-panel .facet-search-input:focus {
+    border-color: var(--main-color);
+    box-shadow: 0 1px 1px var(--main-color) inset, 0 0 8px var(--main-color);
+    outline: 0 none;
+}
+
+#finder-facets-panel .facet-toggle-row {
+    padding: 6px 6px 2px;
+}
+
+#finder-facets-panel .facet-see-more-link {
+    padding: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--main-color);
+    text-decoration: none;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+#finder-facets-panel .facet-see-more-link:hover,
+#finder-facets-panel .facet-see-more-link:focus {
+    color: var(--main-color);
+    text-decoration: underline;
+}
+
+#finder-facets-panel .facet-loading {
+    padding: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+#finder-facets-panel .years-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+#finder-facets-panel .years-field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px;
+}
+
+#finder-facets-panel #years_form_group label {
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #1e293b;
+}
+
+#finder-facets-panel #years_form_group .form-control {
+    width: 112px;
+    flex: 0 0 112px;
+    height: 28px;
+    padding: 2px 6px;
+    font-size: 12px;
+    line-height: 1.2;
+    border-radius: 6px;
+    border-color: #e2e8f0;
+    margin-bottom: 0;
+}

@@ -22,6 +22,23 @@
 
 $(document).ready(() => {
     const FILTERS_SIDEBAR_STORAGE_KEY = 'bip_filters_sidebar_state';
+
+    // Align the FILTERS drawer with the results header ("N results (M pages)").
+    const alignFiltersToResultsHeader = () => {
+        const menu = document.getElementById('collapsible_menu');
+        if (!menu) {
+            return;
+        }
+        const hdr = document.getElementById('results_hdr');
+        if (!hdr) {
+            menu.style.top = '70px';
+            return;
+        }
+        const parent = menu.offsetParent || document.body;
+        const parentTop = parent.getBoundingClientRect().top + window.pageYOffset;
+        const hdrTop = hdr.getBoundingClientRect().top + window.pageYOffset;
+        menu.style.top = `${Math.max(0, Math.round(hdrTop - parentTop))}px`;
+    };
     
     // Restore saved state on page load (fallback in case early restoration didn't work)
     const savedState = localStorage.getItem(FILTERS_SIDEBAR_STORAGE_KEY);
@@ -43,6 +60,8 @@ $(document).ready(() => {
         // Save state: 'open' if not toggled (sidebar is visible), 'closed' if toggled (sidebar is hidden)
         const newState = $('#search_filters').hasClass('toggled') ? 'closed' : 'open';
         localStorage.setItem(FILTERS_SIDEBAR_STORAGE_KEY, newState);
+        alignFiltersToResultsHeader();
+        adjustPageHeight();
     });
 
 
@@ -59,10 +78,21 @@ $(document).ready(() => {
         }
     };
 
+    alignFiltersToResultsHeader();
+    // Key annotations / synonyms can push the results header down after AJAX.
+    $(document).on('ajaxComplete', alignFiltersToResultsHeader);
+    $(window).on('resize', alignFiltersToResultsHeader);
+    // Fonts / late layout shifts
+    setTimeout(alignFiltersToResultsHeader, 0);
+    setTimeout(alignFiltersToResultsHeader, 300);
+
     // Adjust page height after restoring state
     adjustPageHeight();
 
     $('#topics_search_box').on('autocompleteopen', () => {
         adjustPageHeight();
     });
+
+    // Expose for other scripts if they need to re-align after DOM changes.
+    window.alignFinderFiltersSidebar = alignFiltersToResultsHeader;
 });

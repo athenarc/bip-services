@@ -11,23 +11,5 @@
                 <span>Loading...</span>
             </div>
         </div>
-        <i class="fa-solid fa-chart-line" id="visualize-topic-evolution-btn" data-toggle="modal" data-target="#top-topics-modal" title="Visualize topic evolution" style="font-size: 1.3em; cursor: pointer; color: var(--main-color, #4CAF50); transition: opacity 0.2s; flex-shrink: 0; align-self: flex-start;" onmouseover="this.style.opacity='0.7'" onmouseout="this.style.opacity='1'"></i>
-    </div>
-</div>
-
-<!-- Modal -->
-<div id="top-topics-modal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <span class="modal-title main-green" id="topicModalLabel" style="font-size: 1.2em;">Topic Evolution (Last 10 Years)</span>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                Loading...
-            </div>
-        </div>
     </div>
 </div>

@@ -1,10 +1,8 @@
 <?php
-use yii\helpers\Html;
-
-echo Html::jsFile('@web/js/third-party/d3/d3.js');
-echo Html::jsFile('@web/js/topicEvolutionChart.js');
-echo Html::cssFile('@web/css/template/green-black.css');
-
+/**
+ * Topic evolution charts for the Finder modal.
+ * d3 + topicEvolutionChart.js are registered on the Finder page (index).
+ */
 if (empty($topics_evolution)) {
     echo '<p class="grey-text">No topic evolution data available.</p>';
     return;

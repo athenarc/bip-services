@@ -133,7 +133,7 @@ class SiteController extends BaseController {
                     // append the filter variables to post_request_array
 
                     // using array_values for reindexing after array_filter, to make possible the comparison with the space model
-                    $post_request_array['topics'] = array_values(array_filter($post_data_all['topics']));
+                    $post_request_array['topics'] = array_values(array_filter($post_data_all['topics'] ?? []));
                     $post_request_array['start_year'] = $post_data_all['start_year'];
                     $post_request_array['end_year'] = $post_data_all['end_year'];
                     $post_request_array['popularity'] = $post_data_all['popularity'];
@@ -143,7 +143,12 @@ class SiteController extends BaseController {
                     // if no checkbox is selected (type, is_oa, pubmed_types, etc.), it will not be present in the POST request
                     $post_request_array['type'] = $post_data_all['type'] ?? [];
                     $post_request_array['is_oa'] = $post_data_all['is_oa'] ?? [];
-                    $post_request_array['pubmed_types'] = ! empty($post_data_all['pubmed_types']) ? explode(',', $post_data_all['pubmed_types']) : [];
+                    $rawPubmed = $post_data_all['pubmed_types'] ?? [];
+                    if (is_array($rawPubmed)) {
+                        $post_request_array['pubmed_types'] = array_values(array_filter($rawPubmed));
+                    } else {
+                        $post_request_array['pubmed_types'] = $rawPubmed !== '' ? explode(',', (string) $rawPubmed) : [];
+                    }
                     // annotations comes directly from the form (combines -1 for enable all and annotation IDs)
                     $post_request_array['annotations'] = array_values(array_filter($post_data_all['annotations'] ?? []));
                 }
@@ -307,10 +312,119 @@ class SiteController extends BaseController {
     }
 
     /**
+     * Ajax: Finder Solr-backed facets (topics, pubmed types, type, is_oa, …)
+     * with limit + optional contains.
+     *
+     * GET/POST params: field=topics|pubmed_types|type|is_oa, limit (default 5), q (contains, optional)
+     */
+    public function actionAjaxFinderFacets() {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        [ $search_model, $space_model ] = $this->prepareSearchModels();
+        $field = (string) Yii::$app->request->get('field', Yii::$app->request->post('field', ''));
+        $limit = (int) Yii::$app->request->get('limit', Yii::$app->request->post('limit', 5));
+        $limit = max(1, min(100, $limit));
+        $contains = trim((string) Yii::$app->request->get('q', Yii::$app->request->post('q', '')));
+        $contains = $contains !== '' ? $contains : null;
+
+        try {
+            if ($field === 'topics') {
+                $facet = $search_model->getFieldFacet('concepts', $limit, $contains, 'topics_filter');
+                $options = [];
+                foreach ($facet['counts'] as $value => $count) {
+                    $options[] = [
+                        'value' => (string) $value,
+                        'label' => (string) $value,
+                        'count' => (int) $count,
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => 'topics',
+                    'options' => $options,
+                    'has_more' => $facet['has_more'],
+                ];
+            }
+
+            if ($field === 'pubmed_types') {
+                if ($space_model && isset($space_model->url_suffix) && ! $space_model->has_pubmed_types) {
+                    return ['success' => true, 'field' => 'pubmed_types', 'options' => [], 'has_more' => false];
+                }
+                $facet = $search_model->getPubmedTypesFacet($limit, $contains);
+                $labels = Yii::$app->params['pubmed_types_fields'] ?? [];
+                $options = [];
+                foreach ($facet['counts'] as $value => $count) {
+                    $key = (string) $value;
+                    $options[] = [
+                        'value' => $key,
+                        'label' => (string) ($labels[$key] ?? $key),
+                        'count' => (int) $count,
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => 'pubmed_types',
+                    'options' => $options,
+                    'has_more' => $facet['has_more'],
+                ];
+            }
+
+            if ($field === 'type' || $field === 'is_oa') {
+                $solrField = $field;
+                $excludeFilter = $field . '_filter';
+                $facet = $search_model->getFieldFacet($solrField, $limit, null, $excludeFilter);
+                $labels = [];
+                if ($field === 'type') {
+                    foreach (Yii::$app->params['work_types'] ?? [] as $key => $meta) {
+                        $labels[(string) $key] = (string) ($meta['name'] ?? $key);
+                    }
+                } else {
+                    foreach (Yii::$app->params['openness'] ?? [] as $key => $meta) {
+                        if ($key === '') {
+                            continue;
+                        }
+                        $labels[(string) $key] = (string) ($meta['name'] ?? $key);
+                    }
+                }
+                $options = [];
+                foreach ($facet['counts'] as $value => $count) {
+                    $key = (string) $value;
+                    $options[] = [
+                        'value' => $key,
+                        'label' => (string) ($labels[$key] ?? $key),
+                        'count' => (int) $count,
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => $field,
+                    'options' => $options,
+                    'has_more' => $facet['has_more'],
+                ];
+            }
+
+            return [
+                'success' => false,
+                'error' => 'Unsupported facet field.',
+            ];
+        } catch (\Throwable $e) {
+            Yii::error($e, __METHOD__);
+
+            return [
+                'success' => false,
+                'error' => 'Could not load facets. Please try again.',
+            ];
+        }
+    }
+
+    /**
      * Returns evolution data (counts and citations per year) for a single topic
      * filtered by the current search results.
      *
-     * This action is called when a user clicks on a topic pill in the search results.
+     * This action is called when a user clicks the chart icon on a Topics facet row.
      * It shows how many papers with that topic were published each year, filtered
      * by the current search query (keywords, filters, space, etc.).
      *
@@ -446,7 +560,7 @@ class SiteController extends BaseController {
      * filtered by the current search results.
      *
      * This action is called when a user clicks the visualization button next to
-     * "Key topics" in the search results. It shows evolution charts for the top 5
+     * Topics in the Finder facets panel. It shows evolution charts for the top 5
      * topics found in the current search, allowing comparison across multiple topics.
      *
      * Route: /site/get-top-topics-evolution

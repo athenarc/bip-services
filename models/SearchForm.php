@@ -643,40 +643,111 @@ class SearchForm extends Model {
     }
 
     /**
-     * Get the top topic facets (concepts) from the current search results.
+     * Facet a Solr field for the current search (rows=0).
+     * Fetches limit+1 so callers can detect "has more".
      *
-     * Returns the most common topics/concepts found in papers matching
-     * the current search query. Results are filtered by all search parameters
-     * (keywords, filters, space, etc.).
-     *
-     * @param int $limit Maximum number of topics to return (default: 5)
-     * @return array Associative array of topic_name => count pairs
+     * @param string $solrField Indexed Solr field name
+     * @param int $limit Max values to return
+     * @param string|null $contains Optional facet.contains filter (case-insensitive)
+     * @param string|null $excludeFilterName Optional filter query key to drop (e.g. topics_filter)
+     * @return array{counts: array<string,int>, has_more: bool}
      */
-    public function getTopicsFacet($limit = 5) {
-        // prepare the search query
+    public function getFieldFacet(string $solrField, int $limit = 5, ?string $contains = null, ?string $excludeFilterName = null): array {
         $query = $this->prepareSearchQuery();
-
         if (! $query) {
-            return [];
+            return ['counts' => [], 'has_more' => false];
         }
 
-        // do not return actual results, only facets
+        if ($excludeFilterName) {
+            try {
+                $query->removeFilterQuery($excludeFilterName);
+            } catch (\Throwable $e) {
+                // Filter may be absent when that constraint is inactive.
+            }
+        }
+
         $query->setRows(0);
+        $fetchLimit = max(1, $limit) + 1;
+        $facetName = 'field_facet_' . preg_replace('/\W+/', '_', $solrField);
+        $facetField = $query->getFacetSet()
+            ->createFacetField($facetName)
+            ->setField($solrField)
+            ->setLimit($fetchLimit)
+            ->setMinCount(1);
 
-        // set the facet field for topics
-        $facetSet = $query->getFacetSet();
-        $facetField = $facetSet->createFacetField('top_topics')
-            ->setField('concepts')
-            ->setLimit($limit)
-            ->setMinCount(1); // exclude topics with no results
+        $contains = $contains !== null ? trim($contains) : '';
+        if ($contains !== '') {
+            $facetField->setContains($contains)->setContainsIgnoreCase(true);
+        }
 
-        // Execute the query
         $resultset = Yii::$app->solr->select($query);
+        $facet = $resultset->getFacetSet()->getFacet($facetName);
+        $values = $facet ? $facet->getValues() : [];
 
-        // Get the top 5 topics from the facet results
-        $facet_values = $resultset->getFacetSet()->getFacet('top_topics')->getValues();
+        $hasMore = count($values) > $limit;
+        if ($hasMore) {
+            $values = array_slice($values, 0, $limit, true);
+        }
 
-        return $facet_values;
+        $counts = [];
+        foreach ($values as $value => $count) {
+            $counts[(string) $value] = (int) $count;
+        }
+
+        return ['counts' => $counts, 'has_more' => $hasMore];
+    }
+
+    /**
+     * Get the top topic facets (concepts) from the current search results.
+     *
+     * @param int $limit Maximum number of topics to return (default: 5)
+     * @param string|null $contains Optional case-insensitive contains filter
+     * @return array Associative array of topic_name => count pairs
+     */
+    public function getTopicsFacet($limit = 5, ?string $contains = null) {
+        $result = $this->getFieldFacet('concepts', (int) $limit, $contains, 'topics_filter');
+
+        return $result['counts'];
+    }
+
+    /**
+     * Top NLM / PubMed type facets (Solr values are type IDs).
+     * When $contains is set, match against human labels in params then intersect with facet counts.
+     *
+     * @return array{counts: array<string,int>, has_more: bool}
+     */
+    public function getPubmedTypesFacet(int $limit = 5, ?string $contains = null): array {
+        $contains = $contains !== null ? trim($contains) : '';
+        if ($contains === '') {
+            return $this->getFieldFacet('pubmed_types', $limit, null, 'pubmed_types_filter');
+        }
+
+        $labels = Yii::$app->params['pubmed_types_fields'] ?? [];
+        $matchingIds = [];
+        foreach ($labels as $id => $label) {
+            if (mb_stripos((string) $label, $contains) !== false) {
+                $matchingIds[(string) $id] = true;
+            }
+        }
+        if (empty($matchingIds)) {
+            return ['counts' => [], 'has_more' => false];
+        }
+
+        // Broad facet pull, then keep label matches sorted by frequency.
+        $facet = $this->getFieldFacet('pubmed_types', 500, null, 'pubmed_types_filter');
+        $counts = [];
+        foreach ($facet['counts'] as $id => $count) {
+            if (isset($matchingIds[(string) $id])) {
+                $counts[(string) $id] = (int) $count;
+            }
+        }
+        arsort($counts);
+        $hasMore = count($counts) > $limit;
+        if ($hasMore) {
+            $counts = array_slice($counts, 0, $limit, true);
+        }
+
+        return ['counts' => $counts, 'has_more' => $hasMore];
     }
 
     /**
