@@ -22,7 +22,7 @@ class PubMedSerializer
         $warnings = [];
 
         $differences[] =
-            'BIP! Finder searches title, abstract, and authors by default. In PubMed, [tiab] searches title and abstract only.';
+            'BIP! Finder searches title and abstract by default (authors/doi require field prefixes). In PubMed, [tiab] searches title and abstract only.';
 
         $serializeNode = function ($node, ?string $parentType = null) use (&$serializeNode, &$differences, &$warnings) {
             if ($node === null) {

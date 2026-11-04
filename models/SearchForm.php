@@ -15,6 +15,12 @@ use yii\helpers\Url;
  * @author Thanasis Vergoulis
  */
 class SearchForm extends Model {
+    /** Edismax qf for untagged free-text terms (authors/doi require field prefixes). */
+    public const DEFAULT_QUERY_FIELDS = 'title abstract';
+
+    /** @var string[] Field prefixes recognized in keyword syntax / export. */
+    public const FIELD_PREFIXES = ['title', 'abstract', 'authors', 'doi', 'year', 'journal'];
+
     public $keywords;
 
     public $ordering;
@@ -385,17 +391,18 @@ class SearchForm extends Model {
         // removing this param will try to match all the keywords in the same field, which is not what we want.
         $query->addParam('sow', 'true');
 
-        // Do not include `doi` in free-text qf: doi uses KeywordTokenizer (no stopwords),
-        // so stopwords like "of"/"the" become required doi:of clauses under q.op=AND and
-        // zero out title searches. Search doi only for standalone DOI-like queries.
+        // Default free-text search is title + abstract only. Authors/DOI are opt-in via
+        // fielded syntax (authors:…, doi:…). Do not put `doi` in qf: doi uses KeywordTokenizer
+        // (no stopwords), so stopwords like "of"/"the" become required doi:of clauses under
+        // q.op=AND and zero out title searches. Standalone DOI-like queries still use DOI-only mode.
         $doi = self::extractStandaloneDoi($this->keywords);
 
         if ($doi !== null) {
             $edismax->setQueryFields('doi');
             $query->setQuery($query->getHelper()->escapePhrase($doi));
         } else {
-            $edismax->setQueryFields('title abstract authors');
-            $query->setQuery($this->keywords);
+            $edismax->setQueryFields(self::DEFAULT_QUERY_FIELDS);
+            $query->setQuery(self::normalizeFieldedDoiClauses($this->keywords));
         }
 
         // add appropriate filters
@@ -1262,15 +1269,14 @@ class SearchForm extends Model {
     }
 
     /**
-     * If $keywords is only a DOI (optionally with doi.org / doi: prefix), return the DOI;
-     * otherwise null so free-text search does not query the doi field.
+     * If $value looks like a DOI (bare, doi:…, or doi.org URL), return the cleaned DOI; otherwise null.
      */
-    public static function extractStandaloneDoi(?string $keywords): ?string {
-        if ($keywords === null) {
+    public static function parseDoi(?string $value): ?string {
+        if ($value === null) {
             return null;
         }
 
-        $k = trim($keywords);
+        $k = trim($value);
         $k = trim($k, "\"'");
 
         if ($k === '') {
@@ -1282,6 +1288,56 @@ class SearchForm extends Model {
         }
 
         return rtrim($m[1], '.,;)');
+    }
+
+    /**
+     * If $keywords is only a DOI (optionally with doi.org / doi: prefix), return the DOI;
+     * otherwise null so free-text search does not query the doi field.
+     */
+    public static function extractStandaloneDoi(?string $keywords): ?string {
+        return self::parseDoi($keywords);
+    }
+
+    /**
+     * Quote unquoted doi:10.…/… field values so reserved characters are safe under edismax.
+     * Mixed queries (e.g. cancer AND doi:10.1234/abc) stay on title/abstract qf with a fielded DOI clause.
+     */
+    public static function normalizeFieldedDoiClauses(?string $keywords): string {
+        if ($keywords === null || $keywords === '') {
+            return (string) $keywords;
+        }
+
+        return preg_replace_callback(
+            '/\bdoi:\s*(?!")(\S+)/i',
+            static function (array $m): string {
+                $doi = self::parseDoi($m[1]);
+                if ($doi === null) {
+                    return $m[0];
+                }
+
+                return 'doi:"' . $doi . '"';
+            },
+            $keywords
+        );
+    }
+
+    /**
+     * Strip field prefixes and Boolean chrome before keyword highlight matching.
+     *
+     * @return string[]
+     */
+    public static function keywordsForHighlighting(?string $keywords): array {
+        $k = trim((string) $keywords);
+        if ($k === '') {
+            return [];
+        }
+
+        $prefixPattern = implode('|', array_map('preg_quote', self::FIELD_PREFIXES));
+        $k = preg_replace('/\b(?:' . $prefixPattern . '):/i', ' ', $k);
+        $k = preg_replace('/\b(?:AND|OR|NOT)\b/i', ' ', $k);
+        $k = str_replace(['(', ')'], ' ', $k);
+
+        return self::split_and_stem_keywords($k);
     }
 
     /**
@@ -1477,7 +1533,7 @@ class SearchForm extends Model {
      * ???
      */
     private function get_context($rows) {
-        $keywords = self::split_and_stem_keywords($this->keywords);
+        $keywords = self::keywordsForHighlighting($this->keywords);
 
         foreach ($rows as $key => $row) {
             $rows[$key]['search_context'] = [];

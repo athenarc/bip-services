@@ -22,7 +22,7 @@ class OpenAlexSerializer
         $warnings = [];
 
         $differences[] =
-            'BIP! Finder searches title, abstract, and authors by default; OpenAlex searches title and abstract (with ... in the title or abstract).';
+            'BIP! Finder searches title and abstract by default (authors/doi require field prefixes); OpenAlex searches title and abstract (with ... in the title or abstract).';
 
         $serializeSearchNode = function ($node, ?string $parentType = null) use (&$serializeSearchNode, &$differences, &$warnings) {
             if ($node === null) {
