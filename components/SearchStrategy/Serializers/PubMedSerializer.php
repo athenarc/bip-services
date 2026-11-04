@@ -8,6 +8,7 @@ use app\components\SearchStrategy\Nodes\NotNode;
 use app\components\SearchStrategy\Nodes\OrNode;
 use app\components\SearchStrategy\Nodes\PhraseNode;
 use app\components\SearchStrategy\Nodes\TermNode;
+use app\models\SearchForm;
 
 class PubMedSerializer
 {
@@ -22,7 +23,7 @@ class PubMedSerializer
         $warnings = [];
 
         $differences[] =
-            'BIP! Finder searches title, abstract, and authors by default. In PubMed, [tiab] searches title and abstract only.';
+            'Both BIP! Finder and PubMed [tiab] search titles and abstracts by default; however, BIP! Finder applies English stemming to untagged terms, whereas field-tagged terms in PubMed ([tiab], [ti]) disable automatic term mapping/stemming and [tiab] also includes author-supplied keywords.';
 
         $serializeNode = function ($node, ?string $parentType = null) use (&$serializeNode, &$differences, &$warnings) {
             if ($node === null) {
@@ -46,36 +47,73 @@ class PubMedSerializer
                 }
 
                 if (strpos($val, '?') !== false) {
-                    $warnings[] = "PubMed does not support single-character '?' wildcards ('{$val}').";
+                    $warnings[] = "Single-character '?' wildcards ('{$val}') are not supported in BIP! Finder or PubMed.";
                     $differences[] = "Wildcard '?' in '{$val}' is not supported in PubMed.";
                 }
 
                 if ($node->field === 'title') {
-                    $tag = '[ti]';
-                } elseif ($node->field === 'abstract') {
-                    $tag = '[ab]';
-                } else {
-                    $tag = '[tiab]';
+                    $differences[] = "Field prefix 'title:' mapped to PubMed Title [ti].";
+
+                    return $val . '[ti]';
+                }
+                if ($node->field === 'abstract') {
+                    $differences[] = "PubMed has no abstract-only field tag; 'abstract:' terms were mapped to [tiab] (Title/Abstract).";
+
+                    return $val . '[tiab]';
+                }
+                if ($node->field === 'authors') {
+                    $differences[] = "Field prefix 'authors:' mapped to PubMed Author [au].";
+
+                    return $val . '[au]';
+                }
+                if ($node->field === 'doi') {
+                    $cleanDoi = SearchForm::parseDoi($val) ?? $val;
+                    $differences[] = "Field prefix 'doi:' mapped to PubMed [doi].";
+
+                    return "\"{$cleanDoi}\"[doi]";
                 }
 
-                return $val . $tag;
+                return $val . '[tiab]';
             }
 
             if ($node instanceof PhraseNode) {
-                if ($node->field === 'title') {
-                    $tag = '[ti]';
-                } elseif ($node->field === 'abstract') {
-                    $tag = '[ab]';
-                } else {
-                    $tag = '[tiab]';
+                if ($node->field === 'authors') {
+                    $differences[] = "Field prefix 'authors:' mapped to PubMed Author [au].";
+                    if ($node->slop !== null) {
+                        $warnings[] = "PubMed proximity search is not supported on Author [au]; '~{$node->slop}' was omitted.";
+                    }
+
+                    return "\"{$node->value}\"[au]";
                 }
+                if ($node->field === 'doi') {
+                    $cleanDoi = SearchForm::parseDoi($node->value) ?? $node->value;
+                    $differences[] = "Field prefix 'doi:' mapped to PubMed [doi].";
+
+                    return "\"{$cleanDoi}\"[doi]";
+                }
+
+                if ($node->field === 'title') {
+                    $differences[] = "Field prefix 'title:' mapped to PubMed Title [ti].";
+                    if ($node->slop !== null) {
+                        $differences[] = "Proximity operator ~{$node->slop} translated to PubMed proximity syntax.";
+
+                        return "\"{$node->value}\"[ti:~{$node->slop}]";
+                    }
+
+                    return "\"{$node->value}\"[ti]";
+                }
+
+                if ($node->field === 'abstract') {
+                    $differences[] = "PubMed has no abstract-only field tag; 'abstract:' phrases were mapped to [tiab] (Title/Abstract).";
+                }
+
                 if ($node->slop !== null) {
-                    $differences[] = "Proximity slop ~{$node->slop} translated to PubMed proximity syntax.";
+                    $differences[] = "Proximity operator ~{$node->slop} translated to PubMed proximity syntax.";
 
                     return "\"{$node->value}\"[tiab:~{$node->slop}]";
                 }
 
-                return "\"{$node->value}\"{$tag}";
+                return "\"{$node->value}\"[tiab]";
             }
 
             if ($node instanceof NotNode) {
@@ -137,8 +175,8 @@ class PubMedSerializer
 
         return [
             'query' => $query,
-            'differences' => $differences,
-            'warnings' => $warnings,
+            'differences' => array_values(array_unique($differences)),
+            'warnings' => array_values(array_unique($warnings)),
         ];
     }
 }

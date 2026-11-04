@@ -13,6 +13,8 @@ class Tokenizer
     public const TERM = 'TERM';
     public const EOF = 'EOF';
 
+    private const SUPPORTED_FIELDS = ['title', 'abstract', 'authors', 'doi'];
+
     /** @var string */
     private $input;
 
@@ -47,6 +49,51 @@ class Tokenizer
         }
 
         return $skipped;
+    }
+
+    /**
+     * Read a double-quoted phrase (assuming opening '"' is next char) and optional ~N slop.
+     *
+     * @return array{type: string, value: string, slop: int|null, field: string|null, hadLeadingSpace: bool}
+     */
+    private function readPhrase(?string $field, bool $hadLeadingSpace): array
+    {
+        $this->getChar(); // consume opening '"'
+        $phrase = '';
+        while ($this->pos < $this->length) {
+            $c = $this->getChar();
+            if ($c === '"') {
+                break;
+            }
+            if ($c === '\\' && $this->pos < $this->length) {
+                $phrase .= $this->getChar();
+            } else {
+                $phrase .= $c;
+            }
+        }
+
+        $slop = null;
+        if ($this->peek() === '~') {
+            $savePos = $this->pos;
+            $this->getChar();
+            $slopStr = '';
+            while ($this->pos < $this->length && preg_match('/\d/u', $this->input[$this->pos])) {
+                $slopStr .= $this->getChar();
+            }
+            if (strlen($slopStr) > 0) {
+                $slop = (int) $slopStr;
+            } else {
+                $this->pos = $savePos;
+            }
+        }
+
+        return [
+            'type' => self::PHRASE,
+            'value' => $phrase,
+            'slop' => $slop,
+            'field' => $field,
+            'hadLeadingSpace' => $hadLeadingSpace,
+        ];
     }
 
     /**
@@ -87,41 +134,7 @@ class Tokenizer
         }
 
         if ($ch === '"') {
-            $this->getChar();
-            $phrase = '';
-            while ($this->pos < $this->length) {
-                $c = $this->getChar();
-                if ($c === '"') {
-                    break;
-                }
-                if ($c === '\\' && $this->pos < $this->length) {
-                    $phrase .= $this->getChar();
-                } else {
-                    $phrase .= $c;
-                }
-            }
-
-            $slop = null;
-            if ($this->peek() === '~') {
-                $savePos = $this->pos;
-                $this->getChar();
-                $slopStr = '';
-                while ($this->pos < $this->length && preg_match('/\d/u', $this->input[$this->pos])) {
-                    $slopStr .= $this->getChar();
-                }
-                if (strlen($slopStr) > 0) {
-                    $slop = (int) $slopStr;
-                } else {
-                    $this->pos = $savePos;
-                }
-            }
-
-            return [
-                'type' => self::PHRASE,
-                'value' => $phrase,
-                'slop' => $slop,
-                'hadLeadingSpace' => $hadLeadingSpace,
-            ];
+            return $this->readPhrase(null, $hadLeadingSpace);
         }
 
         if (($ch === '-' || $ch === '!')
@@ -133,26 +146,6 @@ class Tokenizer
             return [
                 'type' => self::NOT,
                 'value' => 'NOT',
-                'hadLeadingSpace' => $hadLeadingSpace,
-            ];
-        }
-
-        if ($ch === '&' && $this->pos + 1 < $this->length && $this->input[$this->pos + 1] === '&') {
-            $this->pos += 2;
-
-            return [
-                'type' => self::AND,
-                'value' => 'AND',
-                'hadLeadingSpace' => $hadLeadingSpace,
-            ];
-        }
-
-        if ($ch === '|' && $this->pos + 1 < $this->length && $this->input[$this->pos + 1] === '|') {
-            $this->pos += 2;
-
-            return [
-                'type' => self::OR,
-                'value' => 'OR',
                 'hadLeadingSpace' => $hadLeadingSpace,
             ];
         }
@@ -188,11 +181,19 @@ class Tokenizer
             ];
         }
 
+        // Handle fielded phrase, e.g. authors:"Thanasis Vergoulis" or title:"machine learning"~3
+        if (substr($word, -1) === ':' && $this->peek() === '"') {
+            $possibleField = strtolower(substr($word, 0, -1));
+            if (in_array($possibleField, self::SUPPORTED_FIELDS, true)) {
+                return $this->readPhrase($possibleField, $hadLeadingSpace);
+            }
+        }
+
         $field = null;
         $colonIndex = strpos($word, ':');
         if ($colonIndex !== false && $colonIndex > 0 && $colonIndex < strlen($word) - 1) {
             $possibleField = strtolower(substr($word, 0, $colonIndex));
-            if (in_array($possibleField, ['title', 'abstract', 'authors', 'doi', 'year', 'journal'], true)) {
+            if (in_array($possibleField, self::SUPPORTED_FIELDS, true)) {
                 $field = $possibleField;
                 $word = substr($word, $colonIndex + 1);
             }

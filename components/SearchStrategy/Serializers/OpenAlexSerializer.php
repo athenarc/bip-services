@@ -8,6 +8,7 @@ use app\components\SearchStrategy\Nodes\NotNode;
 use app\components\SearchStrategy\Nodes\OrNode;
 use app\components\SearchStrategy\Nodes\PhraseNode;
 use app\components\SearchStrategy\Nodes\TermNode;
+use app\models\SearchForm;
 
 class OpenAlexSerializer
 {
@@ -20,17 +21,45 @@ class OpenAlexSerializer
     {
         $differences = [];
         $warnings = [];
+        $doiFilters = [];
 
         $differences[] =
-            'BIP! Finder searches title, abstract, and authors by default; OpenAlex searches title and abstract (with ... in the title or abstract).';
+            'Both BIP! Finder and OpenAlex OQL search titles and abstracts by default; however, OpenAlex OQL requires uppercase Boolean operators (AND, OR, NOT) and does not support proximity (~N) operators.';
 
-        $serializeSearchNode = function ($node, ?string $parentType = null) use (&$serializeSearchNode, &$differences, &$warnings) {
+        $serializeSearchNode = function ($node, ?string $parentType = null) use (&$serializeSearchNode, &$differences, &$warnings, &$doiFilters) {
             if ($node === null) {
                 return '';
             }
 
             if ($node instanceof TermNode) {
                 $val = $node->value;
+
+                if ($node->field === 'doi') {
+                    $cleanDoi = SearchForm::parseDoi($val) ?? $val;
+                    if ($parentType === null || $parentType === 'AND') {
+                        $doiFilters[] = $cleanDoi;
+                        $differences[] = "Field prefix 'doi:' mapped to OpenAlex 'where doi is ...' clause.";
+                    } else {
+                        $warnings[] = "OpenAlex OQL cannot embed 'doi:{$cleanDoi}' inside OR/NOT title-abstract clauses; it was omitted from the text clause.";
+                        $differences[] = "Field prefix 'doi:' inside OR/NOT could not be expressed in OpenAlex OQL.";
+                    }
+
+                    return '';
+                }
+
+                if ($node->field === 'authors') {
+                    $warnings[] =
+                        "OpenAlex OQL cannot filter by author name ('{$val}') inside 'with (...) in the title or abstract'. Please add an author entity filter in OpenAlex.";
+                    $differences[] =
+                        "Fielded author clauses (authors:) were omitted from the title/abstract text clause because OpenAlex requires entity-based author filtering.";
+
+                    return '';
+                }
+
+                if ($node->field === 'title' || $node->field === 'abstract') {
+                    $differences[] =
+                        "OpenAlex OQL 'with (...) in the title or abstract' searches both fields together; '{$node->field}:' restrictions are broadened to title or abstract.";
+                }
 
                 if (strpos($val, '*') !== false) {
                     $parts = explode('*', $val);
@@ -49,13 +78,47 @@ class OpenAlexSerializer
             }
 
             if ($node instanceof PhraseNode) {
-                $differences[] = "In OpenAlex OQL, exact quoted phrase \"{$node->value}\" runs unstemmed.";
+                if ($node->field === 'doi') {
+                    $cleanDoi = SearchForm::parseDoi($node->value) ?? $node->value;
+                    if ($parentType === null || $parentType === 'AND') {
+                        $doiFilters[] = $cleanDoi;
+                        $differences[] = "Field prefix 'doi:' mapped to OpenAlex 'where doi is ...' clause.";
+                    } else {
+                        $warnings[] = "OpenAlex OQL cannot embed 'doi:\"{$cleanDoi}\"' inside OR/NOT title-abstract clauses; it was omitted from the text clause.";
+                        $differences[] = "Field prefix 'doi:' inside OR/NOT could not be expressed in OpenAlex OQL.";
+                    }
+
+                    return '';
+                }
+
+                if ($node->field === 'authors') {
+                    $warnings[] =
+                        "OpenAlex OQL cannot filter by author name (\"{$node->value}\") inside 'with (...) in the title or abstract'. Please add an author entity filter in OpenAlex.";
+                    $differences[] =
+                        "Fielded author clauses (authors:) were omitted from the title/abstract text clause because OpenAlex requires entity-based author filtering.";
+
+                    return '';
+                }
+
+                if ($node->field === 'title' || $node->field === 'abstract') {
+                    $differences[] =
+                        "OpenAlex OQL 'with (...) in the title or abstract' searches both fields together; '{$node->field}:' restrictions are broadened to title or abstract.";
+                }
+
+                if ($node->slop !== null) {
+                    $differences[] = "OpenAlex OQL does not support proximity operator ~{$node->slop}; converted to exact phrase \"{$node->value}\".";
+                } else {
+                    $differences[] = "In OpenAlex OQL, exact quoted phrase \"{$node->value}\" runs unstemmed.";
+                }
 
                 return "\"{$node->value}\"";
             }
 
             if ($node instanceof NotNode) {
                 $inner = $serializeSearchNode($node->operand, 'NOT');
+                if ($inner === '') {
+                    return '';
+                }
 
                 return "NOT {$inner}";
             }
@@ -63,7 +126,16 @@ class OpenAlexSerializer
             if ($node instanceof AndNode) {
                 $parts = [];
                 foreach ($node->children as $child) {
-                    $parts[] = $serializeSearchNode($child, 'AND');
+                    $serialized = $serializeSearchNode($child, 'AND');
+                    if ($serialized !== '') {
+                        $parts[] = $serialized;
+                    }
+                }
+                if (count($parts) === 0) {
+                    return '';
+                }
+                if (count($parts) === 1) {
+                    return $parts[0];
                 }
                 $joined = implode(' AND ', $parts);
 
@@ -73,7 +145,16 @@ class OpenAlexSerializer
             if ($node instanceof OrNode) {
                 $parts = [];
                 foreach ($node->children as $child) {
-                    $parts[] = $serializeSearchNode($child, 'OR');
+                    $serialized = $serializeSearchNode($child, 'OR');
+                    if ($serialized !== '') {
+                        $parts[] = $serialized;
+                    }
+                }
+                if (count($parts) === 0) {
+                    return '';
+                }
+                if (count($parts) === 1) {
+                    return $parts[0];
                 }
                 $joined = implode(' OR ', $parts);
 
@@ -81,7 +162,12 @@ class OpenAlexSerializer
             }
 
             if ($node instanceof GroupNode) {
-                return '(' . $serializeSearchNode($node->child) . ')';
+                $inner = $serializeSearchNode($node->child);
+                if ($inner === '') {
+                    return '';
+                }
+
+                return '(' . $inner . ')';
             }
 
             return '';
@@ -118,14 +204,23 @@ class OpenAlexSerializer
             $oql .= " with ({$searchPart}) in the title or abstract";
         }
 
+        $whereClauses = [];
         if (!empty($context['type']) && is_array($context['type']) && count($context['type']) > 0) {
             $types = array_map(static function ($t) {
                 return strtolower(trim((string) $t));
             }, $context['type']);
             if (count($types) === 1 && ($types[0] === '0' || $types[0] === 'publication')) {
-                $oql .= ' where type is [article](article)';
+                $whereClauses[] = 'type is [article](article)';
                 $differences[] = 'Publication type mapped to OpenAlex article type.';
             }
+        }
+
+        foreach (array_values(array_unique($doiFilters)) as $doiVal) {
+            $whereClauses[] = "doi is https://doi.org/{$doiVal}";
+        }
+
+        if (!empty($whereClauses)) {
+            $oql .= ' where ' . implode(' and ', $whereClauses);
         }
 
         if (!empty($context['hasUnparenthesizedMixedBool'])) {
@@ -142,8 +237,8 @@ class OpenAlexSerializer
 
         return [
             'query' => $oql,
-            'differences' => $differences,
-            'warnings' => $warnings,
+            'differences' => array_values(array_unique($differences)),
+            'warnings' => array_values(array_unique($warnings)),
         ];
     }
 }

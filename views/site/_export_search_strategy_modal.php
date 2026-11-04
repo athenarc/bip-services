@@ -18,7 +18,7 @@
             </div>
             <div class="modal-body">
                 <p class="text-muted" style="margin-top: 0;">
-                    Document this search for systematic review methodology (PRISMA-S) or translate it for other bibliographic databases.
+                    Document this search for systematic review methodology (aligned with <a href="https://www.prisma-statement.org/prisma-search" class="main-green" target="_blank">PRISMA-S</a>) or translate it for other bibliographic databases.
                 </p>
 
                 <ul class="nav nav-tabs" role="tablist">
@@ -54,7 +54,7 @@
                         </div>
                         <p class="help-block" style="margin-bottom: 0;">
                             <i class="fa fa-info-circle" aria-hidden="true"></i>
-                            Following Haddaway et al. (2022), Campbell Systematic Reviews 18(4): e1288.
+                            Aligned with <a href="https://doi.org/10.1002/cl2.1288" class="main-green" target="_blank">Haddaway et al. (2022)</a>, Campbell Systematic Reviews 18(4): e1288.
                         </p>
                     </div>
 
