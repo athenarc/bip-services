@@ -1,7 +1,19 @@
 /*
  * Finder layout: fixed-width filters on the left, results take the rest.
  * Stays inside the page .container (no 100vw breakout — that clipped edges).
+ *
+ * Shared corner radius for search box, filter panel, and result cards
+ * (result .panel already uses --bip-radius-panel in green-black.css).
  */
+.site-index {
+    --finder-radius: var(--bip-radius-panel, 10px);
+}
+
+.site-index .has-search .form-control,
+.site-index .export-search-strategy-btn {
+    border-radius: var(--finder-radius);
+}
+
 /* Jumbotron is hero + search only — kill Bootstrap bottom padding/margins */
 .site-index > .jumbotron {
     margin-bottom: 0 !important;
@@ -101,7 +113,7 @@
     color: #334155;
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 12px;
+    border-radius: var(--finder-radius, var(--bip-radius-panel, 10px));
     box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
     padding: 16px 14px;
     margin: 0;
