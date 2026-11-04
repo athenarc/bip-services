@@ -129,18 +129,20 @@ if ($in_space) {
 
     <?php if (! $showFinderLayout): ?>
     <div class="jumbotron">
-        <h1>
-            <?php if (isset($space_model->logo)): ?>
-                <?= Html::img($space_model->uploadLogoPath() . $space_model->logo, ['class' => '', 'style' => 'max-height: 150px;max-width: 80%;']) ?>
-            <?php else: ?>
-                <a href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
-                <?= $this->render('_logo-flame') ?>
-                </a>
-            <?php endif; ?>
-        </h1>
-        <p style="margin-top:-10px;">
-            <?= ($in_space) ? $space_model->display_name : 'Amplifying valuable research' ?>
-        </p>
+        <div class="finder-vt-brand">
+            <h1>
+                <?php if (isset($space_model->logo)): ?>
+                    <?= Html::img($space_model->uploadLogoPath() . $space_model->logo, ['class' => '', 'style' => 'max-height: 150px;max-width: 80%;']) ?>
+                <?php else: ?>
+                    <a href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
+                    <?= $this->render('_logo-flame') ?>
+                    </a>
+                <?php endif; ?>
+            </h1>
+            <p style="margin-top:-10px;">
+                <?= ($in_space) ? $space_model->display_name : 'Amplifying valuable research' ?>
+            </p>
+        </div>
 
         <?php if ($in_space): ?>
             <p>
@@ -153,12 +155,14 @@ if ($in_space) {
 
         <div class="row finder-search-row">
             <div class="col-xs-12 col-md-8 col-md-offset-2">
-                <?= $this->render('_finder_search_box', [
-                    'form' => $form,
-                    'model' => $model,
-                    'fieldOptions' => $fieldOptions,
-                    'keywords_params' => $keywords_params,
-                ]) ?>
+                <div class="finder-vt-search">
+                    <?= $this->render('_finder_search_box', [
+                        'form' => $form,
+                        'model' => $model,
+                        'fieldOptions' => $fieldOptions,
+                        'keywords_params' => $keywords_params,
+                    ]) ?>
+                </div>
             </div>
         </div>
 
@@ -173,7 +177,7 @@ if ($in_space) {
                 <div id="finder" class="container-fluid finder-has-sidebar">
                     <div class="finder-layout-row">
                         <div class="finder-sidebar-col">
-                            <div class="finder-sidebar-brand">
+                            <div class="finder-sidebar-brand finder-vt-brand">
                                 <?php if (isset($space_model->logo)): ?>
                                     <?= Html::img($space_model->uploadLogoPath() . $space_model->logo, [
                                         'class' => 'finder-brand-logo-img',
@@ -203,7 +207,7 @@ if ($in_space) {
                         </div>
 
                         <div class="finder-results-col">
-                        <div class="finder-results-search">
+                        <div class="finder-results-search finder-vt-search">
                             <?= $this->render('_finder_search_box', [
                                 'form' => $form,
                                 'model' => $model,
