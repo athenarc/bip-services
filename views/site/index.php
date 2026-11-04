@@ -265,7 +265,6 @@ if ($in_space) {
                                         <span class="finder-results-count-label">
                                             <span id="finder-results-total"><?= Yii::$app->formatter->asDecimal($finderTotalCount, 0) ?></span> results
                                         </span>
-                                        <?= $this->render('_finder_page_size', ['pageSize' => $finderPageSize]) ?>
                                     </div>
 
                                     <div class="col-xs-4 text-center">
@@ -305,9 +304,6 @@ if ($in_space) {
                                 <div id="results_hdr" class="row finder-results-hdr">
                                     <div class="col-xs-4 text-left results-header finder-results-count-wrap">
                                         <span class="finder-results-count-label">0 results</span>
-                                        <?= $this->render('_finder_page_size', [
-                                            'pageSize' => SearchForm::resolvePageSize(),
-                                        ]) ?>
                                     </div>
                                     <div class="col-xs-4 text-center">
                                         <?= $this->render('_finder_toolbar_actions', [
@@ -351,21 +347,24 @@ if ($in_space) {
                                 </div>
                                 <div id="results_ftr" class="row">
                                     <div class="col-md-12 text-center">
-                                        <?php if (! empty($finderHasMore)): ?>
-                                            <button type="button"
-                                                    id="finder-show-more"
-                                                    class="btn btn-default finder-show-more-btn"
-                                                    data-next-page="2"
-                                                    data-page-count="<?= (int) $finderPageCount ?>"
-                                                    data-page-size="<?= (int) $finderPageSize ?>"
-                                                    data-total-count="<?= (int) $finderTotalCount ?>"
-                                                    data-url="<?= Html::encode(Url::to(['site/ajax-finder-results'])) ?>">
-                                                <span class="finder-show-more-label">Show more</span>
-                                                <span class="finder-show-more-loading" style="display:none;">
-                                                    <i class="fa fa-spinner fa-pulse" aria-hidden="true"></i> Loading…
-                                                </span>
-                                            </button>
-                                        <?php endif; ?>
+                                        <div class="finder-show-more-row">
+                                            <?php if (! empty($finderHasMore)): ?>
+                                                <button type="button"
+                                                        id="finder-show-more"
+                                                        class="btn btn-default finder-show-more-btn"
+                                                        data-next-page="2"
+                                                        data-page-count="<?= (int) $finderPageCount ?>"
+                                                        data-page-size="<?= (int) $finderPageSize ?>"
+                                                        data-total-count="<?= (int) $finderTotalCount ?>"
+                                                        data-url="<?= Html::encode(Url::to(['site/ajax-finder-results'])) ?>">
+                                                    <span class="finder-show-more-label">Show more</span>
+                                                    <span class="finder-show-more-loading" style="display:none;">
+                                                        <i class="fa fa-spinner fa-pulse" aria-hidden="true"></i> Loading…
+                                                    </span>
+                                                </button>
+                                            <?php endif; ?>
+                                            <?= $this->render('_finder_page_size', ['pageSize' => $finderPageSize]) ?>
+                                        </div>
                                     </div>
                                 </div>
                             <?php else: ?>

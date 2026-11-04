@@ -922,9 +922,18 @@
     margin-bottom: 0;
 }
 
-/* Show more (infinite results) */
-.finder-show-more-btn {
+/* Show more (infinite results) + page size */
+.finder-show-more-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
     margin: 18px 0 28px;
+}
+
+.finder-show-more-btn {
+    margin: 0;
     min-width: 160px;
     border-radius: var(--finder-radius, var(--bip-radius-panel, 10px));
     padding: 8px 18px;
@@ -933,4 +942,9 @@
 .finder-show-more-btn:disabled {
     opacity: 0.75;
     cursor: wait;
+}
+
+.finder-show-more-row .finder-page-size-select {
+    height: 38px;
+    margin: 0;
 }
