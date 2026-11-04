@@ -100,10 +100,17 @@
 }
 
 .service-header {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
     font-size: 1.15em;
     font-weight: 700;
     margin-bottom: 0.2em;
     line-height: 1.2;
+}
+
+.service-header-icon {
+    font-size: 0.85em;
 }
 
 .service-description {

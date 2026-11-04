@@ -17,15 +17,26 @@ $scholar = $servicesByLabel['Scholar'] ?? null;
 $library = $servicesByLabel['Library'] ?? null;
 $spaces = $servicesByLabel['Spaces'] ?? null;
 
-$renderCard = static function ($service, $extraClass = '') {
+$serviceIcons = [
+    'Finder' => 'fa-solid fa-magnifying-glass',
+    'Scholar' => 'fa-solid fa-graduation-cap',
+    'Library' => 'fa-solid fa-book',
+    'Spaces' => 'fa-solid fa-layer-group',
+];
+
+$renderCard = static function ($service, $extraClass = '') use ($serviceIcons) {
     if ($service === null) {
         return;
     }
     $classes = trim('service-card btn btn-default bip-animate ' . $extraClass);
+    $iconClass = $serviceIcons[$service['label']] ?? null;
     ?>
     <a class="<?= Html::encode($classes) ?>" role="button" href="<?= Url::to($service['url']) ?>">
         <div class="service-header main-green">
-            <?= Html::encode($service['label']) ?>
+            <?php if ($iconClass !== null): ?>
+                <i class="<?= Html::encode($iconClass) ?> service-header-icon" aria-hidden="true"></i>
+            <?php endif; ?>
+            <span><?= Html::encode($service['label']) ?></span>
         </div>
         <div class="service-description grey-text">
             <?= Html::encode($service['description']) ?>

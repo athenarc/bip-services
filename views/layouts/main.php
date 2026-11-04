@@ -67,12 +67,28 @@ AppAsset::register($this);
             ],
         ]);
 
+        $serviceIcons = [
+            'Finder' => 'fa-solid fa-magnifying-glass',
+            'Scholar' => 'fa-solid fa-graduation-cap',
+            'Library' => 'fa-solid fa-book',
+            'Readings' => 'fa-solid fa-book',
+            'Spaces' => 'fa-solid fa-layer-group',
+        ];
+        $serviceItems = array_map(static function (array $service) use ($serviceIcons): array {
+            $label = $service['label'] ?? '';
+            $icon = $service['icon'] ?? ($serviceIcons[$label] ?? null);
+            $service['label'] = ($icon !== null)
+                ? '<i class="' . Html::encode($icon) . '"></i> ' . Html::encode($label)
+                : Html::encode($label);
+            return $service;
+        }, Yii::$app->params['services'] ?? []);
+
         echo Nav::widget([
             'options' => ['class' => 'navbar-nav navbar-left bip-top-navbar'],
             'items' => [
                 [
                     'label' => Yii::$app->session->get('selectedServiceName', 'Services'),
-                    'items' => Yii::$app->params['services'],
+                    'items' => $serviceItems,
                 ]
             ],
             'encodeLabels' => false,

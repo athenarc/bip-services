@@ -194,8 +194,8 @@ if ($in_space) {
                                     </p>
                                 <?php else: ?>
                                     <p class="finder-sidebar-quote grey-text">
-                                        <span class="finder-sidebar-quote-lead">Amplifying valuable</span>
-                                        <span class="finder-sidebar-quote-emphasis main-green">Research</span>
+                                        <span class="finder-sidebar-quote-emphasis main-green">Finder</span>
+                                        <span class="finder-sidebar-quote-lead">Amplifying valuable<br>research</span>
                                     </p>
                                 <?php endif; ?>
                             </div>
@@ -388,16 +388,6 @@ if ($in_space) {
             <?php if (! $showFinderLayout): ?>
                 <div id="results_set">
                         <div class="bip-home-layout bip-animate">
-
-                            <!-- BIP info Panel -->
-                            <div class="panel panel-default bip-animate bip-info-panel">
-                                <div class="panel-body">
-                                BIP! Services, is a suite of services designed to support researchers and other stakeholders with scientific knowledge discovery, research assessment, and other use cases related to their everyday routines.
-                                <a href="<?= Url::to(['site/about']) ?>" class="main-green">
-                                    Learn more <i class="fa fa-external-link-square" aria-hidden="true"></i>
-                                </a>
-                                </div>
-                            </div>
 
                             <div class="bip-main-grid">
 
