@@ -61,12 +61,6 @@ it('parseDoi validates DOI shape for bare and prefixed values', function () {
     assertSame(null, SearchForm::parseDoi('not-a-doi'), 'invalid');
 });
 
-it('standalone DOI detection uses parseDoi on the whole query', function () {
-    assertSame('10.1234/abc', SearchForm::extractStandaloneDoi('doi:10.1234/abc'), 'doi: prefix');
-    assertSame(null, SearchForm::extractStandaloneDoi('atrapos'), 'free text');
-    assertSame(null, SearchForm::extractStandaloneDoi('atrapos doi:10.1234/abc'), 'mixed is not standalone');
-});
-
 it('normalizeFieldedDoiClauses quotes only values accepted by parseDoi', function () {
     assertSame(
         'cancer AND doi:"10.1234/abc"',
@@ -84,6 +78,7 @@ it('normalizeFieldedDoiClauses quotes only values accepted by parseDoi', functio
         'already quoted'
     );
     assertSame('doi:not-a-doi', SearchForm::normalizeFieldedDoiClauses('doi:not-a-doi'), 'invalid left alone');
+    assertSame('10.1234/abc', SearchForm::normalizeFieldedDoiClauses('10.1234/abc'), 'bare DOI not rewritten');
     assertSame('atrapos', SearchForm::normalizeFieldedDoiClauses('atrapos'), 'no doi');
 });
 

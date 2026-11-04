@@ -394,16 +394,9 @@ class SearchForm extends Model {
         // Default free-text search is title + abstract only. Authors/DOI are opt-in via
         // fielded syntax (authors:…, doi:…). Do not put `doi` in qf: doi uses KeywordTokenizer
         // (no stopwords), so stopwords like "of"/"the" become required doi:of clauses under
-        // q.op=AND and zero out title searches. Standalone DOI-like queries still use DOI-only mode.
-        $doi = self::extractStandaloneDoi($this->keywords);
-
-        if ($doi !== null) {
-            $edismax->setQueryFields('doi');
-            $query->setQuery($query->getHelper()->escapePhrase($doi));
-        } else {
-            $edismax->setQueryFields(self::DEFAULT_QUERY_FIELDS);
-            $query->setQuery(self::normalizeFieldedDoiClauses($this->keywords));
-        }
+        // q.op=AND and zero out title searches. Bare DOI strings are not special-cased.
+        $edismax->setQueryFields(self::DEFAULT_QUERY_FIELDS);
+        $query->setQuery(self::normalizeFieldedDoiClauses($this->keywords));
 
         // add appropriate filters
         if ($this->start_year != 0) {
@@ -1288,14 +1281,6 @@ class SearchForm extends Model {
         }
 
         return rtrim($m[1], '.,;)');
-    }
-
-    /**
-     * If $keywords is only a DOI (optionally with doi.org / doi: prefix), return the DOI;
-     * otherwise null so free-text search does not query the doi field.
-     */
-    public static function extractStandaloneDoi(?string $keywords): ?string {
-        return self::parseDoi($keywords);
     }
 
     /**
