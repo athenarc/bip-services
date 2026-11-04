@@ -126,15 +126,17 @@
     min-width: 0;
 }
 
-/* Center loading spinner/message in the results list column */
-#finder #loading_results {
+/* Center loading spinner/message (landing + results) */
+#finder #loading_results,
+.site-index .finder-landing-loading {
     display: none;
     width: 100%;
     text-align: center;
     padding: 56px 16px 40px;
 }
 
-#finder #loading_results > div {
+#finder #loading_results > div,
+.site-index .finder-landing-loading > div {
     margin-top: 10px;
 }
 

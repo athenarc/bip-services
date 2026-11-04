@@ -161,6 +161,11 @@ if ($in_space) {
                 ]) ?>
             </div>
         </div>
+
+        <div id="loading_results" class="finder-landing-loading">
+            <i class="fa fa-spinner fa-pulse fa-3x fa-fw" aria-hidden="true"></i>
+            <div>Loading results (it may take a couple of seconds)...</div>
+        </div>
     </div><!-- /.jumbotron -->
     <?php endif; ?>
 
