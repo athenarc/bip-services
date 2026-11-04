@@ -188,9 +188,16 @@ if ($in_space) {
                                         <?= $this->render('_logo-flame') ?>
                                     </a>
                                 <?php endif; ?>
-                                <p class="finder-sidebar-quote grey-text">
-                                    <?= ($in_space) ? Html::encode($space_model->display_name) : 'Amplifying valuable research' ?>
-                                </p>
+                                <?php if ($in_space): ?>
+                                    <p class="finder-sidebar-quote grey-text">
+                                        <?= Html::encode($space_model->display_name) ?>
+                                    </p>
+                                <?php else: ?>
+                                    <p class="finder-sidebar-quote grey-text">
+                                        <span class="finder-sidebar-quote-lead">Amplifying valuable</span>
+                                        <span class="finder-sidebar-quote-emphasis main-green">Research</span>
+                                    </p>
+                                <?php endif; ?>
                             </div>
 
                             <div class="finder-sidebar-filters sidebar">
@@ -482,7 +489,7 @@ if ($in_space) {
 
     <?php
         Modal::begin(['headerOptions' => ['id' => 'modalHeader'],
-                      'header' => '<h4 class="grey-text">Search context (appearances of search keywords)</h4>',
+                      'header' => '<h4 class="grey-text">Keyword matches</h4>',
                       'id' => 'modal',
                       'size' => 'modal-lg',
                        //keeps from closing modal with esc key or by clicking out of the modal.

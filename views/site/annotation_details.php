@@ -209,7 +209,7 @@ if ($in_space) {
                             'concepts' => true,
                             // "annotations" => true,
                             'open_access' => true,
-                            'copy_link' => true,
+                            'copy_link' => false,
                             'bookmark' => true,
                         ],
                         'space_url_suffix' => $space_model->url_suffix,

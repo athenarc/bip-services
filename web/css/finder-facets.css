@@ -79,45 +79,60 @@
     pointer-events: none;
 }
 
-/* Results layout: centered logo + quote above filters; search + results on the right */
+/* Results layout: logo + quote side-by-side above filters */
 .finder-sidebar-brand {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
+    justify-content: center;
+    gap: 10px;
     margin: 0 0 12px;
     padding: 0 2px;
-    text-align: center;
+    text-align: left;
     width: 100%;
 }
 
 .finder-sidebar-brand .finder-brand-logo-link {
     display: block;
-    max-width: 100%;
+    flex: 0 0 auto;
+    max-width: 40%;
 }
 
 .finder-sidebar-brand #bip-logo-flame {
-    width: 72px !important;
+    width: 64px !important;
     max-width: 100%;
-    margin: 0 auto !important;
+    margin: 0 !important;
 }
 
 .finder-sidebar-brand .finder-brand-logo-img {
     display: block;
-    max-height: 32px;
+    max-height: 36px;
     max-width: 100%;
     width: auto;
     height: auto;
-    margin-left: auto;
-    margin-right: auto;
+    margin: 0;
 }
 
 .finder-sidebar-quote {
-    margin: 6px 0 0;
+    margin: 0;
     padding: 0;
     font-size: 11px;
-    line-height: 1.3;
-    text-align: center;
+    line-height: 1.25;
+    text-align: left;
     max-width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.finder-sidebar-quote-lead,
+.finder-sidebar-quote-emphasis {
+    display: block;
+}
+
+.finder-sidebar-quote-emphasis {
+    font-size: 1.45em;
+    font-weight: 700;
+    line-height: 1.15;
 }
 
 .finder-sidebar-brand-name {
@@ -267,49 +282,74 @@
         width: 100%;
     }
 
-    #finder.finder-has-sidebar .finder-sidebar-col {
+    /* Flatten cols so we can order: brand → search → filters → results */
+    #finder.finder-has-sidebar .finder-layout-row {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    #finder.finder-has-sidebar .finder-sidebar-col,
+    #finder.finder-has-sidebar .finder-results-col {
+        display: contents;
         width: 100%;
         max-width: 100%;
-        flex: 1 1 100%;
+        flex: none;
         margin-right: 0;
     }
 
-    #finder.finder-has-sidebar .finder-results-col {
-        width: 100%;
-        max-width: 100%;
-        flex: 1 1 100%;
-    }
-
-    #finder-facets-panel {
+    #finder.finder-has-sidebar .finder-sidebar-brand,
+    #finder.finder-has-sidebar .finder-results-search,
+    #finder.finder-has-sidebar .finder-sidebar-filters,
+    #finder.finder-has-sidebar .finder-results-meta,
+    #finder.finder-has-sidebar .finder-results-list-section {
         width: 100%;
         max-width: 100%;
         box-sizing: border-box;
     }
 
-    .finder-sidebar-brand {
-        align-items: center;
+    #finder.finder-has-sidebar .finder-sidebar-brand {
+        order: 1;
+        justify-content: flex-start;
         margin-bottom: 10px;
-        text-align: center;
     }
 
-    .finder-sidebar-brand #bip-logo-flame {
-        width: 64px !important;
-    }
-
-    .finder-sidebar-quote {
-        text-align: center;
-        margin-bottom: 4px;
-    }
-
-    .finder-results-search {
+    #finder.finder-has-sidebar .finder-results-search {
+        order: 2;
         margin-bottom: 14px;
     }
 
-    .finder-sidebar-filters {
+    #finder.finder-has-sidebar .finder-sidebar-filters {
+        order: 3;
         margin-bottom: 16px;
     }
 
+    #finder.finder-has-sidebar .finder-results-meta {
+        order: 4;
+    }
+
+    #finder.finder-has-sidebar .finder-results-list-section {
+        order: 5;
+    }
+
+    #finder-facets-panel {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+    }
+
+    .finder-sidebar-brand #bip-logo-flame {
+        width: 56px !important;
+    }
+
+    .finder-sidebar-quote {
+        text-align: left;
+    }
+
     .finder-results-search .search-input-wrapper {
+        width: 100%;
         max-width: none;
     }
 
@@ -317,6 +357,7 @@
     .finder-results-search .search-input-wrapper .form-group,
     .finder-results-search .search-input-wrapper .form-control {
         width: 100%;
+        max-width: none;
     }
 }
 
@@ -450,6 +491,18 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+.finder-ordering-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.finder-ordering-control > .fa-arrow-down-wide-short {
+    color: #777;
+    font-size: 14px;
+    line-height: 1;
 }
 
 .finder-ordering-field {
