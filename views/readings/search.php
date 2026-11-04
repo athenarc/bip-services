@@ -11,7 +11,7 @@ $this->title = 'BIP! Services - Search reading lists';
 
 ?>
 
-<div class="site-index">
+<div class="site-index bip-service-search">
     <div class="jumbotron">
         <h1>
             <a href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
@@ -29,16 +29,22 @@ $this->title = 'BIP! Services - Search reading lists';
 
         <div class='row'>
             <div class="col-md-8 col-md-offset-2">
-                <div class='has-search'>
-                    <?= $form->field($search_model, 'keywords', ['template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback'></span>{error}"])
-                        ->input('search', [
-                            'autofocus' => true,
-                            'aria-label' => 'Search',
-                            'placeholder' => 'Search reading lists using title or description',
-                            'class' => 'search-box form-control']) ?>
-                    
-                    <!-- class sr-only instead of hidden because of Safari browser -->
-                    <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                <div class="bip-search-box">
+                    <div class="has-search">
+                        <?= $form->field($search_model, 'keywords', [
+                            'template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback' aria-hidden='true'></span>{error}",
+                            'options' => ['class' => 'form-group has-feedback'],
+                        ])
+                            ->input('search', [
+                                'autofocus' => true,
+                                'aria-label' => 'Search',
+                                'placeholder' => 'Search reading lists using title or description',
+                                'class' => 'search-box form-control',
+                                'autocomplete' => 'off',
+                            ]) ?>
+                        <!-- class sr-only instead of hidden because of Safari browser -->
+                        <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                    </div>
                 </div>
             </div>
         </div>
@@ -48,34 +54,42 @@ $this->title = 'BIP! Services - Search reading lists';
                 Loading results (it may take a couple of seconds)...
             </div>
         </div>
-        <div class='row grey-text'>
-            <div class='col-xs-12'>
-                <div class = "inline-block-d" style = "margin:0 8px">
-                    <?= $form->field($search_model, 'ordering')->dropdownList(
-                                [
-                            'title' => 'Title (alphabetically)',
-                        ],
-                                [
-                            'onchange' => '$(this).closest(\'form\').submit()',
-                            'style' => ['display' => 'inline-block', 'width' => 'auto', 'color' => 'grey']
-                        ]
-                            );?>
-                </div>
-            </div>
-        </div>
-        <?php ActiveForm::end(); ?>
 
         <?php if (! empty($results['rows'])) { ?>
             <div class='container-fluid'>
-                <div id="results_hdr" class='row'>
-                    <div class='col-md-3 text-center results-header'><?= Yii::$app->formatter->asDecimal($results['pagination']->totalCount, 0) ?> results (<?=  Yii::$app->formatter->asDecimal($results['pagination']->pageCount, 0) ?> pages)</div>
-                    <div class='col-md-6 text-center'><?= LinkPager::widget(['pagination' => $results['pagination'],
-                        'maxButtonCount' => 5,
-                        'firstPageLabel' => '<i class="fa-solid fa-backward-fast"></i>',
-                        'lastPageLabel' => '<i class="fa-solid fa-forward-fast"></i>']);
-                    ?>
+                <div id="results_hdr" class='row finder-results-hdr'>
+                    <div class='col-xs-4 text-left results-header'>
+                        <?= Yii::$app->formatter->asDecimal($results['pagination']->totalCount, 0) ?> results
+                        (<?= Yii::$app->formatter->asDecimal($results['pagination']->pageCount, 0) ?> pages)
+                    </div>
+                    <div class='col-xs-4 text-center'>
+                        <?= LinkPager::widget([
+                            'pagination' => $results['pagination'],
+                            'maxButtonCount' => 5,
+                            'firstPageLabel' => '<i class="fa-solid fa-backward-fast"></i>',
+                            'lastPageLabel' => '<i class="fa-solid fa-forward-fast"></i>',
+                        ]) ?>
+                    </div>
+                    <div class='col-xs-4 text-right finder-ordering-wrap grey-text'>
+                        <div class="finder-ordering-control">
+                            <i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true" title="Order by"></i>
+                            <?= $form->field($search_model, 'ordering', [
+                                'options' => ['class' => 'form-group finder-ordering-field'],
+                                'template' => '{input}',
+                            ])->dropdownList(
+                                [
+                                    'title' => 'Title (alphabetically)',
+                                ],
+                                [
+                                    'onchange' => '$(this).closest(\'form\').submit()',
+                                    'aria-label' => 'Order results by',
+                                    'class' => 'form-control finder-ordering-select',
+                                ]
+                            ) ?>
+                        </div>
                     </div>
                 </div>
+                <?php ActiveForm::end(); ?>
                 <div id='results_tbl' class='row'>
                     <div class='col-md-12'>
                         <?php foreach ($results['rows'] as $result) {
@@ -98,6 +112,7 @@ $this->title = 'BIP! Services - Search reading lists';
                 </div>
             </div>
         <?php } else { ?>
+            <?php ActiveForm::end(); ?>
             <div id='results_set'>
                 <?php if ($search_model->keywords != '') { ?>
                     <p class="help-text" style="text-align: center;">No results found!<br/>
@@ -109,4 +124,3 @@ $this->title = 'BIP! Services - Search reading lists';
         <?php } ?>
     </div>
 </div>
-

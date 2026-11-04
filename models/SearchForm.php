@@ -1687,7 +1687,7 @@ class SearchForm extends Model {
         return $context_array;
     }
 
-    /** Allowed Finder page sizes (also used by the results-header control). */
+    /** Allowed Finder page sizes (also used by the Show more page-size control). */
     public const PAGE_SIZES = [10, 20, 50, 100];
 
     public static function resolvePageSize($requested = null): int {

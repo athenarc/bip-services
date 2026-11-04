@@ -1,0 +1,99 @@
+/**
+ * Shared primary search field — same look as BIP! Finder.
+ */
+.bip-search-box {
+    width: 100%;
+}
+
+.bip-search-box .has-search {
+    width: 100%;
+    margin-bottom: 0 !important;
+}
+
+.bip-search-box .has-search .form-group {
+    position: relative;
+    height: 44px !important;
+    margin-bottom: 0 !important;
+    overflow: visible;
+}
+
+.bip-search-box .has-search .form-control {
+    height: 44px !important;
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    padding-left: 40px !important;
+    border-radius: var(--bip-radius-panel, 10px) !important;
+    box-sizing: border-box;
+}
+
+.bip-search-box .has-search .form-control-feedback {
+    left: 0;
+    right: auto;
+    top: 0;
+    width: 40px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    font-size: 16px !important;
+    z-index: 3;
+    pointer-events: none;
+    color: #ccc;
+}
+
+/* Results header + ordering (shared with Finder) */
+.finder-results-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.finder-results-hdr > [class*="col-"] {
+    float: none;
+    margin-bottom: 0;
+}
+
+.finder-ordering-wrap {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.finder-ordering-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.finder-ordering-control > .fa-arrow-down-wide-short {
+    color: #777;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.finder-ordering-field {
+    margin: 0;
+    display: inline-block;
+}
+
+.finder-ordering-select {
+    display: inline-block;
+    width: auto !important;
+    min-width: 140px;
+    height: 34px;
+    color: #777;
+    border-radius: var(--bip-radius-panel, 10px);
+}
+
+/* Library / Scholar search: extra space under the search box */
+.bip-service-search .bip-search-box {
+    margin-bottom: 28px;
+}
+
+.bip-service-search #results_hdr,
+.bip-service-search #results_set {
+    margin-top: 8px;
+}

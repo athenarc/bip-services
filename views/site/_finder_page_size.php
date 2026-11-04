@@ -4,7 +4,7 @@ use app\models\SearchForm;
 use yii\helpers\Html;
 
 /**
- * Page-size dropdown for the Finder results header.
+ * Page-size dropdown for Finder ("N at a time"), shown next to Show more.
  *
  * @var int|null $pageSize
  */

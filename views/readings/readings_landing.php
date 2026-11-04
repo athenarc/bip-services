@@ -34,17 +34,21 @@ $readings_search_model = new ReadingsSearchForm();
                     'enableAjaxValidation' => false,
                 ]);
                 ?>
-                <div class="has-search">
-                    <?= $form->field($readings_search_model, 'keywords', [
-                        'template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback'></span>",
-                        'enableClientValidation' => false,
-                    ])
-                        ->input('search', [
-                            'aria-label' => 'Search',
-                            'placeholder' => 'Search existing reading lists',
-                            'class' => 'search-box form-control',
-                        ]) ?>
-                    <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                <div class="bip-search-box">
+                    <div class="has-search">
+                        <?= $form->field($readings_search_model, 'keywords', [
+                            'template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback' aria-hidden='true'></span>",
+                            'options' => ['class' => 'form-group has-feedback'],
+                            'enableClientValidation' => false,
+                        ])
+                            ->input('search', [
+                                'aria-label' => 'Search',
+                                'placeholder' => 'Search existing reading lists',
+                                'class' => 'search-box form-control',
+                                'autocomplete' => 'off',
+                            ]) ?>
+                        <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
+                    </div>
                 </div>
                 <?php ActiveForm::end(); ?>
             </div>

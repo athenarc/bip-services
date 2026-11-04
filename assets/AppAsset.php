@@ -21,6 +21,7 @@ class AppAsset extends AssetBundle {
 
     public $css = [
         'css/site.css',
+        'css/bip-search-box.css',
         'css/radarChart.css',
         'css/third-party/fontawesome-free-6.7.1-web/css/all.min.css',
         'css/template/green-black.css',

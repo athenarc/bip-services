@@ -14,7 +14,7 @@
     line-height: 0;
     height: 200px;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: var(--bip-radius-panel);
 }
 
 @media (min-width: 768px) {
@@ -79,39 +79,9 @@
     margin: 0;
 }
 
-#scholar-landing .scholar-landing-banner__search-form .has-search .form-group {
-    margin-bottom: 0;
-}
-
-#scholar-landing .scholar-landing-banner__search-form .has-search .form-control {
-    height: var(--sl-control-h);
-    min-height: var(--sl-control-h);
-    box-sizing: border-box;
-    padding: 10px 12px 10px 34px;
-    border-radius: 22px;
-    background-color: #fff;
-    border: 1px solid var(--sl-border);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-#scholar-landing .scholar-landing-banner__search-form .has-search .form-control::placeholder {
-    font-size: 1.2em;
-}
-
-#scholar-landing .scholar-landing-banner__search-form .has-search .form-control:hover {
-    border-color: var(--sl-border-strong);
-}
-
-#scholar-landing .scholar-landing-banner__search-form .has-search .form-control:focus {
-    border-color: var(--main-color);
-    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
-    outline: none;
-}
-
-#scholar-landing .scholar-landing-banner__search-form .has-search .form-control-feedback {
-    line-height: var(--sl-control-h);
-    height: var(--sl-control-h);
+#scholar-landing .scholar-landing-banner__btn,
+#scholar-landing .btn {
+    border-radius: var(--bip-radius-panel);
 }
 
 #scholar-landing .scholar-landing-banner__btn {
@@ -127,7 +97,7 @@
     box-sizing: border-box;
     padding: 0 18px;
     line-height: 1.2;
-    border-radius: 22px;
+    border-radius: var(--bip-radius-panel);
     background-color: var(--main-color);
     border: 1px solid var(--main-color);
     color: #fff;
