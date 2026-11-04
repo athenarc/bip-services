@@ -62,18 +62,9 @@ $(document).ready(() => {
                 return;
             }
 
-            navigator.clipboard.writeText(token).then(() => {
-                $copyApiTokenBtn
-                    .attr('data-original-title', 'Token copied!')
-                    .tooltip('show')
-                    .off('mouseenter focus');
-
-                setTimeout(() => {
-                    $copyApiTokenBtn.tooltip('hide').removeAttr('data-original-title');
-                }, 1500);
-            }).catch(err => {
-                console.error('Failed to copy token.', err);
-            });
+            if (window.BipClipboard && typeof window.BipClipboard.copy === 'function') {
+                window.BipClipboard.copy(token, $copyApiTokenBtn[0]);
+            }
         });
     }
 });

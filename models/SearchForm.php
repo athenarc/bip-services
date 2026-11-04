@@ -15,6 +15,12 @@ use yii\helpers\Url;
  * @author Thanasis Vergoulis
  */
 class SearchForm extends Model {
+    /** Edismax qf for untagged free-text terms (authors/doi require field prefixes). */
+    public const DEFAULT_QUERY_FIELDS = 'title abstract';
+
+    /** @var string[] Field prefixes recognized in keyword syntax / export. */
+    public const FIELD_PREFIXES = ['title', 'abstract', 'authors', 'doi'];
+
     public $keywords;
 
     public $ordering;
@@ -385,18 +391,12 @@ class SearchForm extends Model {
         // removing this param will try to match all the keywords in the same field, which is not what we want.
         $query->addParam('sow', 'true');
 
-        // Do not include `doi` in free-text qf: doi uses KeywordTokenizer (no stopwords),
-        // so stopwords like "of"/"the" become required doi:of clauses under q.op=AND and
-        // zero out title searches. Search doi only for standalone DOI-like queries.
-        $doi = self::extractStandaloneDoi($this->keywords);
-
-        if ($doi !== null) {
-            $edismax->setQueryFields('doi');
-            $query->setQuery($query->getHelper()->escapePhrase($doi));
-        } else {
-            $edismax->setQueryFields('title abstract authors');
-            $query->setQuery($this->keywords);
-        }
+        // Default free-text search is title + abstract only. Authors/DOI are opt-in via
+        // fielded syntax (authors:…, doi:…). Do not put `doi` in qf: doi uses KeywordTokenizer
+        // (no stopwords), so stopwords like "of"/"the" become required doi:of clauses under
+        // q.op=AND and zero out title searches. Bare DOI strings are not special-cased.
+        $edismax->setQueryFields(self::DEFAULT_QUERY_FIELDS);
+        $query->setQuery(self::normalizeFieldedDoiClauses($this->keywords));
 
         // add appropriate filters
         if ($this->start_year != 0) {
@@ -643,40 +643,111 @@ class SearchForm extends Model {
     }
 
     /**
-     * Get the top topic facets (concepts) from the current search results.
+     * Facet a Solr field for the current search (rows=0).
+     * Fetches limit+1 so callers can detect "has more".
      *
-     * Returns the most common topics/concepts found in papers matching
-     * the current search query. Results are filtered by all search parameters
-     * (keywords, filters, space, etc.).
-     *
-     * @param int $limit Maximum number of topics to return (default: 5)
-     * @return array Associative array of topic_name => count pairs
+     * @param string $solrField Indexed Solr field name
+     * @param int $limit Max values to return
+     * @param string|null $contains Optional facet.contains filter (case-insensitive)
+     * @param string|null $excludeFilterName Optional filter query key to drop (e.g. topics_filter)
+     * @return array{counts: array<string,int>, has_more: bool}
      */
-    public function getTopicsFacet($limit = 5) {
-        // prepare the search query
+    public function getFieldFacet(string $solrField, int $limit = 5, ?string $contains = null, ?string $excludeFilterName = null): array {
         $query = $this->prepareSearchQuery();
-
         if (! $query) {
-            return [];
+            return ['counts' => [], 'has_more' => false];
         }
 
-        // do not return actual results, only facets
+        if ($excludeFilterName) {
+            try {
+                $query->removeFilterQuery($excludeFilterName);
+            } catch (\Throwable $e) {
+                // Filter may be absent when that constraint is inactive.
+            }
+        }
+
         $query->setRows(0);
+        $fetchLimit = max(1, $limit) + 1;
+        $facetName = 'field_facet_' . preg_replace('/\W+/', '_', $solrField);
+        $facetField = $query->getFacetSet()
+            ->createFacetField($facetName)
+            ->setField($solrField)
+            ->setLimit($fetchLimit)
+            ->setMinCount(1);
 
-        // set the facet field for topics
-        $facetSet = $query->getFacetSet();
-        $facetField = $facetSet->createFacetField('top_topics')
-            ->setField('concepts')
-            ->setLimit($limit)
-            ->setMinCount(1); // exclude topics with no results
+        $contains = $contains !== null ? trim($contains) : '';
+        if ($contains !== '') {
+            $facetField->setContains($contains)->setContainsIgnoreCase(true);
+        }
 
-        // Execute the query
         $resultset = Yii::$app->solr->select($query);
+        $facet = $resultset->getFacetSet()->getFacet($facetName);
+        $values = $facet ? $facet->getValues() : [];
 
-        // Get the top 5 topics from the facet results
-        $facet_values = $resultset->getFacetSet()->getFacet('top_topics')->getValues();
+        $hasMore = count($values) > $limit;
+        if ($hasMore) {
+            $values = array_slice($values, 0, $limit, true);
+        }
 
-        return $facet_values;
+        $counts = [];
+        foreach ($values as $value => $count) {
+            $counts[(string) $value] = (int) $count;
+        }
+
+        return ['counts' => $counts, 'has_more' => $hasMore];
+    }
+
+    /**
+     * Get the top topic facets (concepts) from the current search results.
+     *
+     * @param int $limit Maximum number of topics to return (default: 5)
+     * @param string|null $contains Optional case-insensitive contains filter
+     * @return array Associative array of topic_name => count pairs
+     */
+    public function getTopicsFacet($limit = 5, ?string $contains = null) {
+        $result = $this->getFieldFacet('concepts', (int) $limit, $contains, 'topics_filter');
+
+        return $result['counts'];
+    }
+
+    /**
+     * Top NLM / PubMed type facets (Solr values are type IDs).
+     * When $contains is set, match against human labels in params then intersect with facet counts.
+     *
+     * @return array{counts: array<string,int>, has_more: bool}
+     */
+    public function getPubmedTypesFacet(int $limit = 5, ?string $contains = null): array {
+        $contains = $contains !== null ? trim($contains) : '';
+        if ($contains === '') {
+            return $this->getFieldFacet('pubmed_types', $limit, null, 'pubmed_types_filter');
+        }
+
+        $labels = Yii::$app->params['pubmed_types_fields'] ?? [];
+        $matchingIds = [];
+        foreach ($labels as $id => $label) {
+            if (mb_stripos((string) $label, $contains) !== false) {
+                $matchingIds[(string) $id] = true;
+            }
+        }
+        if (empty($matchingIds)) {
+            return ['counts' => [], 'has_more' => false];
+        }
+
+        // Broad facet pull, then keep label matches sorted by frequency.
+        $facet = $this->getFieldFacet('pubmed_types', 500, null, 'pubmed_types_filter');
+        $counts = [];
+        foreach ($facet['counts'] as $id => $count) {
+            if (isset($matchingIds[(string) $id])) {
+                $counts[(string) $id] = (int) $count;
+            }
+        }
+        arsort($counts);
+        $hasMore = count($counts) > $limit;
+        if ($hasMore) {
+            $counts = array_slice($counts, 0, $limit, true);
+        }
+
+        return ['counts' => $counts, 'has_more' => $hasMore];
     }
 
     /**
@@ -1262,15 +1333,14 @@ class SearchForm extends Model {
     }
 
     /**
-     * If $keywords is only a DOI (optionally with doi.org / doi: prefix), return the DOI;
-     * otherwise null so free-text search does not query the doi field.
+     * If $value looks like a DOI (bare, doi:…, or doi.org URL), return the cleaned DOI; otherwise null.
      */
-    public static function extractStandaloneDoi(?string $keywords): ?string {
-        if ($keywords === null) {
+    public static function parseDoi(?string $value): ?string {
+        if ($value === null) {
             return null;
         }
 
-        $k = trim($keywords);
+        $k = trim($value);
         $k = trim($k, "\"'");
 
         if ($k === '') {
@@ -1282,6 +1352,48 @@ class SearchForm extends Model {
         }
 
         return rtrim($m[1], '.,;)');
+    }
+
+    /**
+     * Quote unquoted doi:10.…/… field values so reserved characters are safe under edismax.
+     * Mixed queries (e.g. cancer AND doi:10.1234/abc) stay on title/abstract qf with a fielded DOI clause.
+     */
+    public static function normalizeFieldedDoiClauses(?string $keywords): string {
+        if ($keywords === null || $keywords === '') {
+            return (string) $keywords;
+        }
+
+        return preg_replace_callback(
+            '/\bdoi:\s*(?!")(\S+)/i',
+            static function (array $m): string {
+                $doi = self::parseDoi($m[1]);
+                if ($doi === null) {
+                    return $m[0];
+                }
+
+                return 'doi:"' . $doi . '"';
+            },
+            $keywords
+        );
+    }
+
+    /**
+     * Strip field prefixes and Boolean chrome before keyword highlight matching.
+     *
+     * @return string[]
+     */
+    public static function keywordsForHighlighting(?string $keywords): array {
+        $k = trim((string) $keywords);
+        if ($k === '') {
+            return [];
+        }
+
+        $prefixPattern = implode('|', array_map('preg_quote', self::FIELD_PREFIXES));
+        $k = preg_replace('/\b(?:' . $prefixPattern . '):/i', ' ', $k);
+        $k = preg_replace('/\b(?:AND|OR|NOT)\b/i', ' ', $k);
+        $k = str_replace(['(', ')'], ' ', $k);
+
+        return self::split_and_stem_keywords($k);
     }
 
     /**
@@ -1477,7 +1589,7 @@ class SearchForm extends Model {
      * ???
      */
     private function get_context($rows) {
-        $keywords = self::split_and_stem_keywords($this->keywords);
+        $keywords = self::keywordsForHighlighting($this->keywords);
 
         foreach ($rows as $key => $row) {
             $rows[$key]['search_context'] = [];
@@ -1575,12 +1687,31 @@ class SearchForm extends Model {
         return $context_array;
     }
 
+    /** Allowed Finder page sizes (also used by the results-header control). */
+    public const PAGE_SIZES = [10, 20, 50, 100];
+
+    public static function resolvePageSize($requested = null): int {
+        $default = 20;
+        if ($requested === null) {
+            $requested = Yii::$app->request->get(
+                'per-page',
+                Yii::$app->request->post('per-page', $default)
+            );
+        }
+        $pageSize = (int) $requested;
+
+        return in_array($pageSize, self::PAGE_SIZES, true) ? $pageSize : $default;
+    }
+
     private function performSearchQuery($query) {
         // create the pagination object
         // if we do not pass 'totalCount' in the constructor, 'limit' & 'offset' below are always for page 0
         // so we pass a high value here and update 'totalCount' after querying Solr with the correct value
+        $pageSize = self::resolvePageSize();
         $pagination = new Pagination([
-            'totalCount' => 50000000000
+            'totalCount' => 50000000000,
+            'pageSize' => $pageSize,
+            'pageSizeLimit' => [min(self::PAGE_SIZES), max(self::PAGE_SIZES)],
         ]);
 
         // Set the number of results to return

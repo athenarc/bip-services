@@ -133,7 +133,7 @@ class SiteController extends BaseController {
                     // append the filter variables to post_request_array
 
                     // using array_values for reindexing after array_filter, to make possible the comparison with the space model
-                    $post_request_array['topics'] = array_values(array_filter($post_data_all['topics']));
+                    $post_request_array['topics'] = array_values(array_filter($post_data_all['topics'] ?? []));
                     $post_request_array['start_year'] = $post_data_all['start_year'];
                     $post_request_array['end_year'] = $post_data_all['end_year'];
                     $post_request_array['popularity'] = $post_data_all['popularity'];
@@ -143,7 +143,12 @@ class SiteController extends BaseController {
                     // if no checkbox is selected (type, is_oa, pubmed_types, etc.), it will not be present in the POST request
                     $post_request_array['type'] = $post_data_all['type'] ?? [];
                     $post_request_array['is_oa'] = $post_data_all['is_oa'] ?? [];
-                    $post_request_array['pubmed_types'] = ! empty($post_data_all['pubmed_types']) ? explode(',', $post_data_all['pubmed_types']) : [];
+                    $rawPubmed = $post_data_all['pubmed_types'] ?? [];
+                    if (is_array($rawPubmed)) {
+                        $post_request_array['pubmed_types'] = array_values(array_filter($rawPubmed));
+                    } else {
+                        $post_request_array['pubmed_types'] = $rawPubmed !== '' ? explode(',', (string) $rawPubmed) : [];
+                    }
                     // annotations comes directly from the form (combines -1 for enable all and annotation IDs)
                     $post_request_array['annotations'] = array_values(array_filter($post_data_all['annotations'] ?? []));
                 }
@@ -157,6 +162,11 @@ class SiteController extends BaseController {
             $get_request_array['keywords'] = $keywords;
             $get_request_array['space_url_suffix'] = $space_url_suffix;
             $get_request_array['provided_by'] = $post_data_all['provided_by'] ?? [];
+
+            $pageSize = SearchForm::resolvePageSize($post_data_all['per-page'] ?? null);
+            if ($pageSize !== 20) {
+                $get_request_array['per-page'] = $pageSize;
+            }
 
             //Redirect to same action but with parameters in prettyURL format!
             return $this->redirect(Url::to(array_merge(['site/index'], $get_request_array)));
@@ -176,36 +186,11 @@ class SiteController extends BaseController {
             $synonyms_data = Spaces::fetchSynonyms($search_model->keywords, $space_model);
         }
 
-        // Preload user votes for the current page of results (used in the index view)
-        $user_votes = [];
-
-        if (! Yii::$app->user->isGuest &&
-            isset($space_model->enable_like_dislike_records) &&
-            $space_model->enable_like_dislike_records &&
-            ! empty($results['rows'] ?? [])
-        ) {
-            $paper_ids = array_map(function ($result) {
-                return $result['internal_id'];
-            }, $results['rows']);
-
-            if (! empty($paper_ids)) {
-                // Serialize the current search query to match votes by query
-                $query_string = $search_model->serializeQuery();
-                // Get the current ordering (default to 'popularity' if not set)
-                $ordering = $search_model->ordering ?? 'popularity';
-
-                // Ensure query and ordering are not empty before calling getUserVotesBatch
-                if (! empty($query_string) && ! empty($ordering)) {
-                    $user_votes = LikeDislikeRecords::getUserVotesBatch(
-                        Yii::$app->user->id,
-                        $paper_ids,
-                        $space_model->url_suffix,
-                        $query_string,
-                        $ordering
-                    );
-                }
-            }
-        }
+        [ $user_votes, $own_reading_lists, $paper_reading_list_ids ] = $this->buildFinderResultExtras(
+            $results['rows'] ?? [],
+            $search_model,
+            $space_model
+        );
 
         Url::remember();
 
@@ -219,38 +204,6 @@ class SiteController extends BaseController {
             $search_model_researcher = new ScholarSearchForm($keywords, 'name');
             $scholar_results = $search_model_researcher->search();
             $researcher_count = count($scholar_results['rows']);
-        }
-
-        $own_reading_lists = [];
-        $paper_reading_list_ids = [];
-
-        if (! Yii::$app->user->isGuest) {
-            $viewerId = (int) Yii::$app->user->id;
-            $own_reading_lists = ReadingList::find()
-                ->where(['user_id' => $viewerId])
-                ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
-                ->all();
-
-            if (! empty($results['rows']) && ! empty($own_reading_lists)) {
-                $paperIds = array_map(function ($row) {
-                    return (int) $row['internal_id'];
-                }, $results['rows']);
-                $membershipRows = (new \yii\db\Query())
-                    ->select(['rlp.paper_id', 'rlp.reading_list_id'])
-                    ->from(['rlp' => 'reading_list_papers'])
-                    ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
-                    ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewerId])
-                    ->all();
-
-                foreach ($membershipRows as $row) {
-                    $pid = (int) $row['paper_id'];
-
-                    if (! isset($paper_reading_list_ids[$pid])) {
-                        $paper_reading_list_ids[$pid] = [];
-                    }
-                    $paper_reading_list_ids[$pid][] = (int) $row['reading_list_id'];
-                }
-            }
         }
 
         return $this->render('index', [
@@ -307,10 +260,188 @@ class SiteController extends BaseController {
     }
 
     /**
+     * Ajax: Finder Solr-backed facets (topics, pubmed types, type, is_oa, …)
+     * with limit + optional contains.
+     *
+     * GET/POST params: field=topics|pubmed_types|type|is_oa, limit (default 5), q (contains, optional)
+     */
+    public function actionAjaxFinderFacets() {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        [ $search_model, $space_model ] = $this->prepareSearchModels();
+        $field = (string) Yii::$app->request->get('field', Yii::$app->request->post('field', ''));
+        $limit = (int) Yii::$app->request->get('limit', Yii::$app->request->post('limit', 5));
+        $limit = max(1, min(100, $limit));
+        $contains = trim((string) Yii::$app->request->get('q', Yii::$app->request->post('q', '')));
+        $contains = $contains !== '' ? $contains : null;
+
+        try {
+            if ($field === 'topics') {
+                $facet = $search_model->getFieldFacet('concepts', $limit, $contains, 'topics_filter');
+                $options = [];
+                foreach ($facet['counts'] as $value => $count) {
+                    $options[] = [
+                        'value' => (string) $value,
+                        'label' => (string) $value,
+                        'count' => (int) $count,
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => 'topics',
+                    'options' => $options,
+                    'has_more' => $facet['has_more'],
+                ];
+            }
+
+            if ($field === 'pubmed_types') {
+                if ($space_model && isset($space_model->url_suffix) && ! $space_model->has_pubmed_types) {
+                    return ['success' => true, 'field' => 'pubmed_types', 'options' => [], 'has_more' => false];
+                }
+                $facet = $search_model->getPubmedTypesFacet($limit, $contains);
+                $labels = Yii::$app->params['pubmed_types_fields'] ?? [];
+                $options = [];
+                foreach ($facet['counts'] as $value => $count) {
+                    $key = (string) $value;
+                    $options[] = [
+                        'value' => $key,
+                        'label' => (string) ($labels[$key] ?? $key),
+                        'count' => (int) $count,
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => 'pubmed_types',
+                    'options' => $options,
+                    'has_more' => $facet['has_more'],
+                ];
+            }
+
+            if ($field === 'type' || $field === 'is_oa') {
+                $solrField = $field;
+                $excludeFilter = $field . '_filter';
+                $facet = $search_model->getFieldFacet($solrField, $limit, null, $excludeFilter);
+                $labels = [];
+                if ($field === 'type') {
+                    foreach (Yii::$app->params['work_types'] ?? [] as $key => $meta) {
+                        $labels[(string) $key] = (string) ($meta['name'] ?? $key);
+                    }
+                } else {
+                    foreach (Yii::$app->params['openness'] ?? [] as $key => $meta) {
+                        if ($key === '') {
+                            continue;
+                        }
+                        $labels[(string) $key] = (string) ($meta['name'] ?? $key);
+                    }
+                }
+                $options = [];
+                foreach ($facet['counts'] as $value => $count) {
+                    $key = (string) $value;
+                    $options[] = [
+                        'value' => $key,
+                        'label' => (string) ($labels[$key] ?? $key),
+                        'count' => (int) $count,
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => $field,
+                    'options' => $options,
+                    'has_more' => $facet['has_more'],
+                ];
+            }
+
+            return [
+                'success' => false,
+                'error' => 'Unsupported facet field.',
+            ];
+        } catch (\Throwable $e) {
+            Yii::error($e, __METHOD__);
+
+            return [
+                'success' => false,
+                'error' => 'Could not load facets. Please try again.',
+            ];
+        }
+    }
+
+    /**
+     * Ajax: next page of Finder results for "Show more" infinite loading.
+     *
+     * Uses the same GET search params as site/index (including Yii `page`, 1-based).
+     * Returns HTML fragments for ResultItem widgets plus pagination metadata.
+     */
+    public function actionAjaxFinderResults() {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        try {
+            [ $results, $search_model, $space_model ] = $this->doSearch();
+            $rows = $results['rows'] ?? [];
+            $pagination = $results['pagination'] ?? null;
+
+            if ($pagination === null) {
+                return [
+                    'success' => true,
+                    'html' => '',
+                    'page' => 0,
+                    'page_count' => 0,
+                    'page_size' => 20,
+                    'total_count' => 0,
+                    'has_more' => false,
+                    'paper_ids' => [],
+                ];
+            }
+
+            [ $user_votes, $own_reading_lists, $paper_reading_list_ids ] = $this->buildFinderResultExtras(
+                $rows,
+                $search_model,
+                $space_model
+            );
+            $impact_indicators = Indicators::getImpactIndicatorsAsArray('Work');
+
+            $html = $this->renderPartial('_finder_result_items', [
+                'rows' => $rows,
+                'pagination' => $pagination,
+                'impact_indicators' => $impact_indicators,
+                'space_model' => $space_model,
+                'user_votes' => $user_votes,
+                'own_reading_lists' => $own_reading_lists,
+                'paper_reading_list_ids' => $paper_reading_list_ids,
+            ]);
+
+            $page = (int) $pagination->page;
+            $pageCount = (int) $pagination->pageCount;
+
+            return [
+                'success' => true,
+                'html' => $html,
+                'page' => $page,
+                'page_count' => $pageCount,
+                'page_size' => (int) $pagination->pageSize,
+                'total_count' => (int) $pagination->totalCount,
+                'has_more' => ($page + 1) < $pageCount,
+                'paper_ids' => array_map(static function ($row) {
+                    return $row['internal_id'];
+                }, $rows),
+            ];
+        } catch (\Throwable $e) {
+            Yii::error($e, __METHOD__);
+
+            return [
+                'success' => false,
+                'error' => 'Could not load more results. Please try again.',
+            ];
+        }
+    }
+
+    /**
      * Returns evolution data (counts and citations per year) for a single topic
      * filtered by the current search results.
      *
-     * This action is called when a user clicks on a topic pill in the search results.
+     * This action is called when a user clicks the chart icon on a Topics facet row.
      * It shows how many papers with that topic were published each year, filtered
      * by the current search query (keywords, filters, space, etc.).
      *
@@ -446,7 +577,7 @@ class SiteController extends BaseController {
      * filtered by the current search results.
      *
      * This action is called when a user clicks the visualization button next to
-     * "Key topics" in the search results. It shows evolution charts for the top 5
+     * Topics in the Finder facets panel. It shows evolution charts for the top 5
      * topics found in the current search, allowing comparison across multiple topics.
      *
      * Route: /site/get-top-topics-evolution
@@ -2377,6 +2508,75 @@ class SiteController extends BaseController {
         Yii::$app->session->remove('auth_id');
         Yii::$app->session->remove('orcid_access_token');
         Yii::$app->session->remove('orcid_name');
+    }
+
+    /**
+     * Prefetch Finder result extras used by ResultItem (votes + reading lists).
+     *
+     * @param array $rows
+     * @param SearchForm $search_model
+     * @param Spaces|null $space_model
+     * @return array{0: array, 1: ReadingList[], 2: array<int, int[]>}
+     */
+    private function buildFinderResultExtras(array $rows, SearchForm $search_model, $space_model): array {
+        $user_votes = [];
+        $own_reading_lists = [];
+        $paper_reading_list_ids = [];
+
+        if (! Yii::$app->user->isGuest &&
+            isset($space_model->enable_like_dislike_records) &&
+            $space_model->enable_like_dislike_records &&
+            ! empty($rows)
+        ) {
+            $paper_ids = array_map(static function ($result) {
+                return $result['internal_id'];
+            }, $rows);
+
+            if (! empty($paper_ids)) {
+                $query_string = $search_model->serializeQuery();
+                $ordering = $search_model->ordering ?? 'popularity';
+
+                if (! empty($query_string) && ! empty($ordering)) {
+                    $user_votes = LikeDislikeRecords::getUserVotesBatch(
+                        Yii::$app->user->id,
+                        $paper_ids,
+                        $space_model->url_suffix,
+                        $query_string,
+                        $ordering
+                    );
+                }
+            }
+        }
+
+        if (! Yii::$app->user->isGuest) {
+            $viewerId = (int) Yii::$app->user->id;
+            $own_reading_lists = ReadingList::find()
+                ->where(['user_id' => $viewerId])
+                ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
+                ->all();
+
+            if (! empty($rows) && ! empty($own_reading_lists)) {
+                $paperIds = array_map(static function ($row) {
+                    return (int) $row['internal_id'];
+                }, $rows);
+                $membershipRows = (new \yii\db\Query())
+                    ->select(['rlp.paper_id', 'rlp.reading_list_id'])
+                    ->from(['rlp' => 'reading_list_papers'])
+                    ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
+                    ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewerId])
+                    ->all();
+
+                foreach ($membershipRows as $row) {
+                    $pid = (int) $row['paper_id'];
+                    if (! isset($paper_reading_list_ids[$pid])) {
+                        $paper_reading_list_ids[$pid] = [];
+                    }
+                    $paper_reading_list_ids[$pid][] = (int) $row['reading_list_id'];
+                }
+            }
+        }
+
+        return [$user_votes, $own_reading_lists, $paper_reading_list_ids];
     }
 
     private function prepareSearchModels() {

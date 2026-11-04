@@ -16,7 +16,7 @@ class MethodsRecordSerializer
         $divider = '================================================================================';
 
         $lines[] = $divider;
-        $lines[] = 'SEARCH STRATEGY REPORT (PRISMA-S)';
+        $lines[] = 'SEARCH STRATEGY REPORT (aligned with PRISMA-S)';
         $lines[] = $divider;
         $lines[] = 'Database / Search Engine: BIP! Finder (https://bip.imsi.athenarc.gr)';
         $lines[] = 'Date & Time of Search:   ' . ($context['searchTimestamp'] ?? Exporter::formatSearchTimestamp());
@@ -27,7 +27,7 @@ class MethodsRecordSerializer
         $lines[] = 'Knowledge Base:          OpenAIRE Graph ' . \Yii::$app->params['openaireGraphVersion'];
         $lines[] = 'Index Snapshot Date:     ' . \Yii::$app->params['dataSnapshotDate'];
         $lines[] = '';
-        $lines[] = 'SEARCH QUERY (as executed)';
+        $lines[] = 'SEARCH QUERY';
         $queryText = isset($context['query']) ? (string) $context['query'] : '';
         $lines[] = ($queryText === '') ? '(empty query)' : $queryText;
         $lines[] = '';
@@ -102,10 +102,11 @@ class MethodsRecordSerializer
         $lines[] = '';
         $lines[] = 'SEARCH LOGIC & RANKING NOTE';
         $lines[] =
-            'BIP! Finder matches research works according to Boolean query terms and filters. ' .
-            'Impact-based ranking (popularity, influence, impulse, citation count) determines ' .
-            'the display order but does not alter which works match. The search strategy defines ' .
-            'a complete result set, not a top-k list.';
+            'BIP! Finder matches research works according to Boolean query terms (searching title and ' .
+            'abstract by default, or specific fields when title:, abstract:, authors:, or doi: prefixes ' .
+            'are used) and active filters. Impact-based ranking (popularity, influence, impulse, ' .
+            'citation count) determines the display order but does not alter which works match. ' .
+            'The search strategy defines a complete result set, not a top-k list.';
         $lines[] = $divider;
 
         return implode("\n", $lines);

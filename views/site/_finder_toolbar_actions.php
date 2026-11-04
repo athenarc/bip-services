@@ -1,0 +1,77 @@
+<?php
+
+use yii\helpers\Html;
+
+/**
+ * Center toolbar: summarize (optional) + export strategy + save to library.
+ *
+ * @var int $totalCount
+ * @var array $rows Result rows for summarize paper ids (may be empty)
+ * @var string $keywords
+ * @var int|null $threshold
+ * @var string|null $aiModelLabel
+ * @var bool $showSummarize
+ */
+
+$totalCount = (int) ($totalCount ?? 0);
+$rows = $rows ?? [];
+$keywords = $keywords ?? '';
+$showSummarize = ! empty($showSummarize);
+$hasResults = $totalCount > 0;
+
+$summarizeLabel = 'Summarize top results';
+$exportLabel = 'Export search strategy';
+$saveLabel = 'Save results to list';
+
+$summarizeDisabledReason = $hasResults ? '' : 'No search results available to summarize.';
+$exportDisabledReason = $hasResults ? '' : 'No search results available to export.';
+if (! $hasResults) {
+    $saveDisabledReason = 'No search results available to save.';
+} elseif ($totalCount >= 3000) {
+    $saveDisabledReason = 'You can only save searches with fewer than 3,000 results.';
+} else {
+    $saveDisabledReason = '';
+}
+?>
+<div class="finder-results-hdr-actions">
+    <?php if ($showSummarize): ?>
+        <span class="finder-toolbar-btn-wrap"<?= $summarizeDisabledReason !== '' ? ' title="' . Html::encode($summarizeDisabledReason) . '"' : '' ?>>
+            <button id="summarizeBtn"
+                    type="button"
+                    class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
+                    aria-label="<?= Html::encode($summarizeLabel) ?>"
+                    data-summary-mode="modal"
+                    data-paper-ids="<?= Html::encode(json_encode(array_map(static function ($result) {
+                        return $result['internal_id'];
+                    }, $rows))) ?>"
+                    data-keywords="<?= Html::encode($keywords) ?>"
+                    data-threshold="<?= (int) ($threshold ?? 40) ?>"
+                    data-ai-model-label="<?= Html::encode($aiModelLabel ?? '') ?>"
+                    <?= $summarizeDisabledReason !== '' ? 'disabled aria-disabled="true"' : '' ?>
+                >
+                <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                <span class="finder-toolbar-btn-label"><?= Html::encode($summarizeLabel) ?></span>
+            </button>
+        </span>
+    <?php endif; ?>
+
+    <span class="finder-toolbar-btn-wrap"<?= $exportDisabledReason !== '' ? ' title="' . Html::encode($exportDisabledReason) . '"' : '' ?>>
+        <button type="button"
+                class="btn btn-default export-search-strategy-btn export-search-strategy-trigger finder-toolbar-expand-btn"
+                aria-label="<?= Html::encode($exportLabel) ?>"
+                <?= $exportDisabledReason !== '' ? 'disabled aria-disabled="true"' : '' ?>>
+            <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
+            <span class="finder-toolbar-btn-label"><?= Html::encode($exportLabel) ?></span>
+        </button>
+    </span>
+
+    <span class="finder-toolbar-btn-wrap"<?= $saveDisabledReason !== '' ? ' title="' . Html::encode($saveDisabledReason) . '"' : '' ?>>
+        <button type="button"
+                class="btn btn-default export-search-strategy-btn save-results-library-trigger finder-toolbar-expand-btn"
+                aria-label="<?= Html::encode($saveLabel) ?>"
+                <?= $saveDisabledReason !== '' ? 'disabled aria-disabled="true"' : '' ?>>
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+            <span class="finder-toolbar-btn-label"><?= Html::encode($saveLabel) ?></span>
+        </button>
+    </span>
+</div>

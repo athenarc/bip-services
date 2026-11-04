@@ -28,7 +28,7 @@ class HaddawayJsonSerializer
             'record_info' => [
                 'source' => 'BIP! Finder automated export',
                 'url' => 'https://bip.imsi.athenarc.gr',
-                'specification' => 'Haddaway et al. (2022), Campbell Systematic Reviews 18(4): e1288',
+                'specification' => 'Aligned with Haddaway et al. (2022), Campbell Systematic Reviews 18(4): e1288',
                 'ranking_note' =>
                     "BIP! Finder's impact-based ranking orders results but does not alter which works match. " .
                     'The strategy defines a set, not a top-k list.',

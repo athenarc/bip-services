@@ -41,6 +41,7 @@ class AppAsset extends AssetBundle {
         ['js/like_unlike.js', 'position' => View::POS_BEGIN, 'charset' => 'utf-8'], //For like/unlike action on hearts
         // ['js/warnMobile.js', "position" => View::POS_BEGIN, "charset"=>"utf-8"],
         ['js/popover.js', 'position' => View::POS_END, 'charset' => 'utf-8'],
+        ['js/bipClipboard.js', 'position' => View::POS_END, 'charset' => 'utf-8'],
         ['js/logoPhysics.js', 'position' => View::POS_END, 'charset' => 'utf-8'],
 
         //Xgraph function - MOVE these to the view that requires them

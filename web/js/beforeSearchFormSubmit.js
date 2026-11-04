@@ -6,9 +6,9 @@ $(document).ready(() => {
             $('#results_hdr').hide();
             $('#results_ftr').hide();
             $('#results_set').hide();
-            $('#top_topics').hide();
             $('#top_annotations').hide();
             $('#summary_panel').hide();
+            $('#summary-modal').modal('hide');
             $('#researcher_panel').hide();
             $('#annotation-expand-controls').hide();
             $('#synonyms').hide();
@@ -39,36 +39,6 @@ $(document).ready(() => {
         $('#years_form_group').addClass('has-error');
     }
 
-
-    $('#filterPubmedTypesModal').on('show.bs.modal', () => {
-        // read original saved values from hidden field
-        let saved = $('#filter-pubmed-types-hidden').val().split(',');
-        if (saved.length === 1 && saved[0] === '') { saved = []; }
-
-        // clear all checkboxes
-        $('.filter-pubmed-type-checkbox').prop('checked', false);
-
-        // restore saved selections
-        saved.forEach(val => {
-            $(`.filter-pubmed-type-checkbox[value="${ val }"]`).prop('checked', true);
-        });
-    });
-
-    // Add selected checkboxes into hidden input and submit the form
-    $('#filterApplyPubmedTypes').on('click', () => {
-        const selected = [];
-
-        $('.filter-pubmed-type-checkbox:checked').each(function () {
-            selected.push($(this).val());
-        });
-
-        $('#filter-pubmed-types-hidden').val(selected.join(','));
-
-        $('#filterPubmedTypesModal').modal('hide');
-
-        // Submit search form
-        $('#search-form').submit();
-    });
 
     // Handle expand search button click
     $(document).on('click', '.expand-search-btn', function() {

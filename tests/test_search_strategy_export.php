@@ -64,7 +64,7 @@ it('Golden Query: osteoporosis + ML', function () {
     assertTrue(str_contains($res['translations']['scopus']['query'], 'PUBYEAR > 2014 AND PUBYEAR < 2026'), 'Scopus years');
     assertTrue(str_starts_with($res['translations']['wos']['query'], '(TI=(') && str_contains($res['translations']['wos']['query'], 'OR AB=('), 'WoS TI/AB');
     assertTrue(str_contains($res['translations']['wos']['query'], 'PY=2015-2025'), 'WoS PY');
-    assertTrue(str_contains($res['methodsRecord'], 'SEARCH STRATEGY REPORT (PRISMA-S)'), 'Methods title');
+    assertTrue(str_contains($res['methodsRecord'], 'SEARCH STRATEGY REPORT (aligned with PRISMA-S)'), 'Methods title');
     assertTrue(str_contains($res['methodsRecord'], '1,456'), 'Methods count');
     assertTrue(str_contains($res['methodsRecord'], '2015 to 2025'), 'Methods years');
     assertTrue(str_contains($res['methodsRecord'], 'OpenAIRE Graph ' . Yii::$app->params['openaireGraphVersion']), 'Methods graph version from params');
@@ -175,6 +175,48 @@ it('Humanizes type and OA codes in methods record', function () {
     assertTrue(str_contains($res['methodsRecord'], 'Open Access'), 'OA label');
     assertTrue(str_contains($res['methodsRecord'], 'Popularity Class:'), 'popularity class label');
     assertTrue(!str_contains($res['methodsRecord'], 'Ranking by:'), 'ranking by should be omitted');
+});
+
+it('Translates fielded authors:, doi:, title:, and abstract: queries across databases', function () {
+    $res = Exporter::exportAll('"machine learning" AND authors:"Thanasis Vergoulis" AND doi:10.1145/3357384.3357850', []);
+    assertTrue(
+        str_contains($res['translations']['pubmed']['query'], '"machine learning"[tiab]')
+        && str_contains($res['translations']['pubmed']['query'], '"Thanasis Vergoulis"[au]')
+        && str_contains($res['translations']['pubmed']['query'], '"10.1145/3357384.3357850"[doi]'),
+        'PubMed fielded translation: ' . $res['translations']['pubmed']['query']
+    );
+    assertTrue(
+        str_contains($res['translations']['scopus']['query'], 'TITLE-ABS("machine learning")')
+        && str_contains($res['translations']['scopus']['query'], 'AUTH("Thanasis Vergoulis")')
+        && str_contains($res['translations']['scopus']['query'], 'DOI("10.1145/3357384.3357850")'),
+        'Scopus fielded translation: ' . $res['translations']['scopus']['query']
+    );
+    assertTrue(
+        str_contains($res['translations']['wos']['query'], '(TI=("machine learning") OR AB=("machine learning"))')
+        && str_contains($res['translations']['wos']['query'], 'AU=("Thanasis Vergoulis")')
+        && str_contains($res['translations']['wos']['query'], 'DO=("10.1145/3357384.3357850")'),
+        'WoS fielded translation: ' . $res['translations']['wos']['query']
+    );
+    assertTrue(
+        str_contains($res['translations']['openalex']['query'], 'with ("machine learning") in the title or abstract')
+        && str_contains($res['translations']['openalex']['query'], 'where doi is https://doi.org/10.1145/3357384.3357850'),
+        'OpenAlex fielded translation: ' . $res['translations']['openalex']['query']
+    );
+});
+
+it('Does not treat journal: or year: as field prefixes, nor && or || as Boolean operators', function () {
+    $res = Exporter::exportAll('journal:nature year:2024', []);
+    assertTrue(
+        str_contains($res['translations']['pubmed']['query'], 'journal:nature[tiab]')
+        && str_contains($res['translations']['pubmed']['query'], 'year:2024[tiab]'),
+        'Unsupported field prefixes stay literal terms'
+    );
+
+    $resBool = Exporter::exportAll('cancer -mouse !rat', []);
+    assertTrue(
+        substr_count($resBool['translations']['pubmed']['query'], 'NOT ') === 2,
+        'Prefix - and ! without space act as NOT'
+    );
 });
 
 echo "\nResults: {$passed}/{$total} tests passed.\n";

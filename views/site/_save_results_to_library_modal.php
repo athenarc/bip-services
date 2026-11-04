@@ -24,7 +24,7 @@ $defaultTitle = ! empty($keywords) ? 'Search: ' . mb_substr($keywords, 0, 85) : 
                     <span aria-hidden="true">&times;</span>
                 </button>
                 <h4 class="modal-title" id="saveResultsToLibraryModalLabel">
-                    <i class="fa-solid fa-floppy-disk main-green" aria-hidden="true"></i> Save Results to BIP! Library
+                    <i class="fa-solid fa-floppy-disk main-green" aria-hidden="true"></i> Save results to list
                 </h4>
             </div>
             <div class="modal-body">

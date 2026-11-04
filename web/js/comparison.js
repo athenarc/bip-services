@@ -184,7 +184,7 @@ $(document).ready(() => {
  *
  * @author Thanasis Vergoulis
  */
-$('.selected-after-click').click(event => {
+$(document).on('click', '.selected-after-click', event => {
     if (!event.target.id) { return; }
 
     const tokens = event.target.id.split('_');
