@@ -5,6 +5,7 @@ use app\components\CustomBootstrapModal;
 use app\components\SummaryPanel;
 use app\components\Synonyms;
 use app\components\TopAnnotationsItem;
+use app\models\SearchForm;
 use app\models\SummaryUsage;
 use yii\bootstrap\Modal;
 use yii\helpers\Html;
@@ -146,8 +147,8 @@ if ($in_space) {
             </p>
         <?php endif; ?>
 
-        <div class="row">
-            <div class="col-md-8 col-md-offset-2">
+        <div class="row finder-search-row">
+            <div class="col-xs-12 col-md-8 col-md-offset-2">
                 <div class="search-input-wrapper">
                     <div class="has-search">
                         <?= $form->field($model, 'keywords', $fieldOptions)->input('search', $keywords_params) ?>
@@ -213,17 +214,16 @@ if ($in_space) {
                         $finderTotalCount = (int) $results['pagination']->totalCount;
                         $finderPageSize = (int) $results['pagination']->pageSize;
                         $finderPageCount = (int) $results['pagination']->pageCount;
-                        $finderLoadedCount = count($results['rows']);
                         $finderHasMore = $finderPageCount > 1;
                         $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
                         $aiModelLabel = SummaryUsage::currentAiModelLabel();
                     ?>
                     <div id="results_hdr" class="row finder-results-hdr">
-                        <div class="col-xs-4 text-left results-header">
-                            <span id="finder-results-total"><?= Yii::$app->formatter->asDecimal($finderTotalCount, 0) ?></span> results
-                            <span id="finder-results-showing" class="grey-text" style="margin-left: 6px;">
-                                (showing <span id="finder-results-loaded"><?= Yii::$app->formatter->asDecimal($finderLoadedCount, 0) ?></span>)
+                        <div class="col-xs-4 text-left results-header finder-results-count-wrap">
+                            <span class="finder-results-count-label">
+                                <span id="finder-results-total"><?= Yii::$app->formatter->asDecimal($finderTotalCount, 0) ?></span> results
                             </span>
+                            <?= $this->render('_finder_page_size', ['pageSize' => $finderPageSize]) ?>
                         </div>
 
                         <div class="col-xs-4 text-center">
@@ -238,23 +238,10 @@ if ($in_space) {
                         </div>
 
                         <div class="col-xs-4 text-right finder-ordering-wrap grey-text">
-                            <?= $form->field($model, 'ordering', [
-                                'options' => ['class' => 'form-group finder-ordering-field'],
-                                'template' => "{input}",
-                            ])->dropdownList(
-                                [
-                                    'popularity' => 'Popularity',
-                                    'influence' => 'Influence',
-                                    'citation_count' => 'Citation Count',
-                                    'impulse' => 'Impulse',
-                                    'year' => 'Year',
-                                ],
-                                [
-                                    'onchange' => '$(this).closest(\'form\').submit()',
-                                    'aria-label' => 'Order results by',
-                                    'class' => 'form-control finder-ordering-select',
-                                ]
-                            ); ?>
+                            <?= $this->render('_finder_results_controls', [
+                                'form' => $form,
+                                'model' => $model,
+                            ]) ?>
                         </div>
                     </div>
 
@@ -309,8 +296,11 @@ if ($in_space) {
                     </div>
                             <?php else: ?>
                                 <div id="results_hdr" class="row finder-results-hdr">
-                                    <div class="col-xs-4 text-left results-header">
-                                        0 results
+                                    <div class="col-xs-4 text-left results-header finder-results-count-wrap">
+                                        <span class="finder-results-count-label">0 results</span>
+                                        <?= $this->render('_finder_page_size', [
+                                            'pageSize' => SearchForm::resolvePageSize(),
+                                        ]) ?>
                                     </div>
                                     <div class="col-xs-4 text-center">
                                         <?= $this->render('_finder_toolbar_actions', [
@@ -323,23 +313,10 @@ if ($in_space) {
                                         ]) ?>
                                     </div>
                                     <div class="col-xs-4 text-right finder-ordering-wrap grey-text">
-                                        <?= $form->field($model, 'ordering', [
-                                            'options' => ['class' => 'form-group finder-ordering-field'],
-                                            'template' => "{input}",
-                                        ])->dropdownList(
-                                            [
-                                                'popularity' => 'Popularity',
-                                                'influence' => 'Influence',
-                                                'citation_count' => 'Citation Count',
-                                                'impulse' => 'Impulse',
-                                                'year' => 'Year',
-                                            ],
-                                            [
-                                                'onchange' => '$(this).closest(\'form\').submit()',
-                                                'aria-label' => 'Order results by',
-                                                'class' => 'form-control finder-ordering-select',
-                                            ]
-                                        ); ?>
+                                        <?= $this->render('_finder_results_controls', [
+                                            'form' => $form,
+                                            'model' => $model,
+                                        ]) ?>
                                     </div>
                                 </div>
                                 <div id="results_set">
@@ -359,9 +336,7 @@ if ($in_space) {
             </div>
 
             <?php if (! $showFinderLayout): ?>
-                <div id='results_set'>
-                    <!-- Layout Blocks Container -->
-                    <div class="container">
+                <div id="results_set">
                         <div class="bip-home-layout bip-animate">
 
                             <!-- BIP info Panel -->
@@ -457,7 +432,6 @@ if ($in_space) {
                                 </div>
                             </div>
                         </div>
-                    </div>
                 </div>
             <?php endif; ?>
 </div><!-- /.site-index -->

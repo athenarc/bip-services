@@ -58,11 +58,6 @@
         $btn.attr('data-paper-ids', JSON.stringify(merged));
     }
 
-    function updateShowingCount() {
-        const loaded = $('#finder-results-list .panel').length;
-        $('#finder-results-loaded').text(formatCount(loaded));
-    }
-
     $(document).on('click', '#finder-show-more', function () {
         const $btn = $(this);
         if ($btn.data('loading')) {
@@ -90,7 +85,6 @@
                 $('#finder-results-list').append(resp.html);
             }
             appendPaperIds(resp.paper_ids || []);
-            updateShowingCount();
 
             const loadedPage = typeof resp.page === 'number' ? resp.page : (nextPage - 1);
             const hasMore = !!resp.has_more;

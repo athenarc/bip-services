@@ -163,6 +163,11 @@ class SiteController extends BaseController {
             $get_request_array['space_url_suffix'] = $space_url_suffix;
             $get_request_array['provided_by'] = $post_data_all['provided_by'] ?? [];
 
+            $pageSize = SearchForm::resolvePageSize($post_data_all['per-page'] ?? null);
+            if ($pageSize !== 20) {
+                $get_request_array['per-page'] = $pageSize;
+            }
+
             //Redirect to same action but with parameters in prettyURL format!
             return $this->redirect(Url::to(array_merge(['site/index'], $get_request_array)));
         }

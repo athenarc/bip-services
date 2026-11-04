@@ -1687,12 +1687,31 @@ class SearchForm extends Model {
         return $context_array;
     }
 
+    /** Allowed Finder page sizes (also used by the results-header control). */
+    public const PAGE_SIZES = [10, 20, 50, 100];
+
+    public static function resolvePageSize($requested = null): int {
+        $default = 20;
+        if ($requested === null) {
+            $requested = Yii::$app->request->get(
+                'per-page',
+                Yii::$app->request->post('per-page', $default)
+            );
+        }
+        $pageSize = (int) $requested;
+
+        return in_array($pageSize, self::PAGE_SIZES, true) ? $pageSize : $default;
+    }
+
     private function performSearchQuery($query) {
         // create the pagination object
         // if we do not pass 'totalCount' in the constructor, 'limit' & 'offset' below are always for page 0
         // so we pass a high value here and update 'totalCount' after querying Solr with the correct value
+        $pageSize = self::resolvePageSize();
         $pagination = new Pagination([
-            'totalCount' => 50000000000
+            'totalCount' => 50000000000,
+            'pageSize' => $pageSize,
+            'pageSizeLimit' => [min(self::PAGE_SIZES), max(self::PAGE_SIZES)],
         ]);
 
         // Set the number of results to return

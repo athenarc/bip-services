@@ -14,37 +14,140 @@
     border-radius: var(--finder-radius);
 }
 
+/* Larger search field — primary Finder action */
+.site-index .jumbotron .search-input-wrapper .has-search .form-group {
+    height: 44px !important;
+    margin-bottom: 0 !important;
+}
+
+.site-index .jumbotron .search-input-wrapper .has-search .form-control {
+    height: 44px !important;
+    font-size: 16px !important;
+    line-height: 1.35 !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    padding-left: 40px !important;
+}
+
+.site-index .jumbotron .search-input-wrapper .has-search .form-control-feedback {
+    width: 40px !important;
+    height: 44px !important;
+    line-height: 44px !important;
+    font-size: 16px !important;
+}
+
 /* Jumbotron is hero + search only — kill Bootstrap bottom padding/margins */
-.site-index > .jumbotron {
+.site-index .jumbotron {
     margin-bottom: 0 !important;
     padding-bottom: 0 !important;
 }
 
-.site-index > .jumbotron .has-search .form-group {
-    margin-bottom: 4px;
-}
-
-.site-index > .jumbotron .row.grey-text {
+.site-index .jumbotron .row.grey-text {
     margin-top: 0;
     margin-bottom: 0;
 }
 
-.site-index > .jumbotron .row.grey-text > [class*="col-"] {
+.site-index .jumbotron .row.grey-text > [class*="col-"] {
     padding-top: 0;
     padding-bottom: 0;
 }
 
-.site-index > .jumbotron .row.grey-text .form-group {
+.site-index .jumbotron .row.grey-text .form-group {
     margin-top: 0;
     margin-bottom: 0;
 }
 
-.site-index > .jumbotron .row.grey-text .help-block {
+.site-index .jumbotron .row.grey-text .help-block {
     display: none;
 }
 
-.site-index > #finder {
+.site-index #finder {
     margin-top: 4px;
+}
+
+/*
+ * Search box: same 820px centered width on landing and results
+ * (matches .bip-home-layout). Drop jumbotron side padding so the axis is shared.
+ */
+.site-index .jumbotron {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+.site-index .jumbotron .finder-search-row {
+    display: flex;
+    justify-content: center;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.site-index .jumbotron .finder-search-row > [class*="col-"] {
+    float: none;
+    width: 100%;
+    max-width: 820px;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 15px;
+    padding-right: 15px;
+}
+
+/*
+ * Small screens: search + filters match results width.
+ * Jumbotron's Bootstrap side padding (60px) was making the search narrower.
+ */
+@media (max-width: 991px) {
+    .site-index .jumbotron {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .site-index .jumbotron > h1,
+    .site-index .jumbotron > p {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .site-index .jumbotron .finder-search-row {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    .site-index .jumbotron .finder-search-row > [class*="col-"] {
+        width: 100%;
+        max-width: none;
+        margin-left: 0;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .site-index .jumbotron .search-input-wrapper {
+        width: 100%;
+    }
+
+    .site-index .jumbotron .search-input-wrapper .has-search,
+    .site-index .jumbotron .search-input-wrapper .form-group,
+    .site-index .jumbotron .search-input-wrapper .form-control {
+        width: 100%;
+    }
+
+    #finder.finder-has-sidebar .finder-sidebar-col {
+        width: 100%;
+        max-width: 100%;
+        flex: 1 1 100%;
+        margin-right: 0;
+    }
+
+    #finder.finder-has-sidebar .finder-results-col {
+        width: 100%;
+        max-width: 100%;
+        flex: 1 1 100%;
+    }
+
+    #finder-facets-panel {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
 }
 
 .finder-results-hdr {
@@ -158,10 +261,25 @@
     }
 }
 
+.finder-results-count-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px;
+}
+
+.finder-results-count-label {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
 .finder-ordering-wrap {
     display: flex;
     justify-content: flex-end;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .finder-ordering-field {
@@ -171,11 +289,18 @@
 
 .finder-ordering-select {
     display: inline-block;
-    width: auto;
+    width: auto !important;
     min-width: 140px;
     height: 34px;
     color: #777;
     border-radius: var(--finder-radius, var(--bip-radius-panel, 10px));
+}
+
+.finder-page-size-select {
+    flex: 0 0 auto;
+    width: auto !important;
+    min-width: 118px;
+    max-width: none;
 }
 
 #finder.container-fluid {
