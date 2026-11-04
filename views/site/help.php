@@ -54,7 +54,7 @@ $this->title = 'BIP! Services - Help';
 					<ul>
 						<li class="toc-item"><a href="#bip-library-in-a-nutshell" class="toc-link">In a nutshell</a></li>
 						<li class="toc-item"><a href="#bip-library-bookmarks" class="toc-link">Bookmarks &amp; annotations</a></li>
-						<li class="toc-item"><a href="#bip-library-lists" class="toc-link">Reading lists</a></li>
+						<li class="toc-item"><a href="#bip-library-lists" class="toc-link">Lists of works</a></li>
 						<li class="toc-item"><a href="#bip-library-sharing" class="toc-link">Sharing &amp; discovery</a></li>
 					</ul>
 					<h5 class="toc-heading"><a href="#bip-scholar" class="green-bip">BIP! Scholar</a></h5>
@@ -217,7 +217,7 @@ $this->title = 'BIP! Services - Help';
 			</ul>
 		</li>
 		<li>
-			<strong>Save results &amp; search strategy in BIP! Library (<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>, for registered users):</strong> When a search returns fewer than 3,000 results, registered users can save the entire result set—together with the search strategy that produced it—as a new reading list in <a href="#bip-library" class="main-green">BIP! Library</a> (all included works are also added to the user's bookmarks). From BIP! Library, the saved search strategy can be inspected, exported, or re-executed in BIP! Finder at any time to check for newly indexed publications.
+			<strong>Save results &amp; search strategy in BIP! Library (<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>, for registered users):</strong> When a search returns fewer than 3,000 results, registered users can save the entire result set—together with the search strategy that produced it—as a new list in <a href="#bip-library" class="main-green">BIP! Library</a> (all included works are also added to the user's bookmarks). From BIP! Library, the saved search strategy can be inspected, exported, or re-executed in BIP! Finder at any time to check for newly indexed publications.
 		</li>
 	</ul>
 	
@@ -237,13 +237,13 @@ $this->title = 'BIP! Services - Help';
 	<a href="#bip-library-in-a-nutshell" class="no-underline"><h4 id="bip-library-in-a-nutshell">In a nutshell</h4></a>
 
 	<p class='help-text'>
-		<?= Html::a('BIP! Library', Url::to(['/library']), ['class' => 'main-green']) ?> is a personal research library and reading list management service. It enables researchers to bookmark research works of interest, organise them into curated reading lists, enrich them with personal notes, tags, and reading status indicators, and share or discover public bibliographies across the research community.
+		<?= Html::a('BIP! Library', Url::to(['/library']), ['class' => 'main-green']) ?> is a personal research library service for organising and curating lists of works. It enables researchers to bookmark research works of interest, organise them into curated lists, enrich them with personal notes, tags, and reading status indicators, and share or discover public lists of works across the research community.
 	</p>
 
 	<a href="#bip-library-bookmarks" class="no-underline"><h4 id="bip-library-bookmarks">Bookmarks &amp; annotations</h4></a>
 
 	<p class='help-text'>
-		Signed-in users can bookmark any research work directly from search results in BIP! Finder, BIP! Spaces, or BIP! Scholar by clicking the bookmark icon (<i class="fa-regular fa-bookmark" aria-hidden="true"></i>) on a result card. In BIP! Finder and BIP! Library, clicking a bookmarked work's icon opens an <em>Organise in lists</em> menu, allowing you to assign the work to one or more reading lists—or create a new list on the spot—without leaving the page.
+		Signed-in users can bookmark any research work directly from search results in BIP! Finder, BIP! Spaces, or BIP! Scholar by clicking the bookmark icon (<i class="fa-regular fa-bookmark" aria-hidden="true"></i>) on a result card. In BIP! Finder and BIP! Library, clicking a bookmarked work's icon opens an <em>Organise in lists</em> menu, allowing you to assign the work to one or more lists—or create a new list on the spot—without leaving the page.
 	</p>
 
 	<p class='help-text'>
@@ -253,13 +253,13 @@ $this->title = 'BIP! Services - Help';
 		<li><strong>Reading status:</strong> Track your progress on each work by setting its status to <em>Undefined</em>, <em>To Read</em>, <em>Reading</em>, or <em>Read</em>.</li>
 		<li><strong>User-defined tags:</strong> Attach custom tags to categorise works according to your own projects, themes, or workflows.</li>
 		<li><strong>Personal notes:</strong> Add rich-text notes to capture insights, summaries, or quotes for any bookmarked work. Personal notes are stored encrypted at rest and are visible only to you.</li>
-		<li><strong>Faceted filtering &amp; visualisations:</strong> Filter your bookmarks (or any reading list) using the <em>Filters</em> sidebar by Topics, User-defined tags, Reading status, Open Access availability, and Work type. Interactive radar and doughnut charts (<i class="fa-solid fa-chart-pie" aria-hidden="true"></i>) let you visualise the distribution of topics, tags, and reading statuses across the collection.</li>
+		<li><strong>Faceted filtering &amp; visualisations:</strong> Filter your bookmarks (or any list) using the <em>Filters</em> sidebar by Topics, User-defined tags, Reading status, Open Access availability, and Work type. Interactive radar and doughnut charts (<i class="fa-solid fa-chart-pie" aria-hidden="true"></i>) let you visualise the distribution of topics, tags, and reading statuses across the collection.</li>
 	</ul>
 
-	<a href="#bip-library-lists" class="no-underline"><h4 id="bip-library-lists">Creating &amp; managing reading lists</h4></a>
+	<a href="#bip-library-lists" class="no-underline"><h4 id="bip-library-lists">Creating &amp; managing lists of works</h4></a>
 
 	<p class='help-text'>
-		Reading lists help you group bookmarked works into structured collections (e.g., for a literature review, a project, or a course reading list). Note that every paper in a reading list is also part of your <em>All bookmarks</em> collection. You can create a reading list in three ways:
+		Lists help you group bookmarked works into structured collections (e.g., to screen papers for a literature review, organise references for a project, or maintain a reading list). Note that every work in a list is also part of your <em>All bookmarks</em> collection. You can create a list in three ways:
 	</p>
 	<ul class="help-text">
 		<li><strong>From My Library or the bookmark menu:</strong> Click <em>+ New list</em> in the <em>Bookmarks &amp; lists</em> sidebar of <?= Html::a('My Library', Url::to(['/library/list']), ['class' => 'main-green']) ?>, or use the <em>+ Add new list</em> option inside any paper's bookmark dropdown in BIP! Finder.</li>
@@ -268,7 +268,7 @@ $this->title = 'BIP! Services - Help';
 	</ul>
 
 	<p class='help-text'>
-		List owners can customise and manage each reading list using the controls in the list header:
+		List owners can customise and manage each list using the controls in the list header:
 	</p>
 	<ul class="help-text">
 		<li><strong>List settings (<i class="fa-solid fa-gear" aria-hidden="true"></i>):</strong> Edit the list's title, description (including an <em>Autogenerate with AI</em> option that synthesises an overview of the works in the list), cover banner image, default sorting criterion (list order, publication year, or impact indicators), pagination size (20 to 200 papers per page), and an optional memorable URL suffix (slug).</li>
@@ -280,12 +280,12 @@ $this->title = 'BIP! Services - Help';
 	<a href="#bip-library-sharing" class="no-underline"><h4 id="bip-library-sharing">Sharing, discovering &amp; following lists</h4></a>
 
 	<p class='help-text'>
-		By default, new reading lists are private (<i class="fa-solid fa-lock" aria-hidden="true"></i>) and visible only to their owner. List owners can click the lock icon in the list header to make a list <strong>public</strong> (<i class="fa-solid fa-lock-open" aria-hidden="true"></i>) at any time:
+		By default, new lists are private (<i class="fa-solid fa-lock" aria-hidden="true"></i>) and visible only to their owner. List owners can click the lock icon in the list header to make a list <strong>public</strong> (<i class="fa-solid fa-lock-open" aria-hidden="true"></i>) at any time:
 	</p>
 	<ul class="help-text">
-		<li><strong>Exploring public lists:</strong> Public reading lists can be shared via their URL and are searchable by title or description from the <?= Html::a('BIP! Library', Url::to(['/library']), ['class' => 'main-green']) ?> landing page.</li>
+		<li><strong>Exploring public lists:</strong> Public lists can be shared via their URL and are searchable by title or description from the <?= Html::a('BIP! Library', Url::to(['/library']), ['class' => 'main-green']) ?> landing page.</li>
 		<li><strong>Saving lists from other researchers:</strong> When viewing another user's public list, registered users can click <em>+ Add to saved</em> to pin the list under the <strong>Saved lists</strong> section of their own Library sidebar for easy access. List owners can see how many other users have saved their public lists (<i class="fa-solid fa-users" aria-hidden="true"></i>).</li>
-		<li><strong>RSS / Atom feeds (<i class="fa-solid fa-rss" aria-hidden="true"></i>):</strong> Every public reading list provides an Atom feed URL (accessible via the RSS icon in the list header) so colleagues and feed readers can follow updates to the list.</li>
+		<li><strong>RSS / Atom feeds (<i class="fa-solid fa-rss" aria-hidden="true"></i>):</strong> Every public list provides an Atom feed URL (accessible via the RSS icon in the list header) so colleagues and feed readers can follow updates to the list.</li>
 	</ul>
 
 
