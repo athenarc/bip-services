@@ -5,29 +5,54 @@ use yii\helpers\Url;
 
 $this->title = 'BIP! Services';
 $this->registerCssFile('@web/css/home.css');
+$this->registerJsFile('@web/js/indexAnimation.js', ['depends' => [\yii\web\JqueryAsset::class]]);
 
+$servicesByLabel = [];
+foreach (Yii::$app->params['services'] as $service) {
+    $servicesByLabel[$service['label']] = $service;
+}
+
+$finder = $servicesByLabel['Finder'] ?? null;
+$scholar = $servicesByLabel['Scholar'] ?? null;
+$library = $servicesByLabel['Library'] ?? null;
+$spaces = $servicesByLabel['Spaces'] ?? null;
+
+$renderCard = static function ($service, $extraClass = '') {
+    if ($service === null) {
+        return;
+    }
+    $classes = trim('service-card btn btn-default bip-animate ' . $extraClass);
+    ?>
+    <a class="<?= Html::encode($classes) ?>" role="button" href="<?= Url::to($service['url']) ?>">
+        <div class="service-header main-green">
+            <?= Html::encode($service['label']) ?>
+        </div>
+        <div class="service-description grey-text">
+            <?= Html::encode($service['description']) ?>
+        </div>
+    </a>
+    <?php
+};
 ?>
 
-<div class="site-index">
-    <div class="jumbotron">
+<div class="site-index site-home">
+    <div class="jumbotron home-hero">
         <h1>
             <a href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
                 <?= $this->render('_logo-flame') ?>
             </a>
         </h1>
-        <p style = "margin-top:-10px;">Amplifying valuable research</p>
-        <div class="col-md-6 col-md-offset-3 col-sm-8 col-sm-offset-2 col-xs-10 col-xs-offset-1">
-            <?php foreach (Yii::$app->params['services'] as $service) { ?>
-                <a class="service-card btn btn-default btn-lg" role="button" href="<?= Url::to($service['url']) ?>">
-                    <div class="service-header main-green">
-                        <?= $service['label'] ?>
-                    </div>
+        <p class="home-tagline">Amplifying valuable research</p>
 
-                    <div class="service-description grey-text">
-                        <?= $service['description'] ?>
-                    </div>
-                </a>
-            <?php } ?>
+        <div class="home-services">
+            <div class="home-services-top">
+                <?php $renderCard($finder, 'service-card--finder'); ?>
+                <div class="home-services-stack">
+                    <?php $renderCard($scholar, 'service-card--stack'); ?>
+                    <?php $renderCard($library, 'service-card--stack'); ?>
+                </div>
+            </div>
+            <?php $renderCard($spaces, 'service-card--spaces'); ?>
         </div>
     </div>
 </div>

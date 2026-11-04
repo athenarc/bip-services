@@ -65,7 +65,7 @@
 
 #exportSearchStrategyModal .export-action-bar {
     margin-top: 4px;
-    margin-bottom: 10px;
+    margin-bottom: 0;
 }
 
 #exportSearchStrategyModal .export-action-bar .btn {

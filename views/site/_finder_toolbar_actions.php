@@ -40,6 +40,7 @@ if (! $hasResults) {
                     type="button"
                     class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
                     aria-label="<?= Html::encode($summarizeLabel) ?>"
+                    data-summary-mode="modal"
                     data-paper-ids="<?= Html::encode(json_encode(array_map(static function ($result) {
                         return $result['internal_id'];
                     }, $rows))) ?>"

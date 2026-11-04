@@ -225,10 +225,10 @@ $params = [
         ],
     ],
     'services' => [
-        ['label' => 'Finder', 'url' => ['/site/index'], 'description' => 'Explore scientific literature by exploiting impact-based ranking'],
-        ['label' => 'Library', 'url' => ['/library'], 'description' => 'Manage your personal library and reading lists'],
-        ['label' => 'Scholar', 'url' => ['/scholar/index'], 'description' => 'Create and share your scholar profile'],
-        ['label' => 'Spaces', 'url' => ['/spaces/index'], 'description' => 'Get access to a customized version of BIP! Finder'],
+        ['label' => 'Finder', 'url' => ['/site/index'], 'description' => 'Explore scientific literature by exploiting impact-based ranking.'],
+        ['label' => 'Library', 'url' => ['/library'], 'description' => 'Manage your personal library and reading lists.'],
+        ['label' => 'Scholar', 'url' => ['/scholar/index'], 'description' => 'Create and share your scholar profile.'],
+        ['label' => 'Spaces', 'url' => ['/spaces/index'], 'description' => 'Get access to a customized version of BIP! Finder.'],
     ],
     /* OpenAIRE Graph release + BIP Solr index snapshot used in search-strategy exports. */
     'openaireGraphVersion' => 'v11.4.0',

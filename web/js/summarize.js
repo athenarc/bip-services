@@ -7,7 +7,9 @@ $(document).ready(function () {
         const isPerList = !!listId;
         const summaryMode = String($button.data('summaryMode') || 'collapse');
         const isModalMode = summaryMode === 'modal';
-        const $summaryModal = isPerList ? $(`#summary-modal-${listId}`) : $();
+        const $summaryModal = isPerList
+            ? $(`#summary-modal-${listId}`)
+            : $('#summary-modal');
 
         // Resolve selectors depending on context (legacy single vs multi-list)
         const $summaryPanel = isPerList
@@ -212,20 +214,14 @@ $(document).ready(function () {
             }
         });
 
-        // Copy summary handler
+        // Copy summary handler — same feedback as Export search strategy
         $copyBtn.on('click', function () {
             const key = listId || 'global';
             if (!window['originalSummaries'] || !window['originalSummaries'][key]) return;
 
-            navigator.clipboard.writeText(window['originalSummaries'][key]).then(() => {
-                $copyBtn.attr('data-original-title', 'Summary copied!').tooltip('show').off('mouseenter focus');
-
-                setTimeout(() => {
-                    $copyBtn.tooltip('hide').removeAttr('data-original-title');
-                }, 1500);
-            }).catch(err => {
-                console.error('Failed to copy summary.', err);
-            });
+            if (window.BipClipboard && typeof window.BipClipboard.copy === 'function') {
+                window.BipClipboard.copy(window['originalSummaries'][key], this);
+            }
         });
     }
 

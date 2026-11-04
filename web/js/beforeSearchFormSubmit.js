@@ -8,6 +8,7 @@ $(document).ready(() => {
             $('#results_set').hide();
             $('#top_annotations').hide();
             $('#summary_panel').hide();
+            $('#summary-modal').modal('hide');
             $('#researcher_panel').hide();
             $('#annotation-expand-controls').hide();
             $('#synonyms').hide();

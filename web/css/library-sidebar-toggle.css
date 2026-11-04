@@ -349,7 +349,7 @@ html.lib-collapse-filters #finder #finder-facets-panel .library-panel-header {
 }
 
 @media (max-width: 991px) {
-    #finder .finder-layout-row .finder-sidebar-col {
+    #finder .finder-layout-row .finder-sidebar-filters {
         display: flex !important;
         flex-wrap: wrap;
         align-items: flex-start;
@@ -357,7 +357,7 @@ html.lib-collapse-filters #finder #finder-facets-panel .library-panel-header {
         margin-bottom: 12px;
     }
 
-    #finder .finder-layout-row .finder-sidebar-col .library-panel {
+    #finder .finder-layout-row .finder-sidebar-filters .library-panel {
         flex: 1 1 100%;
         min-width: 0;
         margin: 0;
@@ -367,7 +367,7 @@ html.lib-collapse-filters #finder #finder-facets-panel .library-panel-header {
         padding: 4px 0;
     }
 
-    html.lib-collapse-filters #finder .finder-layout-row .finder-sidebar-col #finder-facets-panel {
+    html.lib-collapse-filters #finder .finder-layout-row .finder-sidebar-filters #finder-facets-panel {
         box-sizing: border-box !important;
         height: 52px !important;
         min-height: 52px !important;

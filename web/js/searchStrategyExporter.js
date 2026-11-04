@@ -27,45 +27,14 @@
     }
 
     function copyTextToClipboard(text, buttonElement) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(() => showCopyFeedback(buttonElement))
-                .catch(() => fallbackCopyText(text, buttonElement));
-        } else {
-            fallbackCopyText(text, buttonElement);
-        }
-    }
-
-    function fallbackCopyText(text, buttonElement) {
-        const textArea = document.createElement('textarea');
-        textArea.value = text;
-        textArea.style.top = '0';
-        textArea.style.left = '0';
-        textArea.style.position = 'fixed';
-        textArea.style.opacity = '0';
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        try {
-            document.execCommand('copy');
-            showCopyFeedback(buttonElement);
-        } catch (err) {
-            // Ignore
-        }
-        document.body.removeChild(textArea);
-    }
-
-    function showCopyFeedback(btn) {
-        if (!btn) {
+        if (window.BipClipboard && typeof window.BipClipboard.copy === 'function') {
+            window.BipClipboard.copy(text, buttonElement);
             return;
         }
-        const $btn = $(btn);
-        const originalHtml = $btn.html();
-        $btn.html('<i class="fa fa-check text-success"></i> Copied!');
-        $btn.addClass('btn-success').removeClass('btn-default');
-        setTimeout(() => {
-            $btn.html(originalHtml);
-            $btn.removeClass('btn-success').addClass('btn-default');
-        }, 2000);
+        // Fallback if bipClipboard.js did not load
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(String(text || '')).catch(() => {});
+        }
     }
 
     function checkedValues(nameNeedle) {

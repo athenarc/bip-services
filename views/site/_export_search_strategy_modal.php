@@ -44,6 +44,10 @@
                 <div class="tab-content" style="padding-top: 12px;">
                     <div role="tabpanel" class="tab-pane active" id="export-tab-methods">
                         <pre id="export-methods-pre" class="export-preview-box"></pre>
+                        <p class="help-block" style="margin-bottom: 10px;">
+                            <i class="fa fa-info-circle" aria-hidden="true"></i>
+                            Aligned with <a href="https://doi.org/10.1002/cl2.1288" class="main-green" target="_blank">Haddaway et al. (2022)</a>, Campbell Systematic Reviews 18(4): e1288.
+                        </p>
                         <div class="export-action-bar">
                             <button type="button" class="btn btn-default btn-sm export-copy-btn" data-target="#export-methods-pre">
                                 <i class="fa fa-clipboard" aria-hidden="true"></i> Copy for methods
@@ -52,50 +56,46 @@
                                 <i class="fa fa-download" aria-hidden="true"></i> Download JSON (Haddaway et al., 2022)
                             </button>
                         </div>
-                        <p class="help-block" style="margin-bottom: 0;">
-                            <i class="fa fa-info-circle" aria-hidden="true"></i>
-                            Aligned with <a href="https://doi.org/10.1002/cl2.1288" class="main-green" target="_blank">Haddaway et al. (2022)</a>, Campbell Systematic Reviews 18(4): e1288.
-                        </p>
                     </div>
 
                     <div role="tabpanel" class="tab-pane" id="export-tab-pubmed">
+                        <pre id="export-pubmed-pre" class="export-preview-box"></pre>
+                        <div id="export-pubmed-diff"></div>
                         <div class="export-action-bar">
                             <button type="button" class="btn btn-default btn-sm export-copy-btn" data-target="#export-pubmed-pre">
                                 <i class="fa fa-clipboard" aria-hidden="true"></i> Copy PubMed query
                             </button>
                         </div>
-                        <pre id="export-pubmed-pre" class="export-preview-box"></pre>
-                        <div id="export-pubmed-diff"></div>
                     </div>
 
                     <div role="tabpanel" class="tab-pane" id="export-tab-openalex">
+                        <pre id="export-openalex-pre" class="export-preview-box"></pre>
+                        <div id="export-openalex-diff"></div>
                         <div class="export-action-bar">
                             <button type="button" class="btn btn-default btn-sm export-copy-btn" data-target="#export-openalex-pre">
                                 <i class="fa fa-clipboard" aria-hidden="true"></i> Copy OpenAlex query
                             </button>
                         </div>
-                        <pre id="export-openalex-pre" class="export-preview-box"></pre>
-                        <div id="export-openalex-diff"></div>
                     </div>
 
                     <div role="tabpanel" class="tab-pane" id="export-tab-scopus">
+                        <pre id="export-scopus-pre" class="export-preview-box"></pre>
+                        <div id="export-scopus-diff"></div>
                         <div class="export-action-bar">
                             <button type="button" class="btn btn-default btn-sm export-copy-btn" data-target="#export-scopus-pre">
                                 <i class="fa fa-clipboard" aria-hidden="true"></i> Copy Scopus query
                             </button>
                         </div>
-                        <pre id="export-scopus-pre" class="export-preview-box"></pre>
-                        <div id="export-scopus-diff"></div>
                     </div>
 
                     <div role="tabpanel" class="tab-pane" id="export-tab-wos">
+                        <pre id="export-wos-pre" class="export-preview-box"></pre>
+                        <div id="export-wos-diff"></div>
                         <div class="export-action-bar">
                             <button type="button" class="btn btn-default btn-sm export-copy-btn" data-target="#export-wos-pre">
                                 <i class="fa fa-clipboard" aria-hidden="true"></i> Copy Web of Science query
                             </button>
                         </div>
-                        <pre id="export-wos-pre" class="export-preview-box"></pre>
-                        <div id="export-wos-diff"></div>
                     </div>
                 </div>
             </div>

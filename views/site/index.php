@@ -111,7 +111,10 @@ if ($in_space) {
 <div class="site-index">
     <?php
         $keywords_params = ['autofocus' => true, 'aria-label' => 'Search', 'placeholder' => 'Search publications, software, datasets, and more...', 'class' => 'search-box form-control', 'autocomplete' => 'off'];
-        $fieldOptions = ['template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback'></span>"];
+        $fieldOptions = [
+            'template' => "{input}<span class='glyphicon glyphicon-search form-control-feedback' aria-hidden='true'></span>",
+            'options' => ['class' => 'form-group has-feedback'],
+        ];
 
         if ($keywords != '') {
             $keywords_params['value'] = $keywords;
@@ -124,6 +127,7 @@ if ($in_space) {
     ?>
     <?= Html::hiddenInput('space_url_suffix', $space_model->url_suffix, ['id' => 'space_url_suffix']) ?>
 
+    <?php if (! $showFinderLayout): ?>
     <div class="jumbotron">
         <h1>
             <?php if (isset($space_model->logo)): ?>
@@ -149,32 +153,61 @@ if ($in_space) {
 
         <div class="row finder-search-row">
             <div class="col-xs-12 col-md-8 col-md-offset-2">
-                <div class="search-input-wrapper">
-                    <div class="has-search">
-                        <?= $form->field($model, 'keywords', $fieldOptions)->input('search', $keywords_params) ?>
-                        <!-- class sr-only instead of hidden because of Safari browser -->
-                        <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
-                    </div>
-                </div>
+                <?= $this->render('_finder_search_box', [
+                    'form' => $form,
+                    'model' => $model,
+                    'fieldOptions' => $fieldOptions,
+                    'keywords_params' => $keywords_params,
+                ]) ?>
             </div>
         </div>
     </div><!-- /.jumbotron -->
+    <?php endif; ?>
 
             <?php if ($showFinderLayout): ?>
                 <div id="finder" class="container-fluid finder-has-sidebar">
                     <div class="finder-layout-row">
-                        <aside class="finder-sidebar-col sidebar">
-                            <?= $this->render('_finder_facets_panel', [
-                                'model' => $model,
-                                'form' => $form,
-                                'in_space' => $in_space,
-                                'space_model' => $space_model ?? null,
-                                'filters_count' => $filters_count,
-                                'start_year' => $start_year,
-                                'end_year' => $end_year,
-                            ]) ?>
-                        </aside>
+                        <div class="finder-sidebar-col">
+                            <div class="finder-sidebar-brand">
+                                <?php if (isset($space_model->logo)): ?>
+                                    <?= Html::img($space_model->uploadLogoPath() . $space_model->logo, [
+                                        'class' => 'finder-brand-logo-img',
+                                        'alt' => $space_model->display_name ?? 'Space',
+                                    ]) ?>
+                                <?php else: ?>
+                                    <a class="finder-brand-logo-link" href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
+                                        <?= $this->render('_logo-flame') ?>
+                                    </a>
+                                <?php endif; ?>
+                                <p class="finder-sidebar-quote grey-text">
+                                    <?= ($in_space) ? Html::encode($space_model->display_name) : 'Amplifying valuable research' ?>
+                                </p>
+                            </div>
+
+                            <div class="finder-sidebar-filters sidebar">
+                                <?= $this->render('_finder_facets_panel', [
+                                    'model' => $model,
+                                    'form' => $form,
+                                    'in_space' => $in_space,
+                                    'space_model' => $space_model ?? null,
+                                    'filters_count' => $filters_count,
+                                    'start_year' => $start_year,
+                                    'end_year' => $end_year,
+                                ]) ?>
+                            </div>
+                        </div>
+
                         <div class="finder-results-col">
+                        <div class="finder-results-search">
+                            <?= $this->render('_finder_search_box', [
+                                'form' => $form,
+                                'model' => $model,
+                                'fieldOptions' => $fieldOptions,
+                                'keywords_params' => $keywords_params,
+                            ]) ?>
+                        </div>
+
+                        <div class="finder-results-meta">
                             <?php if (! empty($researcher_count)): ?>
                                 <div id="researcher_panel" class="panel-body text-left grey-text" style="font-size: 1.2em;">
                                     Searching for a researcher? Found
@@ -189,13 +222,6 @@ if ($in_space) {
                                 </div>
                             <?php endif; ?>
 
-                            <div class='row'>
-                                <div id="loading_results">
-                                    <i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i> <br/><br/>
-                                    Loading results (it may take a couple of seconds)...
-                                </div>
-                            </div>
-
                             <?php if (! empty($synonyms_expansions)): ?>
                                 <?= Synonyms::widget([
                                     'synonyms_expansions' => $synonyms_expansions ?? [],
@@ -206,94 +232,59 @@ if ($in_space) {
                             <?php endif; ?>
 
                             <?php if (! empty($results['rows'])): ?>
-                    <?php if ($in_space): ?>
-                        <?= TopAnnotationsItem::widget(['space_url_suffix' => $space_model->url_suffix ?? null]) ?>
-                    <?php endif; ?>
+                                <?php if ($in_space): ?>
+                                    <?= TopAnnotationsItem::widget(['space_url_suffix' => $space_model->url_suffix ?? null]) ?>
+                                <?php endif; ?>
 
-                    <?php
-                        $finderTotalCount = (int) $results['pagination']->totalCount;
-                        $finderPageSize = (int) $results['pagination']->pageSize;
-                        $finderPageCount = (int) $results['pagination']->pageCount;
-                        $finderHasMore = $finderPageCount > 1;
-                        $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
-                        $aiModelLabel = SummaryUsage::currentAiModelLabel();
-                    ?>
-                    <div id="results_hdr" class="row finder-results-hdr">
-                        <div class="col-xs-4 text-left results-header finder-results-count-wrap">
-                            <span class="finder-results-count-label">
-                                <span id="finder-results-total"><?= Yii::$app->formatter->asDecimal($finderTotalCount, 0) ?></span> results
-                            </span>
-                            <?= $this->render('_finder_page_size', ['pageSize' => $finderPageSize]) ?>
-                        </div>
+                                <?php
+                                    $finderTotalCount = (int) $results['pagination']->totalCount;
+                                    $finderPageSize = (int) $results['pagination']->pageSize;
+                                    $finderPageCount = (int) $results['pagination']->pageCount;
+                                    $finderHasMore = $finderPageCount > 1;
+                                    $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
+                                    $aiModelLabel = SummaryUsage::currentAiModelLabel();
+                                ?>
+                                <div id="results_hdr" class="row finder-results-hdr">
+                                    <div class="col-xs-4 text-left results-header finder-results-count-wrap">
+                                        <span class="finder-results-count-label">
+                                            <span id="finder-results-total"><?= Yii::$app->formatter->asDecimal($finderTotalCount, 0) ?></span> results
+                                        </span>
+                                        <?= $this->render('_finder_page_size', ['pageSize' => $finderPageSize]) ?>
+                                    </div>
 
-                        <div class="col-xs-4 text-center">
-                            <?= $this->render('_finder_toolbar_actions', [
-                                'totalCount' => $finderTotalCount,
-                                'rows' => $results['rows'],
-                                'keywords' => $keywords,
-                                'threshold' => $threshold,
-                                'aiModelLabel' => $aiModelLabel,
-                                'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
-                            ]) ?>
-                        </div>
+                                    <div class="col-xs-4 text-center">
+                                        <?= $this->render('_finder_toolbar_actions', [
+                                            'totalCount' => $finderTotalCount,
+                                            'rows' => $results['rows'],
+                                            'keywords' => $keywords,
+                                            'threshold' => $threshold,
+                                            'aiModelLabel' => $aiModelLabel,
+                                            'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                                        ]) ?>
+                                    </div>
 
-                        <div class="col-xs-4 text-right finder-ordering-wrap grey-text">
-                            <?= $this->render('_finder_results_controls', [
-                                'form' => $form,
-                                'model' => $model,
-                            ]) ?>
-                        </div>
-                    </div>
-
-                    <?= SummaryPanel::widget() ?>
-
-                    <?php if ($in_space && ! empty($results['rows'])): ?>
-                        <?php
-                            // Get enabled annotation map (id => description)
-                            $annotation_ids = array_keys($space_model->getEnabledAnnotationMap());
-                        ?>
-                        <?php if (! empty($annotation_ids)): ?>
-                            <div id="annotation-expand-controls" class='row grey-text text-center' style="margin-bottom: 10px;">
-                                <div class='col-xs-12' style="display: flex; align-items: center; justify-content: center;">
-                                    <button type="button" class="btn btn-default btn-xs grey-link" id="expand-collapse-all-annotations" onclick="toggleAllAnnotations(); return false;">
-                                        <i class="fa fa-chevron-down" aria-hidden="true" id="expand-collapse-all-icon"></i> <span id="expand-collapse-all-text">Expand all annotations</span>
-                                    </button>
+                                    <div class="col-xs-4 text-right finder-ordering-wrap grey-text">
+                                        <?= $this->render('_finder_results_controls', [
+                                            'form' => $form,
+                                            'model' => $model,
+                                        ]) ?>
+                                    </div>
                                 </div>
-                            </div>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                    <div id="results_tbl" class="row">
-                        <div class="col-md-12" id="finder-results-list">
-                            <?= $this->render('_finder_result_items', [
-                                'rows' => $results['rows'],
-                                'pagination' => $results['pagination'],
-                                'impact_indicators' => $impact_indicators,
-                                'space_model' => $space_model,
-                                'user_votes' => $user_votes,
-                                'own_reading_lists' => $own_reading_lists,
-                                'paper_reading_list_ids' => $paper_reading_list_ids,
-                            ]) ?>
-                        </div>
-                    </div>
-                    <div id="results_ftr" class="row">
-                        <div class="col-md-12 text-center">
-                            <?php if ($finderHasMore): ?>
-                                <button type="button"
-                                        id="finder-show-more"
-                                        class="btn btn-default finder-show-more-btn"
-                                        data-next-page="2"
-                                        data-page-count="<?= $finderPageCount ?>"
-                                        data-page-size="<?= $finderPageSize ?>"
-                                        data-total-count="<?= $finderTotalCount ?>"
-                                        data-url="<?= Html::encode(Url::to(['site/ajax-finder-results'])) ?>">
-                                    <span class="finder-show-more-label">Show more</span>
-                                    <span class="finder-show-more-loading" style="display:none;">
-                                        <i class="fa fa-spinner fa-pulse" aria-hidden="true"></i> Loading…
-                                    </span>
-                                </button>
-                            <?php endif; ?>
-                        </div>
-                    </div>
+
+                                <?php if ($in_space): ?>
+                                    <?php
+                                        $annotation_ids = array_keys($space_model->getEnabledAnnotationMap());
+                                    ?>
+                                    <?php if (! empty($annotation_ids)): ?>
+                                        <div id="annotation-expand-controls" class="row grey-text text-center" style="margin-bottom: 10px;">
+                                            <div class="col-xs-12" style="display: flex; align-items: center; justify-content: center;">
+                                                <button type="button" class="btn btn-default btn-xs grey-link" id="expand-collapse-all-annotations" onclick="toggleAllAnnotations(); return false;">
+                                                    <i class="fa fa-chevron-down" aria-hidden="true" id="expand-collapse-all-icon"></i> <span id="expand-collapse-all-text">Expand all annotations</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <div id="results_hdr" class="row finder-results-hdr">
                                     <div class="col-xs-4 text-left results-header finder-results-count-wrap">
@@ -319,12 +310,56 @@ if ($in_space) {
                                         ]) ?>
                                     </div>
                                 </div>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="finder-results-list-section">
+                            <div id="loading_results">
+                                <i class="fa fa-spinner fa-pulse fa-3x fa-fw" aria-hidden="true"></i>
+                                <div>Loading results (it may take a couple of seconds)...</div>
+                            </div>
+
+                            <?php if (! empty($results['rows'])): ?>
+                                <div id="results_tbl" class="row">
+                                    <div class="col-md-12" id="finder-results-list">
+                                        <?= $this->render('_finder_result_items', [
+                                            'rows' => $results['rows'],
+                                            'pagination' => $results['pagination'],
+                                            'impact_indicators' => $impact_indicators,
+                                            'space_model' => $space_model,
+                                            'user_votes' => $user_votes,
+                                            'own_reading_lists' => $own_reading_lists,
+                                            'paper_reading_list_ids' => $paper_reading_list_ids,
+                                        ]) ?>
+                                    </div>
+                                </div>
+                                <div id="results_ftr" class="row">
+                                    <div class="col-md-12 text-center">
+                                        <?php if (! empty($finderHasMore)): ?>
+                                            <button type="button"
+                                                    id="finder-show-more"
+                                                    class="btn btn-default finder-show-more-btn"
+                                                    data-next-page="2"
+                                                    data-page-count="<?= (int) $finderPageCount ?>"
+                                                    data-page-size="<?= (int) $finderPageSize ?>"
+                                                    data-total-count="<?= (int) $finderTotalCount ?>"
+                                                    data-url="<?= Html::encode(Url::to(['site/ajax-finder-results'])) ?>">
+                                                <span class="finder-show-more-label">Show more</span>
+                                                <span class="finder-show-more-loading" style="display:none;">
+                                                    <i class="fa fa-spinner fa-pulse" aria-hidden="true"></i> Loading…
+                                                </span>
+                                            </button>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            <?php else: ?>
                                 <div id="results_set">
                                     <p class="help-text" style="text-align: center;">No results found!<br/>
                                     Please check your spelling or try again with different input parameters</p>
                                 </div>
                             <?php endif; ?>
                         </div>
+                        </div><!-- /.finder-results-col -->
                     </div>
                 </div>
             <?php endif; ?>
@@ -472,4 +507,8 @@ if ($in_space) {
 
     <?= $this->render('_export_search_strategy_modal') ?>
     <?= $this->render('_save_results_to_library_modal', ['results' => $results, 'keywords' => $keywords]) ?>
+
+    <?php if ($showFinderLayout && SummaryUsage::isAiAssistantEnabledForCurrentUser()): ?>
+        <?= SummaryPanel::widget(['mode' => 'modal']) ?>
+    <?php endif; ?>
 
