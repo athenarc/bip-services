@@ -4,6 +4,7 @@
  *
  * Run:
  *   php tests/test_search_form_fielded_query.php
+ *   docker compose -f docker-compose.php85.yml exec -w /data/www/sbip php85 php tests/test_search_form_fielded_query.php
  */
 
 defined('YII_DEBUG') or define('YII_DEBUG', true);
@@ -96,4 +97,3 @@ it('keywordsForHighlighting strips field prefixes and booleans', function () {
 
 echo "\n{$passed}/{$total} passed\n";
 exit($passed === $total ? 0 : 1);
-

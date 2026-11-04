@@ -24,7 +24,7 @@ class OpenAlexSerializer
         $doiFilters = [];
 
         $differences[] =
-            'Both BIP! Finder and OpenAlex OQL search titles and abstracts by default; however, OpenAlex OQL requires uppercase Boolean operators (AND, OR, NOT) and does not support proximity (~N) operators.';
+            'Both BIP! Finder and OpenAlex OQL search titles and abstracts by default (authors/doi require field prefixes in BIP! Finder); however, OpenAlex OQL requires uppercase Boolean operators (AND, OR, NOT) and does not support proximity (~N) operators.';
 
         $serializeSearchNode = function ($node, ?string $parentType = null) use (&$serializeSearchNode, &$differences, &$warnings, &$doiFilters) {
             if ($node === null) {

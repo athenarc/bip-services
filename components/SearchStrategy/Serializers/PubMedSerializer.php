@@ -23,7 +23,7 @@ class PubMedSerializer
         $warnings = [];
 
         $differences[] =
-            'Both BIP! Finder and PubMed [tiab] search titles and abstracts by default; however, BIP! Finder applies English stemming to untagged terms, whereas field-tagged terms in PubMed ([tiab], [ti]) disable automatic term mapping/stemming and [tiab] also includes author-supplied keywords.';
+            'Both BIP! Finder and PubMed [tiab] search titles and abstracts by default (authors/doi require field prefixes in BIP! Finder); however, BIP! Finder applies English stemming to untagged terms, whereas field-tagged terms in PubMed ([tiab], [ti]) disable automatic term mapping/stemming and [tiab] also includes author-supplied keywords.';
 
         $serializeNode = function ($node, ?string $parentType = null) use (&$serializeNode, &$differences, &$warnings) {
             if ($node === null) {

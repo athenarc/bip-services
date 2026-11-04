@@ -69,7 +69,7 @@ class ScopusSerializer
         $warnings = [];
 
         $differences[] =
-            'Both BIP! Finder and Scopus TITLE-ABS search titles and abstracts by default (use TITLE-ABS-KEY in Scopus if you also wish to include author and indexed keywords).';
+            'Both BIP! Finder and Scopus TITLE-ABS search titles and abstracts by default (authors/doi require field prefixes in BIP! Finder; use TITLE-ABS-KEY in Scopus if you also wish to include author and indexed keywords).';
         $differences[] =
             'In Scopus, double quotes "..." also match plurals and spelling variants (loose phrase). Use curly braces {...} in Scopus if strict verbatim matching is required.';
 
