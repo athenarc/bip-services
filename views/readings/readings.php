@@ -687,7 +687,6 @@ $renderFacetSection = static function (
                     <?php else: ?>
                         <?= Html::dropDownList('sort', $sort_field, $orderings, [
                             'id' => 'sort-dropdown',
-                            'form' => 'scholar-form',
                         ]) ?>
                     <?php endif; ?>
                 </div>
