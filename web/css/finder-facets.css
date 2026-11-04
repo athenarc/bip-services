@@ -9,6 +9,39 @@
     --finder-radius: var(--bip-radius-panel, 10px);
 }
 
+/*
+ * Cross-document View Transitions: morph logo + search between landing and results.
+ * Supported in Chromium/Safari; unsupported browsers keep a normal page load.
+ */
+@view-transition {
+    navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+}
+
+.finder-vt-brand {
+    view-transition-name: finder-brand;
+}
+
+.finder-vt-search {
+    view-transition-name: finder-search;
+}
+
+::view-transition-group(finder-brand),
+::view-transition-group(finder-search) {
+    animation-duration: 0.5s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 0.35s;
+}
+
 .site-index .has-search .form-control,
 .site-index .export-search-strategy-btn {
     border-radius: var(--finder-radius);
@@ -126,15 +159,17 @@
     min-width: 0;
 }
 
-/* Center loading spinner/message in the results list column */
-#finder #loading_results {
+/* Center loading spinner/message (landing + results) */
+#finder #loading_results,
+.site-index .finder-landing-loading {
     display: none;
     width: 100%;
     text-align: center;
     padding: 56px 16px 40px;
 }
 
-#finder #loading_results > div {
+#finder #loading_results > div,
+.site-index .finder-landing-loading > div {
     margin-top: 10px;
 }
 
