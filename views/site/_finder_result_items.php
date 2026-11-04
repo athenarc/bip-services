@@ -58,7 +58,7 @@ foreach ($rows as $index => $result) {
             'relations' => true,
             'open_access' => true,
             'search_context' => true,
-            'copy_link' => true,
+            'copy_link' => false,
             'bookmark' => true,
         ],
         'space_url_suffix' => $space_model->url_suffix ?? null,

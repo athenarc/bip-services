@@ -93,15 +93,6 @@ $item = $this->context;
 
             <div class="col-md-4 col-lg-3 text-right">
                 <div class="version-impact-icons-wrapper">
-                    <?php if (! empty($item->dois_num) && $item->dois_num > 1): ?>
-                        <span class="indicator-group version-group">
-                            <span class="version-link-wrapper">
-                                <a href="<?= Url::to(['site/get-versions', 'openaire_id' => $item->openaire_id]) ?>" modal-title="<i class=&quot;fas fa-clone&quot; aria-hidden=&quot;true&quot;></i> Other versions" data-remote="false" data-toggle="modal" data-target="#versions-modal" class="grey-link version-link">
-                                    <i class="fas fa-clone" aria-hidden="true"></i> <?= $item->dois_num ?></a>
-                            </span>
-                        </span>
-                    <?php endif; ?>
-                    
                     <?php if ($item->has_dataset || $item->has_software): ?>
                         <span class="indicator-group repro-group">
                             <?= ReproducibilityBadges::widget([
@@ -368,8 +359,8 @@ $item = $this->context;
             <?php if (isset($item->show['search_context']) && $item->show['search_context']): ?>
                 <!-- search context -->
                 <div class="flex-b-18 no-white-space text-center">
-                    <a class="context-popup-link btn btn-default btn-xs fs-inherit grey-link"  data-target="#context-modal" data-toggle="modal" href="#modal" title='Show matching context'>
-                        <i class="fa fa-eye" aria-hidden="true"></i> Search Context
+                    <a class="context-popup-link btn btn-default btn-xs fs-inherit grey-link"  data-target="#context-modal" data-toggle="modal" href="#modal" title="Show keyword matches">
+                        <i class="fa fa-eye" aria-hidden="true"></i> Keyword matches
                     </a>
 
                     <!-- this is displayed in the content of the context modal -->
@@ -442,13 +433,30 @@ $item = $this->context;
                 </div>
             <?php endif; ?>
 
-            <?php if (isset($item->show['copy_link']) && $item->show['copy_link']): ?>
-                <!-- copy_link -->
+            <?php
+                // Finder (search context): always reserve a 4th col for versions (empty if none).
+                // Library / other views: keep 3 footer cols; only add versions when present.
+                $hasVersions = ! empty($item->dois_num) && $item->dois_num > 1;
+                $reserveVersionsSlot = ! empty($item->show['search_context']);
+            ?>
+            <?php if ($reserveVersionsSlot || $hasVersions): ?>
                 <div class="flex-b-18 no-white-space text-center">
-                    <!-- <a class="copy-link btn btn-default btn-xs fs-inherit grey-link" role = "button" target="_blank" href="<?=Url::to(['site/details', 'id' => $item->doi], true)?>" data-toggle="tooltip"> -->
-                    <a class="copy-link btn btn-default btn-xs fs-inherit grey-link" role = "button" target="_blank" href="<?=Url::to(array_merge(['site/details'], $params), true)?>" data-toggle="tooltip">
-                        <i class="fa-solid fa-copy" aria-hidden="true"></i> Copy Link
-                    </a>
+                    <?php if ($hasVersions): ?>
+                        <?php
+                            $versionsCount = (int) $item->dois_num;
+                            $versionsLabel = $versionsCount . ' ' . ($versionsCount === 1 ? 'version' : 'versions');
+                        ?>
+                        <a href="<?= Url::to(['site/get-versions', 'openaire_id' => $item->openaire_id]) ?>"
+                           modal-title="<i class=&quot;fas fa-clone&quot; aria-hidden=&quot;true&quot;></i> Other versions"
+                           data-remote="false"
+                           data-toggle="modal"
+                           data-target="#versions-modal"
+                           class="btn btn-default btn-xs fs-inherit grey-link version-link"
+                           title="<?= Html::encode($versionsLabel) ?>"
+                           aria-label="<?= Html::encode($versionsLabel) ?>">
+                            <i class="fas fa-clone" aria-hidden="true"></i> <?= Html::encode($versionsLabel) ?>
+                        </a>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 

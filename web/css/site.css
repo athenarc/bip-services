@@ -1097,12 +1097,17 @@ body {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-.version-link {
+.version-impact-icons-wrapper .version-link {
     font-size: 75%;
 }
 
 .version-link-wrapper {
   margin-bottom: 3px;
+}
+
+/* Footer action-row versions button matches other result actions */
+.flex-b-18 .version-link.btn {
+    font-size: inherit;
 }
 
 

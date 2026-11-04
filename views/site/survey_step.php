@@ -290,7 +290,7 @@ if ($session->has('no_results') && $session->get('no_results') == true) {
     </div>
     <?php
         Modal::begin(['headerOptions' => ['id' => 'modalHeader'],
-                      'header' => '<h4>Search context of: \'' . implode("', '", preg_split("/\s+/", $keywords)) . '\'</h4>',
+                      'header' => '<h4>Keyword matches of: \'' . implode("', '", preg_split("/\s+/", $keywords)) . '\'</h4>',
                       'id' => 'modal',
                       'size' => 'modal-lg',
                        //keeps from closing modal with esc key or by clicking out of the modal.

@@ -452,6 +452,18 @@
     gap: 8px;
 }
 
+.finder-ordering-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.finder-ordering-control > .fa-arrow-down-wide-short {
+    color: #777;
+    font-size: 14px;
+    line-height: 1;
+}
+
 .finder-ordering-field {
     margin: 0;
     display: inline-block;

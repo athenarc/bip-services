@@ -482,7 +482,7 @@ if ($in_space) {
 
     <?php
         Modal::begin(['headerOptions' => ['id' => 'modalHeader'],
-                      'header' => '<h4 class="grey-text">Search context (appearances of search keywords)</h4>',
+                      'header' => '<h4 class="grey-text">Keyword matches</h4>',
                       'id' => 'modal',
                       'size' => 'modal-lg',
                        //keeps from closing modal with esc key or by clicking out of the modal.
