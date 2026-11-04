@@ -48,6 +48,7 @@ $this->title = 'BIP! Services - Help';
 						<li class="toc-item"><a href="#bip-finder-in-a-nutshell" class="toc-link">In a nutshell</a></li>
 						<li class="toc-item"><a href="#bip-finder-search" class="toc-link">Search</a></li>
 						<li class="toc-item"><a href="#bip-finder-search-strategies" class="toc-link">Search strategies</a></li>
+						<li class="toc-item"><a href="#bip-finder-comb-ranking" class="toc-link">How the combined ranking works</a></li>
 						<li class="toc-item"><a href="#bip-finder-ai-summaries" class="toc-link">AI-generated summaries</a></li>
 					</ul>
 					<h5 class="toc-heading"><a href="#bip-library" class="green-bip">BIP! Library</a></h5>
@@ -220,6 +221,45 @@ $this->title = 'BIP! Services - Help';
 			<strong>Save results &amp; search strategy in BIP! Library (<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>, for registered users):</strong> When a search returns fewer than 3,000 results, registered users can save the entire result set—together with the search strategy that produced it—as a new list in <a href="#bip-library" class="main-green">BIP! Library</a> (all included works are also added to the user's bookmarks). From BIP! Library, the saved search strategy can be inspected, exported, or re-executed in BIP! Finder at any time to check for newly indexed publications.
 		</li>
 	</ul>
+
+	<a href="#bip-finder-comb-ranking" class="no-underline"><h4 id="bip-finder-comb-ranking">How the combined ranking works</h4></a>
+
+	<p class='help-text'>
+		By default (when <strong>Result ranking</strong> in <a href="#customise-bip-services-account" class="main-green">account settings</a> is set to <strong>Combined (impact &amp; keywords)</strong>), ordering search results by any of the four citation-based impact indicators—<strong>Popularity</strong>, <strong>Influence</strong>, <strong>Citation Count</strong>, or <strong>Impulse</strong>—ranks works by combining how well they match your query with their scientific impact (selecting <strong>Year</strong> sorts strictly in reverse chronological order).
+	</p>
+
+	<p class='help-text'>
+		To make textual relevance and citation impact directly comparable, each work in the current (filtered) result set receives two scores normalised to the range [0,&nbsp;1]:
+	</p>
+
+	<ul class="help-text">
+		<li>
+		<strong>Relevance (<var>R</var>)</strong>: the keyword relevance score computed by the search
+		engine (Apache Solr, using the eDisMax query parser across titles and abstracts), divided by the highest relevance score in the
+		result set, i.e., <var>R</var> = relevance / max&nbsp;relevance.
+		</li>
+		<li>
+		<strong>Impact (<var>I</var>)</strong>: the work's value for the selected impact indicator divided by the highest value
+		for that indicator in the result set, raised to the power of 1/4, i.e.,
+		<var>I</var> = (impact / max&nbsp;impact)<sup>1/4</sup>.
+		Taking the fourth root compresses the heavily right-skewed distribution of citation metrics so
+		that a few outlier publications do not push all other works to near-zero scores.
+		</li>
+	</ul>
+
+	<p class='help-text'>
+		Results are then sorted in descending order using two keys:
+	</p>
+	<ol class="help-text">
+		<li>
+		<strong>Primary key — min(<var>I</var>, <var>R</var>)</strong>: the weaker of the two
+		scores. Unlike a simple sum or average—where a heavily cited paper (<var>I</var>&nbsp;=&nbsp;1.0) that barely matches the query (<var>R</var>&nbsp;=&nbsp;0.1) could still rank near the top—using the minimum acts as a soft logical <code>AND</code>: a work ranks high only if it is <em>both</em> relevant to the query <em>and</em> impactful.
+		</li>
+		<li>
+		<strong>Tie-breaker — max(<var>I</var>, <var>R</var>)</strong>: the stronger of the two
+		scores. When two works share the same weaker score, the one that excels further in either relevance or impact is placed first.
+		</li>
+	</ol>
 	
 	<a href="#bip-finder-ai-summaries" class="no-underline"><h4 id="bip-finder-ai-summaries">AI-generated summaries (for registered users)</h4></a>
 
@@ -271,7 +311,7 @@ $this->title = 'BIP! Services - Help';
 		List owners can customise and manage each list using the controls in the list header:
 	</p>
 	<ul class="help-text">
-		<li><strong>List settings (<i class="fa-solid fa-gear" aria-hidden="true"></i>):</strong> Edit the list's title, description (including an <em>Autogenerate with AI</em> option that synthesises an overview of the works in the list), cover banner image, default sorting criterion (list order, publication year, or impact indicators), pagination size (20 to 200 papers per page), and an optional memorable URL suffix (slug).</li>
+		<li><strong>List settings (<i class="fa-solid fa-gear" aria-hidden="true"></i>):</strong> Edit the list's title, description (including an <em>Auto-generate with AI</em> option that synthesises an overview of the top works in the list), cover banner image, default sorting criterion (list order, publication year, or impact indicators), pagination size (20 to 200 papers per page), and an optional memorable URL suffix (slug).</li>
 		<li><strong>Custom paper ordering (<i class="fa-solid fa-arrow-down-up-across-line" aria-hidden="true"></i>):</strong> Switch to reordering mode to arrange works in a custom sequence via drag-and-drop or quick-move actions (<em>Top</em>, <em>Bottom</em>, <em>Move to...</em>). Large lists automatically use a compact reordering view with a quick-find filter.</li>
 		<li><strong>Inspecting &amp; re-running search strategies (<i class="fa-solid fa-chess-knight" aria-hidden="true"></i>):</strong> For lists created from BIP! Finder search results, click the chess-knight icon in the header to view, export, or translate the saved search strategy, or click <em>Search again in BIP! Finder</em> to re-execute the exact query and filters on the latest index.</li>
 		<li><strong>Duplicating &amp; deleting (<i class="fa-solid fa-copy" aria-hidden="true"></i> / <i class="fa-solid fa-trash" aria-hidden="true"></i>):</strong> Copy an existing list into a new one or delete a list (deleting a list does not remove its papers from <em>All bookmarks</em>).</li>
