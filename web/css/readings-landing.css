@@ -76,41 +76,6 @@
     margin: 0;
 }
 
-#readings-landing .readings-landing-banner__search-form .has-search .form-group {
-    margin-bottom: 0;
-}
-
-#readings-landing .readings-landing-banner__search-form .has-search .form-control {
-    height: var(--rl-control-h);
-    min-height: var(--rl-control-h);
-    box-sizing: border-box;
-    padding: 10px 12px 10px 34px;
-    border-radius: 22px;
-    background-color: #fff;
-    border: 1px solid var(--rl-border);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-#readings-landing .readings-landing-banner__search-form .has-search .form-control::placeholder {
-    font-size: 1.2em;
-}
-
-#readings-landing .readings-landing-banner__search-form .has-search .form-control:hover {
-    border-color: var(--rl-border-strong);
-}
-
-#readings-landing .readings-landing-banner__search-form .has-search .form-control:focus {
-    border-color: var(--main-color);
-    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.06);
-    outline: none;
-}
-
-#readings-landing .readings-landing-banner__search-form .has-search .form-control-feedback {
-    line-height: var(--rl-control-h);
-    height: var(--rl-control-h);
-}
-
 #readings-landing .readings-landing-banner__btn {
     font-size: 1.2em;
 }

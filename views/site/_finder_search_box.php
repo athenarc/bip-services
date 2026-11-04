@@ -9,7 +9,7 @@
  * @var array $keywords_params
  */
 ?>
-<div class="search-input-wrapper">
+<div class="search-input-wrapper bip-search-box">
     <div class="has-search">
         <?= $form->field($model, 'keywords', $fieldOptions)->input('search', $keywords_params) ?>
         <!-- class sr-only instead of hidden because of Safari browser -->

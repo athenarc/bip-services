@@ -42,41 +42,8 @@
     animation-duration: 0.35s;
 }
 
-.site-index .has-search .form-control,
 .site-index .export-search-strategy-btn {
     border-radius: var(--finder-radius);
-}
-
-/* Larger search field — primary Finder action (landing + results) */
-.site-index .jumbotron .search-input-wrapper .has-search .form-group,
-.site-index .finder-results-search .search-input-wrapper .has-search .form-group {
-    position: relative;
-    height: 44px !important;
-    margin-bottom: 0 !important;
-    overflow: visible;
-}
-
-.site-index .jumbotron .search-input-wrapper .has-search .form-control,
-.site-index .finder-results-search .search-input-wrapper .has-search .form-control {
-    height: 44px !important;
-    font-size: 16px !important;
-    line-height: 1.35 !important;
-    padding-top: 10px !important;
-    padding-bottom: 10px !important;
-    padding-left: 40px !important;
-}
-
-.site-index .jumbotron .search-input-wrapper .has-search .form-control-feedback,
-.site-index .finder-results-search .search-input-wrapper .has-search .form-control-feedback {
-    left: 0;
-    right: auto;
-    top: 0;
-    width: 40px !important;
-    height: 44px !important;
-    line-height: 44px !important;
-    font-size: 16px !important;
-    z-index: 3;
-    pointer-events: none;
 }
 
 /* Results layout: logo + quote side-by-side above filters */
@@ -361,18 +328,6 @@
     }
 }
 
-.finder-results-hdr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-bottom: 12px;
-}
-
-.finder-results-hdr > [class*="col-"] {
-    float: none;
-    margin-bottom: 0;
-}
-
 .finder-results-hdr-actions {
     display: inline-flex;
     justify-content: center;
@@ -483,40 +438,6 @@
 .finder-results-count-label {
     flex: 0 0 auto;
     white-space: nowrap;
-}
-
-.finder-ordering-wrap {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.finder-ordering-control {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.finder-ordering-control > .fa-arrow-down-wide-short {
-    color: #777;
-    font-size: 14px;
-    line-height: 1;
-}
-
-.finder-ordering-field {
-    margin: 0;
-    display: inline-block;
-}
-
-.finder-ordering-select {
-    display: inline-block;
-    width: auto !important;
-    min-width: 140px;
-    height: 34px;
-    color: #777;
-    border-radius: var(--finder-radius, var(--bip-radius-panel, 10px));
 }
 
 .finder-page-size-select {
