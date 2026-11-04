@@ -92,7 +92,7 @@
     box-sizing: border-box;
     padding: 0 18px;
     line-height: 1.2;
-    border-radius: 22px;
+    border-radius: var(--bip-radius-panel);
     background-color: var(--main-color);
     border: 1px solid var(--main-color);
     color: #fff;
