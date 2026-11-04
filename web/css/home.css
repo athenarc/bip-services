@@ -113,18 +113,38 @@
 }
 
 @media (max-width: 767px) {
-    .home-services {
-        max-width: 420px;
+    .site-home .home-hero.jumbotron {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
     }
 
-    .home-services-top {
-        grid-template-columns: 1fr;
+    .home-services {
+        max-width: none;
+        width: 100%;
+        padding: 0;
+        gap: 10px;
+    }
+
+    /* Flatten nested grid/stack so every card is a full-width row */
+    .home-services-top,
+    .home-services-stack {
+        display: contents;
+    }
+
+    .service-card.btn {
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+        padding: 14px 16px;
     }
 
     .service-card--finder {
         aspect-ratio: auto;
         min-height: 0;
-        padding: 16px;
     }
 
+    .service-card--stack {
+        flex: none;
+        min-height: 0;
+    }
 }
