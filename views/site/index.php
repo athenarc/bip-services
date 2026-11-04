@@ -2,7 +2,6 @@
 
 use app\assets\TinyColorAsset;
 use app\components\CustomBootstrapModal;
-use app\components\ResultItem;
 use app\components\SummaryPanel;
 use app\components\Synonyms;
 use app\components\TopAnnotationsItem;
@@ -12,7 +11,6 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\web\View;
 use yii\widgets\ActiveForm;
-use yii\widgets\LinkPager;
 
 // Check if we're in a space and set title accordingly
 $in_space = isset($space_model) && ($space_model->url_suffix !== null && $space_model->url_suffix !== '');
@@ -32,6 +30,7 @@ $this->registerJsFile('@web/js/remove_filters.js', ['position' => View::POS_END,
 $this->registerJsFile('@web/js/beforeSearchFormSubmit.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/filtersFocusOutSubmit.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/finderFacets.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/finderShowMore.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/reading-list-papers.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
 $own_reading_lists = $own_reading_lists ?? [];
@@ -155,35 +154,6 @@ if ($in_space) {
                         <!-- class sr-only instead of hidden because of Safari browser -->
                         <input type="submit" class="sr-only" hidefocus="true" tabindex="-1">
                     </div>
-                    <?php if (isset($results['pagination']) && $results['pagination']->totalCount > 0): ?>
-                        <button type="button" class="btn btn-default export-search-strategy-btn export-search-strategy-trigger" title="Export search strategy" aria-label="Export search strategy">
-                            <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
-                        </button>
-                        <?php if ($results['pagination']->totalCount < 3000): ?>
-                            <button type="button" class="btn btn-default export-search-strategy-btn save-results-library-trigger" title="Save results in a list in BIP! Library" aria-label="Save results in a list in BIP! Library">
-                                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-                            </button>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-        <div class="row grey-text">
-            <div class="col-xs-12">
-                <div class="inline-block-d" style="margin:0 8px">
-                    <?= $form->field($model, 'ordering')->dropdownList(
-                        [
-                            'popularity' => 'Popularity',
-                            'influence' => 'Influence',
-                            'citation_count' => 'Citation Count',
-                            'impulse' => 'Impulse',
-                            'year' => 'Year'
-                        ],
-                        [
-                            'onchange' => '$(this).closest(\'form\').submit()',
-                            'style' => ['display' => 'inline-block', 'width' => 'auto', 'color' => 'grey'],
-                        ]
-                    ); ?>
                 </div>
             </div>
         </div>
@@ -239,36 +209,52 @@ if ($in_space) {
                         <?= TopAnnotationsItem::widget(['space_url_suffix' => $space_model->url_suffix ?? null]) ?>
                     <?php endif; ?>
 
-                    <div id="results_hdr" class='row'>
-                        <div class='col-sm-12 col-md-4 text-left results-header' style="margin-bottom: 15px;">
-                            <?= Yii::$app->formatter->asDecimal($results['pagination']->totalCount, 0) ?> results (<?= Yii::$app->formatter->asDecimal($results['pagination']->pageCount, 0) ?> pages)
-                        </div>
-                        <div class='col-sm-12 col-md-4 text-center' style="margin-bottom: 15px;">
-                            <?= LinkPager::widget(['pagination' => $results['pagination'],
-                                'maxButtonCount' => 5,
-                                'firstPageLabel' => '<i class="fa-solid fa-backward-fast"></i>',
-                                'lastPageLabel' => '<i class="fa-solid fa-forward-fast"></i>']);
-                            ?>
+                    <?php
+                        $finderTotalCount = (int) $results['pagination']->totalCount;
+                        $finderPageSize = (int) $results['pagination']->pageSize;
+                        $finderPageCount = (int) $results['pagination']->pageCount;
+                        $finderLoadedCount = count($results['rows']);
+                        $finderHasMore = $finderPageCount > 1;
+                        $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
+                        $aiModelLabel = SummaryUsage::currentAiModelLabel();
+                    ?>
+                    <div id="results_hdr" class="row finder-results-hdr">
+                        <div class="col-xs-4 text-left results-header">
+                            <span id="finder-results-total"><?= Yii::$app->formatter->asDecimal($finderTotalCount, 0) ?></span> results
+                            <span id="finder-results-showing" class="grey-text" style="margin-left: 6px;">
+                                (showing <span id="finder-results-loaded"><?= Yii::$app->formatter->asDecimal($finderLoadedCount, 0) ?></span>)
+                            </span>
                         </div>
 
-                        <?php
-                            $threshold = \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40;
-                            $aiModelLabel = SummaryUsage::currentAiModelLabel();
-                        ?>
+                        <div class="col-xs-4 text-center">
+                            <?= $this->render('_finder_toolbar_actions', [
+                                'totalCount' => $finderTotalCount,
+                                'rows' => $results['rows'],
+                                'keywords' => $keywords,
+                                'threshold' => $threshold,
+                                'aiModelLabel' => $aiModelLabel,
+                                'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                            ]) ?>
+                        </div>
 
-                        <div class='col-sm-12 col-md-4 text-right' style="margin-bottom: 15px;">
-                            <?php if (SummaryUsage::isAiAssistantEnabledForCurrentUser()): ?>
-                                <button id="summarizeBtn" class="btn btn-default btn-sm" 
-                                        data-paper-ids='<?= json_encode(array_map(function ($result) {
-                            return $result['internal_id'];
-                        }, $results['rows'])) ?>'
-                                        data-keywords='<?= $keywords ?>'
-                                        data-threshold="<?= $threshold ?>"
-                                        data-ai-model-label="<?= Html::encode($aiModelLabel) ?>"
-                                    >
-                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Summarize top results
-                                </button>
-                            <?php endif; ?>
+                        <div class="col-xs-4 text-right finder-ordering-wrap grey-text">
+                            <?= $form->field($model, 'ordering', [
+                                'options' => ['class' => 'form-group finder-ordering-field'],
+                                'template' => "{input}",
+                            ])->dropdownList(
+                                [
+                                    'popularity' => 'Popularity',
+                                    'influence' => 'Influence',
+                                    'citation_count' => 'Citation Count',
+                                    'impulse' => 'Impulse',
+                                    'year' => 'Year',
+                                ],
+                                [
+                                    'onchange' => '$(this).closest(\'form\').submit()',
+                                    'aria-label' => 'Order results by',
+                                    'class' => 'form-control finder-ordering-select',
+                                ]
+                            ); ?>
                         </div>
                     </div>
 
@@ -289,78 +275,74 @@ if ($in_space) {
                             </div>
                         <?php endif; ?>
                     <?php endif; ?>
-                    <div id='results_tbl' class='row'>
-                        <div class='col-md-12'>
-                            <?php
-                            // Calculate paper_rank based on pagination
-                            $current_page = $results['pagination']->page + 1; // Pagination is 0-indexed
-                            $page_size = $results['pagination']->pageSize;
-
-                            foreach ($results['rows'] as $index => $result) {
-                                $paper_rank = ($current_page - 1) * $page_size + ($index + 1);
-
-                                echo ResultItem::widget([
-                                    'impact_indicators' => $impact_indicators,
-                                    'internal_id' => $result['internal_id'],
-                                    'doi' => $result['doi'],
-                                    'dois_num' => $result['dois_num'],
-                                    'openaire_id' => $result['openaire_id'],
-                                    'title' => $result['title'],
-                                    'authors' => $result['authors'],
-                                    'journal' => $result['journal'],
-                                    'year' => $result['year'],
-                                    'concepts' => $result['concepts'],
-                                    'annotations' => $result['annotations'] ?? null,
-                                    'relations' => $result['relations'],
-                                    'has_dataset' => $result['has_dataset'] ?? false,
-                                    'has_software' => $result['has_software'] ?? false,
-                                    'user_id' => $result['user_id'],
-                                    'pop_score' => $result['attrank'],
-                                    'inf_score' => $result['pagerank'],
-                                    'imp_score' => $result['3y_cc'],
-                                    'cc_score' => $result['citation_count'],
-                                    'pop_class' => $result['pop_class'],
-                                    'inf_class' => $result['inf_class'],
-                                    'imp_class' => $result['imp_class'],
-                                    'cc_class' => $result['cc_class'],
-                                    'is_oa' => $result['is_oa'],
-                                    'type' => $result['type'],
-                                    'pubmed_types' => $result['pubmed_types'],
-                                    'search_context' => $result['search_context'],
-                                    'software_metadata' => $result['software_metadata'] ?? null,
-                                    'show' => [
-                                        'concepts' => true,
-                                        'pubmed_types' => ! $in_space || $space_model->has_pubmed_types,
-                                        'annotations' => true,
-                                        'relations' => true,
-                                        'open_access' => true,
-                                        'search_context' => true,
-                                        'copy_link' => true,
-                                        'bookmark' => true,
-                                    ],
-                                    'space_url_suffix' => $space_model->url_suffix,
-                                    'space_annotation_db' => $space_model->annotation_db,
-                                    'paper_rank' => $paper_rank,
-                                    'enable_like_dislike_records' => $space_model->enable_like_dislike_records ?? false,
-                                    'enable_like_dislike_annotations' => $space_model->enable_like_dislike_annotations ?? false,
-                                    'user_vote_record' => $user_votes[$result['internal_id']] ?? null,
-                                    'own_reading_lists' => $own_reading_lists,
-                                    'paper_reading_list_ids' => $paper_reading_list_ids[(int) $result['internal_id']] ?? [],
-                                    'bookmark_with_menu' => true,
-                                    'show_add_new_list' => true,
-                                ]);
-                            } ?>
+                    <div id="results_tbl" class="row">
+                        <div class="col-md-12" id="finder-results-list">
+                            <?= $this->render('_finder_result_items', [
+                                'rows' => $results['rows'],
+                                'pagination' => $results['pagination'],
+                                'impact_indicators' => $impact_indicators,
+                                'space_model' => $space_model,
+                                'user_votes' => $user_votes,
+                                'own_reading_lists' => $own_reading_lists,
+                                'paper_reading_list_ids' => $paper_reading_list_ids,
+                            ]) ?>
                         </div>
                     </div>
-                    <div id="results_ftr" class='row'>
-                        <div class='col-md-12 text-center'><?= LinkPager::widget(['pagination' => $results['pagination'],
-                            'maxButtonCount' => 5,
-                            'firstPageLabel' => '<i class="fa-solid fa-backward-fast"></i>',
-                            'lastPageLabel' => '<i class="fa-solid fa-forward-fast"></i>']);
-                        ?></div>
+                    <div id="results_ftr" class="row">
+                        <div class="col-md-12 text-center">
+                            <?php if ($finderHasMore): ?>
+                                <button type="button"
+                                        id="finder-show-more"
+                                        class="btn btn-default finder-show-more-btn"
+                                        data-next-page="2"
+                                        data-page-count="<?= $finderPageCount ?>"
+                                        data-page-size="<?= $finderPageSize ?>"
+                                        data-total-count="<?= $finderTotalCount ?>"
+                                        data-url="<?= Html::encode(Url::to(['site/ajax-finder-results'])) ?>">
+                                    <span class="finder-show-more-label">Show more</span>
+                                    <span class="finder-show-more-loading" style="display:none;">
+                                        <i class="fa fa-spinner fa-pulse" aria-hidden="true"></i> Loading…
+                                    </span>
+                                </button>
+                            <?php endif; ?>
+                        </div>
                     </div>
                             <?php else: ?>
-                                <div id='results_set'>
+                                <div id="results_hdr" class="row finder-results-hdr">
+                                    <div class="col-xs-4 text-left results-header">
+                                        0 results
+                                    </div>
+                                    <div class="col-xs-4 text-center">
+                                        <?= $this->render('_finder_toolbar_actions', [
+                                            'totalCount' => 0,
+                                            'rows' => [],
+                                            'keywords' => $keywords,
+                                            'threshold' => \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40,
+                                            'aiModelLabel' => SummaryUsage::currentAiModelLabel(),
+                                            'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                                        ]) ?>
+                                    </div>
+                                    <div class="col-xs-4 text-right finder-ordering-wrap grey-text">
+                                        <?= $form->field($model, 'ordering', [
+                                            'options' => ['class' => 'form-group finder-ordering-field'],
+                                            'template' => "{input}",
+                                        ])->dropdownList(
+                                            [
+                                                'popularity' => 'Popularity',
+                                                'influence' => 'Influence',
+                                                'citation_count' => 'Citation Count',
+                                                'impulse' => 'Impulse',
+                                                'year' => 'Year',
+                                            ],
+                                            [
+                                                'onchange' => '$(this).closest(\'form\').submit()',
+                                                'aria-label' => 'Order results by',
+                                                'class' => 'form-control finder-ordering-select',
+                                            ]
+                                        ); ?>
+                                    </div>
+                                </div>
+                                <div id="results_set">
                                     <p class="help-text" style="text-align: center;">No results found!<br/>
                                     Please check your spelling or try again with different input parameters</p>
                                 </div>

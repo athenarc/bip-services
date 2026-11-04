@@ -181,36 +181,11 @@ class SiteController extends BaseController {
             $synonyms_data = Spaces::fetchSynonyms($search_model->keywords, $space_model);
         }
 
-        // Preload user votes for the current page of results (used in the index view)
-        $user_votes = [];
-
-        if (! Yii::$app->user->isGuest &&
-            isset($space_model->enable_like_dislike_records) &&
-            $space_model->enable_like_dislike_records &&
-            ! empty($results['rows'] ?? [])
-        ) {
-            $paper_ids = array_map(function ($result) {
-                return $result['internal_id'];
-            }, $results['rows']);
-
-            if (! empty($paper_ids)) {
-                // Serialize the current search query to match votes by query
-                $query_string = $search_model->serializeQuery();
-                // Get the current ordering (default to 'popularity' if not set)
-                $ordering = $search_model->ordering ?? 'popularity';
-
-                // Ensure query and ordering are not empty before calling getUserVotesBatch
-                if (! empty($query_string) && ! empty($ordering)) {
-                    $user_votes = LikeDislikeRecords::getUserVotesBatch(
-                        Yii::$app->user->id,
-                        $paper_ids,
-                        $space_model->url_suffix,
-                        $query_string,
-                        $ordering
-                    );
-                }
-            }
-        }
+        [ $user_votes, $own_reading_lists, $paper_reading_list_ids ] = $this->buildFinderResultExtras(
+            $results['rows'] ?? [],
+            $search_model,
+            $space_model
+        );
 
         Url::remember();
 
@@ -224,38 +199,6 @@ class SiteController extends BaseController {
             $search_model_researcher = new ScholarSearchForm($keywords, 'name');
             $scholar_results = $search_model_researcher->search();
             $researcher_count = count($scholar_results['rows']);
-        }
-
-        $own_reading_lists = [];
-        $paper_reading_list_ids = [];
-
-        if (! Yii::$app->user->isGuest) {
-            $viewerId = (int) Yii::$app->user->id;
-            $own_reading_lists = ReadingList::find()
-                ->where(['user_id' => $viewerId])
-                ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
-                ->all();
-
-            if (! empty($results['rows']) && ! empty($own_reading_lists)) {
-                $paperIds = array_map(function ($row) {
-                    return (int) $row['internal_id'];
-                }, $results['rows']);
-                $membershipRows = (new \yii\db\Query())
-                    ->select(['rlp.paper_id', 'rlp.reading_list_id'])
-                    ->from(['rlp' => 'reading_list_papers'])
-                    ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
-                    ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewerId])
-                    ->all();
-
-                foreach ($membershipRows as $row) {
-                    $pid = (int) $row['paper_id'];
-
-                    if (! isset($paper_reading_list_ids[$pid])) {
-                        $paper_reading_list_ids[$pid] = [];
-                    }
-                    $paper_reading_list_ids[$pid][] = (int) $row['reading_list_id'];
-                }
-            }
         }
 
         return $this->render('index', [
@@ -416,6 +359,75 @@ class SiteController extends BaseController {
             return [
                 'success' => false,
                 'error' => 'Could not load facets. Please try again.',
+            ];
+        }
+    }
+
+    /**
+     * Ajax: next page of Finder results for "Show more" infinite loading.
+     *
+     * Uses the same GET search params as site/index (including Yii `page`, 1-based).
+     * Returns HTML fragments for ResultItem widgets plus pagination metadata.
+     */
+    public function actionAjaxFinderResults() {
+        Yii::$app->response->format = Response::FORMAT_JSON;
+
+        try {
+            [ $results, $search_model, $space_model ] = $this->doSearch();
+            $rows = $results['rows'] ?? [];
+            $pagination = $results['pagination'] ?? null;
+
+            if ($pagination === null) {
+                return [
+                    'success' => true,
+                    'html' => '',
+                    'page' => 0,
+                    'page_count' => 0,
+                    'page_size' => 20,
+                    'total_count' => 0,
+                    'has_more' => false,
+                    'paper_ids' => [],
+                ];
+            }
+
+            [ $user_votes, $own_reading_lists, $paper_reading_list_ids ] = $this->buildFinderResultExtras(
+                $rows,
+                $search_model,
+                $space_model
+            );
+            $impact_indicators = Indicators::getImpactIndicatorsAsArray('Work');
+
+            $html = $this->renderPartial('_finder_result_items', [
+                'rows' => $rows,
+                'pagination' => $pagination,
+                'impact_indicators' => $impact_indicators,
+                'space_model' => $space_model,
+                'user_votes' => $user_votes,
+                'own_reading_lists' => $own_reading_lists,
+                'paper_reading_list_ids' => $paper_reading_list_ids,
+            ]);
+
+            $page = (int) $pagination->page;
+            $pageCount = (int) $pagination->pageCount;
+
+            return [
+                'success' => true,
+                'html' => $html,
+                'page' => $page,
+                'page_count' => $pageCount,
+                'page_size' => (int) $pagination->pageSize,
+                'total_count' => (int) $pagination->totalCount,
+                'has_more' => ($page + 1) < $pageCount,
+                'paper_ids' => array_map(static function ($row) {
+                    return $row['internal_id'];
+                }, $rows),
+            ];
+        } catch (\Throwable $e) {
+            Yii::error($e, __METHOD__);
+
+            return [
+                'success' => false,
+                'error' => 'Could not load more results. Please try again.',
             ];
         }
     }
@@ -2491,6 +2503,75 @@ class SiteController extends BaseController {
         Yii::$app->session->remove('auth_id');
         Yii::$app->session->remove('orcid_access_token');
         Yii::$app->session->remove('orcid_name');
+    }
+
+    /**
+     * Prefetch Finder result extras used by ResultItem (votes + reading lists).
+     *
+     * @param array $rows
+     * @param SearchForm $search_model
+     * @param Spaces|null $space_model
+     * @return array{0: array, 1: ReadingList[], 2: array<int, int[]>}
+     */
+    private function buildFinderResultExtras(array $rows, SearchForm $search_model, $space_model): array {
+        $user_votes = [];
+        $own_reading_lists = [];
+        $paper_reading_list_ids = [];
+
+        if (! Yii::$app->user->isGuest &&
+            isset($space_model->enable_like_dislike_records) &&
+            $space_model->enable_like_dislike_records &&
+            ! empty($rows)
+        ) {
+            $paper_ids = array_map(static function ($result) {
+                return $result['internal_id'];
+            }, $rows);
+
+            if (! empty($paper_ids)) {
+                $query_string = $search_model->serializeQuery();
+                $ordering = $search_model->ordering ?? 'popularity';
+
+                if (! empty($query_string) && ! empty($ordering)) {
+                    $user_votes = LikeDislikeRecords::getUserVotesBatch(
+                        Yii::$app->user->id,
+                        $paper_ids,
+                        $space_model->url_suffix,
+                        $query_string,
+                        $ordering
+                    );
+                }
+            }
+        }
+
+        if (! Yii::$app->user->isGuest) {
+            $viewerId = (int) Yii::$app->user->id;
+            $own_reading_lists = ReadingList::find()
+                ->where(['user_id' => $viewerId])
+                ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
+                ->all();
+
+            if (! empty($rows) && ! empty($own_reading_lists)) {
+                $paperIds = array_map(static function ($row) {
+                    return (int) $row['internal_id'];
+                }, $rows);
+                $membershipRows = (new \yii\db\Query())
+                    ->select(['rlp.paper_id', 'rlp.reading_list_id'])
+                    ->from(['rlp' => 'reading_list_papers'])
+                    ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
+                    ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewerId])
+                    ->all();
+
+                foreach ($membershipRows as $row) {
+                    $pid = (int) $row['paper_id'];
+                    if (! isset($paper_reading_list_ids[$pid])) {
+                        $paper_reading_list_ids[$pid] = [];
+                    }
+                    $paper_reading_list_ids[$pid][] = (int) $row['reading_list_id'];
+                }
+            }
+        }
+
+        return [$user_votes, $own_reading_lists, $paper_reading_list_ids];
     }
 
     private function prepareSearchModels() {

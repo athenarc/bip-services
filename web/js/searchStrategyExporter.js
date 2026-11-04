@@ -357,6 +357,10 @@
 
     $(document).on('click', '.export-search-strategy-trigger', e => {
         e.preventDefault();
+        const $btn = $(e.currentTarget);
+        if ($btn.prop('disabled') || $btn.is('[disabled]') || $btn.attr('aria-disabled') === 'true') {
+            return;
+        }
         const $searchInput = $('#search-form input[name*="keywords"]');
         const searchVal = $searchInput.val();
         const query = typeof searchVal === 'string' ? searchVal.trim() : String(searchVal || '').trim();
@@ -391,6 +395,10 @@
     // Save results to BIP! Library (unchanged flow; strategy snapshot still client-built)
     $(document).on('click', '.save-results-library-trigger', e => {
         e.preventDefault();
+        const $btn = $(e.currentTarget);
+        if ($btn.prop('disabled') || $btn.is('[disabled]') || $btn.attr('aria-disabled') === 'true') {
+            return;
+        }
         $('#save-library-error-msg').hide().empty();
         $('#save-library-loading').hide();
         $('#save-library-success').hide();
@@ -501,14 +509,4 @@
         URL.revokeObjectURL(url);
     });
 
-    // Dynamic visibility toggle for the search strategy button
-    $(document).on('input change', '#search-form input[name*="keywords"]', function () {
-        const hasKeywords = String($(this).val() || '').trim().length > 0;
-        const $btns = $('.export-search-strategy-btn');
-        if (hasKeywords) {
-            $btns.show();
-        } else {
-            $btns.filter('.export-search-strategy-trigger').hide();
-        }
-    });
 }(jQuery));

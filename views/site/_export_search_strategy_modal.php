@@ -13,7 +13,7 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
                 <h4 class="modal-title" id="exportSearchStrategyModalLabel">
-                    <i class="fa-solid fa-chess-knight main-green" aria-hidden="true"></i> Export Search Strategy
+                    <i class="fa-solid fa-chess-knight main-green" aria-hidden="true"></i> Export search strategy
                 </h4>
             </div>
             <div class="modal-body">

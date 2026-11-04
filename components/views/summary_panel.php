@@ -1,6 +1,11 @@
 <div id="summary_panel" class="collapse row">
     <div class="col-md-12">
         <div class="panel panel-default">
+            <div class="panel-heading panel-heading-unset">
+                <h4 class="panel-title" style="margin: 0;">
+                    <i class="fa-solid fa-wand-magic-sparkles main-green" aria-hidden="true"></i> Summarize top results
+                </h4>
+            </div>
             <div class="panel-body">
                 <div id="summaryContent" class="grey-text">
                     <div class="summary-controls">
