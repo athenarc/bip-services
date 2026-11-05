@@ -54,6 +54,65 @@
     margin-bottom: 0;
 }
 
+/*
+ * Toolbar on its own row (count | sort above):
+ * - always on very small screens
+ * - on small screens when filters are collapsed
+ */
+@media (max-width: 575px) {
+    .finder-results-hdr > .finder-results-count-wrap {
+        order: 1;
+        flex: 1 1 0;
+        width: auto;
+        max-width: none;
+        padding-right: 8px;
+    }
+
+    .finder-results-hdr > .finder-ordering-wrap {
+        order: 2;
+        flex: 0 1 auto;
+        width: auto;
+        max-width: none;
+        padding-left: 8px;
+    }
+
+    .finder-results-hdr > .finder-results-toolbar-wrap {
+        order: 3;
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: 100%;
+        margin-top: 10px;
+        text-align: center;
+    }
+}
+
+@media (max-width: 991px) {
+    html.lib-collapse-filters .finder-results-hdr > .finder-results-count-wrap {
+        order: 1;
+        flex: 1 1 0;
+        width: auto;
+        max-width: none;
+        padding-right: 8px;
+    }
+
+    html.lib-collapse-filters .finder-results-hdr > .finder-ordering-wrap {
+        order: 2;
+        flex: 0 1 auto;
+        width: auto;
+        max-width: none;
+        padding-left: 8px;
+    }
+
+    html.lib-collapse-filters .finder-results-hdr > .finder-results-toolbar-wrap {
+        order: 3;
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: 100%;
+        margin-top: 10px;
+        text-align: center;
+    }
+}
+
 .finder-ordering-wrap {
     display: flex;
     justify-content: flex-end;

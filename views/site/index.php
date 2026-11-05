@@ -267,7 +267,7 @@ if ($in_space) {
                                         </span>
                                     </div>
 
-                                    <div class="col-xs-4 text-center">
+                                    <div class="col-xs-4 text-center finder-results-toolbar-wrap">
                                         <?= $this->render('_finder_toolbar_actions', [
                                             'totalCount' => $finderTotalCount,
                                             'rows' => $results['rows'],
@@ -305,7 +305,7 @@ if ($in_space) {
                                     <div class="col-xs-4 text-left results-header finder-results-count-wrap">
                                         <span class="finder-results-count-label">0 results</span>
                                     </div>
-                                    <div class="col-xs-4 text-center">
+                                    <div class="col-xs-4 text-center finder-results-toolbar-wrap">
                                         <?= $this->render('_finder_toolbar_actions', [
                                             'totalCount' => 0,
                                             'rows' => [],
