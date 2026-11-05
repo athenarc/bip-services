@@ -71,9 +71,10 @@
 
     function selectedTopicValues() {
         const values = [];
-        $('#search-form input[name="topics[]"], #search-form input[name="topics"]').each(function () {
+        // Only enabled inputs are selected; disabled ones are unselected facet options still in the DOM.
+        $('#search-form input[name="topics[]"]:enabled, #search-form input[name="topics"]:enabled').each(function () {
             const v = String($(this).val() || '').trim();
-            if (v !== '') {
+            if (v !== '' && values.indexOf(v) === -1) {
                 values.push(v);
             }
         });
@@ -99,7 +100,8 @@
 
     function selectedPubmedTypeValues() {
         const values = [];
-        $('#search-form input[name="pubmed_types[]"], #search-form input[name="pubmed_types"], #filter-pubmed-types-hidden').each(function () {
+        // Only enabled inputs are selected; disabled ones are unselected facet options still in the DOM.
+        $('#search-form input[name="pubmed_types[]"]:enabled, #search-form input[name="pubmed_types"]:enabled, #filter-pubmed-types-hidden:enabled').each(function () {
             normalizePubmedTypes($(this).val()).forEach(v => {
                 if (values.indexOf(v) === -1) {
                     values.push(v);
