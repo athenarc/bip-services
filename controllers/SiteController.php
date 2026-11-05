@@ -1447,10 +1447,8 @@ class SiteController extends BaseController {
             $list->search_strategy = $searchStrategyJson;
             $maxNavOrder = (int) ReadingList::find()->where(['user_id' => $userId])->max('nav_order');
             $list->nav_order = $maxNavOrder + 1;
-            $allowedSorts = Yii::$app->params['readings_orderings'] ?? [];
-            $list->default_sort = ($requestedOrdering !== '' && isset($allowedSorts[$requestedOrdering]))
-                ? $requestedOrdering
-                : 'year';
+            // Preserve Finder result order via reading_list_papers.position (not raw impact/year).
+            $list->default_sort = 'position';
             $list->cover_image = ReadingList::getDefaultCover();
             $list->page_size = ReadingList::DEFAULT_PAGE_SIZE;
 
