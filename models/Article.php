@@ -3,6 +3,7 @@
 namespace app\models;
 
     use Yii;
+    use yii\helpers\Html;
     use yii\httpclient\Client;
 
     /**
@@ -607,7 +608,8 @@ namespace app\models;
         }
 
         public static function formatBibtexHtml($bibtex) {
-            $bibtex = (string) $bibtex;
+            // Escape first so modal .html() injection cannot run untrusted markup.
+            $bibtex = Html::encode((string) $bibtex);
 
             // add new line before each comma
             $bibtex = str_replace(',', ',<br/><span class="tab"></span>', $bibtex);
@@ -615,9 +617,8 @@ namespace app\models;
             // if last char is '}', add a new line before it
             $last_char = substr($bibtex, -1);
 
-            if ($last_char == '}') {
-                $bibtex = substr($bibtex, 0, -1);
-                $bibtex = $bibtex . '<br/>}';
+            if ($last_char === '}') {
+                $bibtex = substr($bibtex, 0, -1) . '<br/>}';
             }
 
             return $bibtex;
@@ -723,28 +724,35 @@ namespace app\models;
             return $results;
         }
 
+        /**
+         * Escape braces so fallback field values stay valid BibTeX.
+         */
+        private static function escapeBibtexValue(string $value): string {
+            return str_replace(['{', '}'], ['\\{', '\\}'], $value);
+        }
+
         public static function buildFallbackBibtex(array $paper): string {
             $id = (int) ($paper['paper_id'] ?? $paper['internal_id'] ?? 0);
             $year = ! empty($paper['year']) ? (string) $paper['year'] : '';
             $key = 'bip_' . ($id > 0 ? $id : uniqid());
             $fields = [];
             if (! empty($paper['title'])) {
-                $fields[] = 'title = {' . trim((string) $paper['title']) . '}';
+                $fields[] = 'title = {' . self::escapeBibtexValue(trim((string) $paper['title'])) . '}';
             }
             if (! empty($paper['authors'])) {
                 $authors = implode(' and ', array_filter(array_map('trim', preg_split('/\s*;\s*/', (string) $paper['authors']))));
                 if ($authors !== '') {
-                    $fields[] = 'author = {' . $authors . '}';
+                    $fields[] = 'author = {' . self::escapeBibtexValue($authors) . '}';
                 }
             }
             if (! empty($paper['journal'])) {
-                $fields[] = 'journal = {' . trim((string) $paper['journal']) . '}';
+                $fields[] = 'journal = {' . self::escapeBibtexValue(trim((string) $paper['journal'])) . '}';
             }
             if ($year !== '') {
-                $fields[] = 'year = {' . $year . '}';
+                $fields[] = 'year = {' . self::escapeBibtexValue($year) . '}';
             }
             if (! empty($paper['resolved_doi'])) {
-                $fields[] = 'doi = {' . trim((string) $paper['resolved_doi']) . '}';
+                $fields[] = 'doi = {' . self::escapeBibtexValue(trim((string) $paper['resolved_doi'])) . '}';
             }
 
             return '@article{' . $key . ', ' . implode(', ', $fields) . '}';

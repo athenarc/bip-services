@@ -33,9 +33,9 @@ if (! $hasResults) {
     $saveDisabledReason = '';
 }
 ?>
-<div class="finder-results-hdr-actions">
+<div class="finder-results-hdr-actions bip-toolbar-actions">
     <?php if ($showSummarize): ?>
-        <span class="finder-toolbar-btn-wrap"<?= $summarizeDisabledReason !== '' ? ' title="' . Html::encode($summarizeDisabledReason) . '"' : '' ?>>
+        <span class="finder-toolbar-btn-wrap bip-toolbar-btn-wrap"<?= $summarizeDisabledReason !== '' ? ' title="' . Html::encode($summarizeDisabledReason) . '"' : '' ?>>
             <button id="summarizeBtn"
                     type="button"
                     class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
@@ -55,7 +55,7 @@ if (! $hasResults) {
         </span>
     <?php endif; ?>
 
-    <span class="finder-toolbar-btn-wrap"<?= $exportDisabledReason !== '' ? ' title="' . Html::encode($exportDisabledReason) . '"' : '' ?>>
+    <span class="finder-toolbar-btn-wrap bip-toolbar-btn-wrap"<?= $exportDisabledReason !== '' ? ' title="' . Html::encode($exportDisabledReason) . '"' : '' ?>>
         <button type="button"
                 class="btn btn-default export-search-strategy-btn export-search-strategy-trigger finder-toolbar-expand-btn"
                 aria-label="<?= Html::encode($exportLabel) ?>"
@@ -65,7 +65,7 @@ if (! $hasResults) {
         </button>
     </span>
 
-    <span class="finder-toolbar-btn-wrap"<?= $saveDisabledReason !== '' ? ' title="' . Html::encode($saveDisabledReason) . '"' : '' ?>>
+    <span class="finder-toolbar-btn-wrap bip-toolbar-btn-wrap"<?= $saveDisabledReason !== '' ? ' title="' . Html::encode($saveDisabledReason) . '"' : '' ?>>
         <button type="button"
                 class="btn btn-default export-search-strategy-btn save-results-library-trigger finder-toolbar-expand-btn"
                 aria-label="<?= Html::encode($saveLabel) ?>"

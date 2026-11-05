@@ -461,101 +461,6 @@ $renderFacetSection = static function (
                                             <i class="fa-solid fa-user fa-2xs" aria-hidden="true"></i>
                                         </span>
                                     <?php endif; ?>
-                                    <?php if ($edit_perm) : ?>
-                                        <?php
-                                            $isListPublic = ! empty($current_reading_list->is_public);
-                                            $lockIconClass = $isListPublic ? 'fa-lock-open' : 'fa-lock';
-                                            $lockTitle = $isListPublic
-                                                ? 'This reading list is publicly visible (Click to make private)'
-                                                : 'This reading list is only visible to you (Click to make public)';
-                                        ?>
-                                        <span role="button"
-                                              id="reading-list-visibility-toggle"
-                                              class="grey-link small reading-list-visibility-btn"
-                                              title="<?= Html::encode($lockTitle) ?>"
-                                              aria-label="<?= Html::encode($lockTitle) ?>"
-                                              data-is-public="<?= $isListPublic ? '1' : '0' ?>"
-                                              data-reading-list-id="<?= (int) $current_reading_list->id ?>">
-                                            <i class="fa-solid <?= $lockIconClass ?> fa-2xs" aria-hidden="true"></i>
-                                        </span>
-                                        <span role="button"
-                                              data-toggle="modal"
-                                              data-target="#new-reading-list-modal"
-                                              data-mode="edit"
-                                              data-reading-list-id="<?= $current_reading_list->id ?>"
-                                              data-reading-list-title="<?= Html::encode($current_reading_list->title) ?>"
-                                              data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
-                                              data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
-                                              data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
-                                              data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
-                                              data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
-                                              class="grey-link small"
-                                              title="Edit current list">
-                                            <i class="fa-solid fa-gear fa-2xs" aria-hidden="true"></i>
-                                        </span>
-                                        <a href="<?= Url::to(['/library/delete-reading-list', 'selected_list_id' => $current_reading_list->id]) ?>" class="grey-link small" title="Delete current list" onclick="return confirm('Are you sure you want to delete this reading list?');"><i class="fa-solid fa-trash fa-2xs" aria-hidden="true"></i></a>
-                                        <span role="button"
-                                              data-toggle="modal"
-                                              data-target="#new-reading-list-modal"
-                                              data-mode="duplicate"
-                                              data-source-reading-list-id="<?= (int) $current_reading_list->id ?>"
-                                              data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
-                                              data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
-                                              data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
-                                              data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
-                                              data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
-                                              data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
-                                              class="grey-link small"
-                                              title="Copy list to new">
-                                            <i class="fa-solid fa-copy fa-2xs" aria-hidden="true"></i>
-                                        </span>
-                                        <?php if (! empty($current_reading_list->search_strategy)): ?>
-                                            <span role="button"
-                                                  class="grey-link small reading-list-strategy-trigger"
-                                                  id="reading-list-search-strategy-btn"
-                                                  data-strategy="<?= Html::encode($current_reading_list->search_strategy) ?>"
-                                                  title="View search strategy"
-                                                  aria-label="View search strategy">
-                                                <i class="fa-solid fa-chess-knight fa-2xs" aria-hidden="true"></i>
-                                            </span>
-                                        <?php endif; ?>
-                                        <?php if ($papers_num > 1): ?>
-                                            <a href="<?= !empty($is_reordering) ? Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position']) : Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position', 'reorder' => 1]) ?>"
-                                               id="reading-list-reorder-btn"
-                                               class="grey-link small reading-list-reorder-btn <?= !empty($is_reordering) ? 'is-active' : '' ?>"
-                                               title="<?= !empty($is_reordering) ? 'Cancel reordering' : 'Reorder papers in list' ?>">
-                                                <i class="fa-solid fa-arrow-down-up-across-line fa-2xs" aria-hidden="true"></i>
-                                            </a>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                    <?php if ($readingListFeedUrl !== null): ?>
-                                        <span role="button"
-                                              id="reading-list-feed-btn"
-                                              class="grey-link small reading-list-feed-btn"
-                                              data-feed-url="<?= Html::encode($readingListFeedUrl) ?>"
-                                              title="Copy the RSS/Atom feed URL of this list"
-                                              aria-label="Copy the RSS/Atom feed URL of this list"
-                                              <?= empty($current_reading_list->is_public) ? 'style="display: none;"' : '' ?>>
-                                            <i class="fa-solid fa-rss fa-2xs" aria-hidden="true"></i>
-                                        </span>
-                                    <?php endif; ?>
-                                    <?php if ($papers_num > 0): ?>
-                                        <?php
-                                            $bibtexFilename = (! empty($current_reading_list->slug) ? $current_reading_list->slug : 'reading-list-' . (int) $current_reading_list->id) . '.bib';
-                                        ?>
-                                        <a href="<?= Url::to(['/library/download-bibtex', 'reading_list_id' => (int) $current_reading_list->id]) ?>"
-                                           id="reading-list-bibtex-btn"
-                                           class="grey-link small reading-list-bibtex-btn"
-                                           modal-title="<i class=&quot;fa-solid fa-file-export&quot; aria-hidden=&quot;true&quot;></i> Export to BibTex"
-                                           data-bibtex-filename="<?= Html::encode($bibtexFilename) ?>"
-                                           data-remote="false"
-                                           data-toggle="modal"
-                                           data-target="#bibtex-modal"
-                                           title="Export list papers to BibTeX format"
-                                           aria-label="Export list papers to BibTeX format">
-                                            <i class="fa-solid fa-file-export fa-2xs" aria-hidden="true"></i>
-                                        </a>
-                                    <?php endif; ?>
                                 </span>
                                 <div class="readings-title-right">
                                     <?php if (! empty($can_save_current_list)): ?>
@@ -583,6 +488,161 @@ $renderFacetSection = static function (
                                 </div>
                                 <input id='current_reading_list_id' name='current_reading_list_id' value='<?= $current_reading_list->id ?>' type='hidden'/>
                             </h1>
+                            <div class="bip-toolbar-actions reading-list-header-actions">
+                            <?php if ($edit_perm) : ?>
+                                <?php
+                                    $isListPublic = ! empty($current_reading_list->is_public);
+                                    $lockIconClass = $isListPublic ? 'fa-lock-open' : 'fa-lock';
+                                    $lockTitle = $isListPublic
+                                        ? 'This reading list is publicly visible (Click to make private)'
+                                        : 'This reading list is only visible to you (Click to make public)';
+                                    $lockLabel = $isListPublic ? 'Make private' : 'Make public';
+                                    $lockStateClass = $isListPublic ? 'is-public' : 'is-private';
+                                    $reorderActive = ! empty($is_reordering);
+                                    $reorderLabel = $reorderActive ? 'Cancel reordering' : 'Reorder papers';
+                                ?>
+                                <span class="bip-toolbar-btn-wrap">
+                                    <button type="button"
+                                            id="reading-list-visibility-toggle"
+                                            class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn reading-list-visibility-btn <?= $lockStateClass ?>"
+                                            title="<?= Html::encode($lockTitle) ?>"
+                                            aria-label="<?= Html::encode($lockTitle) ?>"
+                                            data-is-public="<?= $isListPublic ? '1' : '0' ?>"
+                                            data-reading-list-id="<?= (int) $current_reading_list->id ?>">
+                                        <i class="fa-solid <?= $lockIconClass ?>" aria-hidden="true"></i>
+                                        <span class="finder-toolbar-btn-label"><?= Html::encode($lockLabel) ?></span>
+                                    </button>
+                                </span>
+                                <span class="bip-toolbar-btn-wrap">
+                                    <button type="button"
+                                            class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
+                                            data-toggle="modal"
+                                            data-target="#new-reading-list-modal"
+                                            data-mode="edit"
+                                            data-reading-list-id="<?= $current_reading_list->id ?>"
+                                            data-reading-list-title="<?= Html::encode($current_reading_list->title) ?>"
+                                            data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
+                                            data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
+                                            data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
+                                            data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
+                                            data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
+                                            title="Edit current list"
+                                            aria-label="Edit current list">
+                                        <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                                        <span class="finder-toolbar-btn-label">Edit list</span>
+                                    </button>
+                                </span>
+                                <?php if (! empty($current_reading_list->search_strategy)): ?>
+                                    <span class="bip-toolbar-btn-wrap">
+                                        <button type="button"
+                                                class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn reading-list-strategy-trigger"
+                                                id="reading-list-search-strategy-btn"
+                                                data-strategy="<?= Html::encode($current_reading_list->search_strategy) ?>"
+                                                title="View search strategy"
+                                                aria-label="View search strategy">
+                                            <i class="fa-solid fa-chess-knight" aria-hidden="true"></i>
+                                            <span class="finder-toolbar-btn-label">Search strategy</span>
+                                        </button>
+                                    </span>
+                                <?php endif; ?>
+                                <?php if ($papers_num > 1): ?>
+                                    <span class="bip-toolbar-btn-wrap">
+                                        <a href="<?= $reorderActive ? Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position']) : Url::to(['/library/list/' . $current_reading_list->id, 'sort' => 'position', 'reorder' => 1]) ?>"
+                                           id="reading-list-reorder-btn"
+                                           class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn reading-list-reorder-btn <?= $reorderActive ? 'is-active' : '' ?>"
+                                           title="<?= Html::encode($reorderLabel) ?>"
+                                           aria-label="<?= Html::encode($reorderLabel) ?>">
+                                            <i class="fa-solid fa-arrow-down-up-across-line" aria-hidden="true"></i>
+                                            <span class="finder-toolbar-btn-label"><?= Html::encode($reorderLabel) ?></span>
+                                        </a>
+                                    </span>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?php if ($papers_num > 0): ?>
+                                <?php
+                                    $bibtexFilename = (! empty($current_reading_list->slug) ? $current_reading_list->slug : 'reading-list-' . (int) $current_reading_list->id) . '.bib';
+                                    $bibtexTooLarge = $papers_num > 300;
+                                    $bibtexDisabledReason = $bibtexTooLarge
+                                        ? 'BibTeX export is only available for lists with 300 papers or fewer.'
+                                        : '';
+                                    $bibtexTitle = $bibtexTooLarge
+                                        ? $bibtexDisabledReason
+                                        : 'Export list papers to BibTeX format';
+                                ?>
+                                <span class="bip-toolbar-btn-wrap"<?= $bibtexDisabledReason !== '' ? ' title="' . Html::encode($bibtexDisabledReason) . '"' : '' ?>>
+                                    <?php if ($bibtexTooLarge): ?>
+                                        <button type="button"
+                                                id="reading-list-bibtex-btn"
+                                                class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn reading-list-bibtex-btn"
+                                                title="<?= Html::encode($bibtexTitle) ?>"
+                                                aria-label="<?= Html::encode($bibtexTitle) ?>"
+                                                disabled
+                                                aria-disabled="true">
+                                            <i class="fa-solid fa-file-export" aria-hidden="true"></i>
+                                            <span class="finder-toolbar-btn-label">Export BibTeX</span>
+                                        </button>
+                                    <?php else: ?>
+                                        <a href="<?= Url::to(['/library/download-bibtex', 'reading_list_id' => (int) $current_reading_list->id]) ?>"
+                                           id="reading-list-bibtex-btn"
+                                           class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn reading-list-bibtex-btn"
+                                           modal-title="<i class=&quot;fa-solid fa-file-export&quot; aria-hidden=&quot;true&quot;></i> Export to BibTex"
+                                           data-bibtex-filename="<?= Html::encode($bibtexFilename) ?>"
+                                           data-remote="false"
+                                           data-toggle="modal"
+                                           data-target="#bibtex-modal"
+                                           title="<?= Html::encode($bibtexTitle) ?>"
+                                           aria-label="<?= Html::encode($bibtexTitle) ?>">
+                                            <i class="fa-solid fa-file-export" aria-hidden="true"></i>
+                                            <span class="finder-toolbar-btn-label">Export BibTeX</span>
+                                        </a>
+                                    <?php endif; ?>
+                                </span>
+                            <?php endif; ?>
+                            <?php if ($readingListFeedUrl !== null): ?>
+                                <span class="bip-toolbar-btn-wrap" id="reading-list-feed-btn-wrap"<?= empty($current_reading_list->is_public) ? ' style="display: none;"' : '' ?>>
+                                    <button type="button"
+                                            id="reading-list-feed-btn"
+                                            class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn reading-list-feed-btn"
+                                            data-feed-url="<?= Html::encode($readingListFeedUrl) ?>"
+                                            title="Copy the RSS/Atom feed URL of this list"
+                                            aria-label="Copy the RSS/Atom feed URL of this list">
+                                        <i class="fa-solid fa-rss" aria-hidden="true"></i>
+                                        <span class="finder-toolbar-btn-label">Copy feed URL</span>
+                                    </button>
+                                </span>
+                            <?php endif; ?>
+                            <?php if ($edit_perm) : ?>
+                                <span class="bip-toolbar-btn-wrap">
+                                    <button type="button"
+                                            class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
+                                            data-toggle="modal"
+                                            data-target="#new-reading-list-modal"
+                                            data-mode="duplicate"
+                                            data-source-reading-list-id="<?= (int) $current_reading_list->id ?>"
+                                            data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
+                                            data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
+                                            data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
+                                            data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
+                                            data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
+                                            data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
+                                            title="Duplicate list"
+                                            aria-label="Duplicate list">
+                                        <i class="fa-solid fa-copy" aria-hidden="true"></i>
+                                        <span class="finder-toolbar-btn-label">Duplicate list</span>
+                                    </button>
+                                </span>
+                                <span class="bip-toolbar-btn-wrap">
+                                    <a href="<?= Url::to(['/library/delete-reading-list', 'selected_list_id' => $current_reading_list->id]) ?>"
+                                       class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
+                                       title="Delete current list"
+                                       aria-label="Delete current list"
+                                       onclick="return confirm('Are you sure you want to delete this reading list?');">
+                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                        <span class="finder-toolbar-btn-label">Delete list</span>
+                                    </a>
+                                </span>
+                            <?php endif; ?>
+                            </div>
                             <div class="reading-list-header-card-desc">
                                 <?php
                                     $fullDescription = (empty($current_reading_list->description))

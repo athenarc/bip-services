@@ -414,16 +414,25 @@ $(document).ready(() => {
             success: function () {
                 $btn.attr('data-is-public', newIsPublic ? '1' : '0');
                 // the Atom feed exists only while the list is public
-                $('#reading-list-feed-btn').toggle(!!newIsPublic);
+                const $feedWrap = $('#reading-list-feed-btn-wrap');
+                if ($feedWrap.length) {
+                    $feedWrap.toggle(!!newIsPublic);
+                } else {
+                    $('#reading-list-feed-btn').toggle(!!newIsPublic);
+                }
                 const $icon = $btn.find('i');
                 if (newIsPublic) {
                     $icon.removeClass('fa-lock').addClass('fa-lock-open');
                     const title = 'This reading list is publicly visible (Click to make private)';
                     $btn.attr('title', title).attr('data-original-title', title).attr('aria-label', title);
+                    $btn.removeClass('is-private').addClass('is-public');
+                    $btn.find('.finder-toolbar-btn-label').text('Make private');
                 } else {
                     $icon.removeClass('fa-lock-open').addClass('fa-lock');
                     const title = 'This reading list is only visible to you (Click to make public)';
                     $btn.attr('title', title).attr('data-original-title', title).attr('aria-label', title);
+                    $btn.removeClass('is-public').addClass('is-private');
+                    $btn.find('.finder-toolbar-btn-label').text('Make public');
                 }
 
                 // Also sync sidebar visibility icon if present in My lists

@@ -531,11 +531,19 @@ class ReadingsController extends BaseController {
             throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
         }
 
+        $list_id = (int) $reading_list->id;
+        $paperCount = (int) (new \yii\db\Query())
+            ->from('reading_list_papers')
+            ->where(['reading_list_id' => $list_id])
+            ->count();
+
+        if ($paperCount > 300) {
+            return 'BibTeX export is only available for lists with 300 papers or fewer.';
+        }
+
         if (Yii::$app->has('session', true)) {
             Yii::$app->session->close();
         }
-
-        $list_id = (int) $reading_list->id;
 
         $rows = (new \yii\db\Query())
             ->select(['rlp.paper_id', 'rlp.position', 'p.title', 'p.authors', 'p.journal', 'p.year', 'ids.doi'])

@@ -425,6 +425,11 @@
     flex: 1 1 auto;
 }
 
+.reading-list-header-actions {
+    justify-content: flex-start;
+    margin: 0 0 10px;
+}
+
 .readings-title-right {
     display: inline-flex;
     align-items: baseline;
@@ -456,6 +461,46 @@
 .reading-list-feed-btn,
 .reading-list-bibtex-btn {
     cursor: pointer;
+}
+
+.reading-list-bibtex-btn:disabled,
+.reading-list-bibtex-btn[disabled] {
+    opacity: 0.45;
+    cursor: not-allowed;
+    color: #999;
+    background-color: #f5f5f5;
+    border-color: #ddd;
+    box-shadow: none;
+}
+
+.reading-list-visibility-btn.is-public,
+.reading-list-visibility-btn.is-public i {
+    color: var(--main-color, #439d44);
+}
+
+.reading-list-visibility-btn.is-public.export-search-strategy-btn {
+    border-color: var(--main-color, #439d44);
+}
+
+.reading-list-visibility-btn.is-public:hover,
+.reading-list-visibility-btn.is-public:focus {
+    color: var(--main-color, #439d44);
+    border-color: var(--main-color, #439d44);
+}
+
+.reading-list-visibility-btn.is-private,
+.reading-list-visibility-btn.is-private i {
+    color: #c9a227;
+}
+
+.reading-list-visibility-btn.is-private.export-search-strategy-btn {
+    border-color: #c9a227;
+}
+
+.reading-list-visibility-btn.is-private:hover,
+.reading-list-visibility-btn.is-private:focus {
+    color: #b8921f;
+    border-color: #b8921f;
 }
 
 #bibtex-modal .modal-body {
@@ -920,8 +965,13 @@
     }
 }
 
-.reading-list-reorder-btn.is-active {
+.reading-list-reorder-btn.is-active,
+.reading-list-reorder-btn.is-active i {
     color: #16a34a !important;
+}
+
+.reading-list-reorder-btn.is-active.export-search-strategy-btn {
+    border-color: #16a34a;
 }
 
 #results_tbl.reading-list-reorder-mode > .panel {
