@@ -67,16 +67,9 @@ AppAsset::register($this);
             ],
         ]);
 
-        $serviceIcons = [
-            'Finder' => 'fa-solid fa-magnifying-glass',
-            'Scholar' => 'fa-solid fa-graduation-cap',
-            'Library' => 'fa-solid fa-book',
-            'Readings' => 'fa-solid fa-book',
-            'Spaces' => 'fa-solid fa-layer-group',
-        ];
-        $serviceItems = array_map(static function (array $service) use ($serviceIcons): array {
+        $serviceItems = array_map(static function (array $service): array {
             $label = $service['label'] ?? '';
-            $icon = $service['icon'] ?? ($serviceIcons[$label] ?? null);
+            $icon = $service['icon'] ?? null;
             $service['label'] = ($icon !== null)
                 ? '<i class="' . Html::encode($icon) . '"></i> ' . Html::encode($label)
                 : Html::encode($label);
