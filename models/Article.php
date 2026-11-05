@@ -3,6 +3,7 @@
 namespace app\models;
 
     use Yii;
+    use yii\helpers\Html;
     use yii\httpclient\Client;
 
     /**
@@ -563,24 +564,198 @@ namespace app\models;
         ];
         }
 
+        private static function bibtexCacheKey(string $doi): string {
+            return 'bibtex_v1_' . md5(strtolower(trim($doi)));
+        }
+
         public static function getBibtex($doi) {
+            $doiStr = trim((string) $doi);
+            $cache = Yii::$app ? Yii::$app->cache : null;
+            if ($cache !== null && $doiStr !== '') {
+                $cached = $cache->get(self::bibtexCacheKey($doiStr));
+                if (is_string($cached) && $cached !== '') {
+                    return $cached;
+                }
+            }
+
             $headers = [
-            'Accept: application/x-bibtex; charset=utf-8'
-        ];
+                'Accept: application/x-bibtex; charset=utf-8',
+            ];
 
             $ch = curl_init();
             curl_setopt($ch, CURLOPT_URL, 'https://doi.org/' . $doi);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
             curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+            curl_setopt($ch, CURLOPT_ENCODING, '');
+            if (defined('CURL_HTTP_VERSION_2TLS')) {
+                curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS);
+            }
             $server_output = curl_exec($ch);
+            $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             curl_close($ch);
 
             if ($server_output === false || $server_output === '') {
                 return 'BibTeX not available for this DOI.';
             }
 
+            $trimmed = trim((string) $server_output);
+            if ($cache !== null && $doiStr !== '' && $httpCode >= 200 && $httpCode < 300 && strpos($trimmed, '@') === 0) {
+                $cache->set(self::bibtexCacheKey($doiStr), $server_output, 2592000);
+            }
+
             return $server_output;
+        }
+
+        public static function formatBibtexHtml($bibtex) {
+            // Escape first so modal .html() injection cannot run untrusted markup.
+            $bibtex = Html::encode((string) $bibtex);
+
+            // add new line before each comma
+            $bibtex = str_replace(',', ',<br/><span class="tab"></span>', $bibtex);
+
+            // if last char is '}', add a new line before it
+            $last_char = substr($bibtex, -1);
+
+            if ($last_char === '}') {
+                $bibtex = substr($bibtex, 0, -1) . '<br/>}';
+            }
+
+            return $bibtex;
+        }
+
+        public static function getBibtexBatch(array $dois, int $concurrency = 25): array {
+            $uniqueDois = array_values(array_unique(array_filter(array_map('strval', $dois), static function ($d) {
+                return trim($d) !== '';
+            })));
+            if (empty($uniqueDois)) {
+                return [];
+            }
+
+            $cache = Yii::$app ? Yii::$app->cache : null;
+            $results = [];
+            $uncachedDois = [];
+
+            foreach ($uniqueDois as $doi) {
+                if ($cache !== null) {
+                    $cached = $cache->get(self::bibtexCacheKey($doi));
+                    if (is_string($cached) && $cached !== '') {
+                        $results[$doi] = trim($cached);
+                        continue;
+                    }
+                }
+                $uncachedDois[] = $doi;
+            }
+
+            if (empty($uncachedDois)) {
+                return $results;
+            }
+
+            $headers = [
+                'Accept: application/x-bibtex; charset=utf-8',
+            ];
+            $mh = curl_multi_init();
+            if (defined('CURLMOPT_PIPELINING') && defined('CURLPIPE_MULTIPLEX')) {
+                curl_multi_setopt($mh, CURLMOPT_PIPELINING, CURLPIPE_MULTIPLEX);
+            }
+
+            $activeHandles = [];
+            $queue = $uncachedDois;
+            $maxConcurrent = max(1, $concurrency);
+
+            $addNext = static function () use (&$queue, &$activeHandles, $mh, $headers, $maxConcurrent) {
+                while (count($activeHandles) < $maxConcurrent && ! empty($queue)) {
+                    $doi = array_shift($queue);
+                    $ch = curl_init();
+                    curl_setopt($ch, CURLOPT_URL, 'https://doi.org/' . $doi);
+                    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+                    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+                    curl_setopt($ch, CURLOPT_ENCODING, '');
+                    if (defined('CURL_HTTP_VERSION_2TLS')) {
+                        curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS);
+                    }
+                    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);
+                    curl_setopt($ch, CURLOPT_TIMEOUT, 6);
+                    curl_multi_add_handle($mh, $ch);
+                    $activeHandles[(int) $ch] = ['ch' => $ch, 'doi' => $doi];
+                }
+            };
+
+            $addNext();
+
+            do {
+                do {
+                    $status = curl_multi_exec($mh, $running);
+                } while ($status === CURLM_CALL_MULTI_PERFORM);
+
+                while ($info = curl_multi_info_read($mh)) {
+                    $ch = $info['handle'];
+                    $key = (int) $ch;
+                    $doi = $activeHandles[$key]['doi'] ?? null;
+                    $output = curl_multi_getcontent($ch);
+                    $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    curl_multi_remove_handle($mh, $ch);
+                    curl_close($ch);
+                    unset($activeHandles[$key]);
+
+                    if ($doi !== null) {
+                        $trimmed = is_string($output) ? trim($output) : '';
+                        if ($httpCode >= 200 && $httpCode < 300 && $trimmed !== '' && strpos($trimmed, '@') === 0) {
+                            $results[$doi] = $trimmed;
+                            if ($cache !== null) {
+                                $cache->set(self::bibtexCacheKey($doi), $trimmed, 2592000);
+                            }
+                        } else {
+                            $results[$doi] = null;
+                        }
+                    }
+
+                    $addNext();
+                }
+
+                if ($running) {
+                    curl_multi_select($mh, 0.05);
+                }
+            } while ($running || ! empty($activeHandles));
+
+            curl_multi_close($mh);
+
+            return $results;
+        }
+
+        /**
+         * Escape braces so fallback field values stay valid BibTeX.
+         */
+        private static function escapeBibtexValue(string $value): string {
+            return str_replace(['{', '}'], ['\\{', '\\}'], $value);
+        }
+
+        public static function buildFallbackBibtex(array $paper): string {
+            $id = (int) ($paper['paper_id'] ?? $paper['internal_id'] ?? 0);
+            $year = ! empty($paper['year']) ? (string) $paper['year'] : '';
+            $key = 'bip_' . ($id > 0 ? $id : uniqid());
+            $fields = [];
+            if (! empty($paper['title'])) {
+                $fields[] = 'title = {' . self::escapeBibtexValue(trim((string) $paper['title'])) . '}';
+            }
+            if (! empty($paper['authors'])) {
+                $authors = implode(' and ', array_filter(array_map('trim', preg_split('/\s*;\s*/', (string) $paper['authors']))));
+                if ($authors !== '') {
+                    $fields[] = 'author = {' . self::escapeBibtexValue($authors) . '}';
+                }
+            }
+            if (! empty($paper['journal'])) {
+                $fields[] = 'journal = {' . self::escapeBibtexValue(trim((string) $paper['journal'])) . '}';
+            }
+            if ($year !== '') {
+                $fields[] = 'year = {' . self::escapeBibtexValue($year) . '}';
+            }
+            if (! empty($paper['resolved_doi'])) {
+                $fields[] = 'doi = {' . self::escapeBibtexValue(trim((string) $paper['resolved_doi'])) . '}';
+            }
+
+            return '@article{' . $key . ', ' . implode(', ', $fields) . '}';
         }
 
         public static function getPDFLink($doi) {

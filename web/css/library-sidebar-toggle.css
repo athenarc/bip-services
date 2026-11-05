@@ -1,8 +1,65 @@
 /*
- * BIP Library: collapsible side panels ("Bookmarks & lists" and "Filters").
+ * BIP Library & Finder: shared sidebar brand header + collapsible side panels
+ * ("Bookmarks & lists" and "Filters").
  * State classes live on <html> (set by js/library-sidebar-toggle.js):
  *   .lib-collapse-lists, .lib-collapse-filters
  */
+
+/* ---------- Shared sidebar brand (logo + service name + tagline) ---------- */
+.finder-sidebar-brand {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 0 12px;
+    padding: 0 2px;
+    text-align: left;
+    width: 100%;
+}
+
+.finder-sidebar-brand .finder-brand-logo-link {
+    display: block;
+    flex: 0 0 auto;
+    max-width: 40%;
+}
+
+.finder-sidebar-brand #bip-logo-flame {
+    width: 64px !important;
+    max-width: 100%;
+    margin: 0 !important;
+}
+
+.finder-sidebar-brand .finder-brand-logo-img {
+    display: block;
+    max-height: 36px;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    margin: 0;
+}
+
+.finder-sidebar-quote {
+    margin: 0;
+    padding: 0;
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: left;
+    max-width: 100%;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.finder-sidebar-quote-lead,
+.finder-sidebar-quote-emphasis {
+    display: block;
+}
+
+.finder-sidebar-quote-emphasis {
+    font-size: 1.45em;
+    font-weight: 700;
+    line-height: 1.15;
+}
 
 /* ---------- Toggle header (shared by both panels) ---------- */
 #readings .library-panel-header {
@@ -142,6 +199,21 @@ html.lib-collapse-filters #readings #readings-facets-panel .library-panel-header
         align-items: flex-start;
         gap: 8px;
         margin-bottom: 12px;
+    }
+
+    #readings .readings-layout-row .readings-sidebar-col .finder-sidebar-brand {
+        flex: 1 1 100%;
+        width: 100%;
+        justify-content: flex-start;
+        margin-bottom: 2px;
+    }
+
+    .finder-sidebar-brand #bip-logo-flame {
+        width: 56px !important;
+    }
+
+    .finder-sidebar-quote {
+        text-align: left;
     }
 
     #readings .readings-layout-row .readings-sidebar-col .library-panel {

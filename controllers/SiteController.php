@@ -1386,8 +1386,26 @@ class SiteController extends BaseController {
         // Fetch all matching paper IDs
         [ $search_model, $space_model ] = $this->prepareSearchModels();
 
-        if (trim((string) $search_model->keywords) === '' && ! empty($searchStrategyJson)) {
-            $strategyDecoded = is_array($searchStrategy) ? $searchStrategy : json_decode($searchStrategyJson, true);
+        $post = Yii::$app->request->post();
+        $postForm = isset($post['SearchForm']) && is_array($post['SearchForm']) ? $post['SearchForm'] : [];
+        $strategyDecoded = is_array($searchStrategy)
+            ? $searchStrategy
+            : (! empty($searchStrategyJson) ? json_decode($searchStrategyJson, true) : []);
+        if (! is_array($strategyDecoded)) {
+            $strategyDecoded = [];
+        }
+
+        $requestedOrdering = $post['ordering']
+            ?? ($postForm['ordering']
+            ?? ($strategyDecoded['context']['ordering']
+            ?? ($strategyDecoded['search_params']['ordering']
+            ?? $search_model->ordering)));
+        $requestedOrdering = is_string($requestedOrdering) ? trim($requestedOrdering) : '';
+        if ($requestedOrdering !== '') {
+            $search_model->ordering = $requestedOrdering;
+        }
+
+        if (trim((string) $search_model->keywords) === '' && ! empty($strategyDecoded)) {
             // Client stores { query, context, search_params, finder_url }.
             $fallbackQuery = trim((string) ($strategyDecoded['query'] ?? ''));
             if ($fallbackQuery !== '') {
@@ -1429,7 +1447,8 @@ class SiteController extends BaseController {
             $list->search_strategy = $searchStrategyJson;
             $maxNavOrder = (int) ReadingList::find()->where(['user_id' => $userId])->max('nav_order');
             $list->nav_order = $maxNavOrder + 1;
-            $list->default_sort = 'year';
+            // Preserve Finder result order via reading_list_papers.position (not raw impact/year).
+            $list->default_sort = 'position';
             $list->cover_image = ReadingList::getDefaultCover();
             $list->page_size = ReadingList::DEFAULT_PAGE_SIZE;
 
@@ -1776,18 +1795,7 @@ class SiteController extends BaseController {
         $doi = Yii::$app->request->get('doi');
         $bibtex = (string) Article::getBibtex($doi);
 
-        // add new line before each comma
-        $bibtex = str_replace(',', ',<br/><span class="tab"></span>', $bibtex);
-
-        // if last char is '}', add a new line before it
-        $last_char = substr($bibtex, -1);
-
-        if ($last_char == '}') {
-            $bibtex = substr($bibtex, 0, -1);
-            $bibtex = $bibtex . '<br/>}';
-        }
-
-        return $bibtex;
+        return Article::formatBibtexHtml($bibtex);
     }
 
     public function actionGetPdfLink() {

@@ -1334,6 +1334,34 @@ body {
     max-width: 50%;
 }
 
+/* Small screens: stack panels and match search box width */
+@media (max-width: 991px) {
+    .bip-home-layout {
+        max-width: none;
+        width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+        padding-left: 0;
+        padding-right: 0;
+        box-sizing: border-box;
+    }
+
+    .bip-main-grid {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    .bip-started,
+    .bip-side-boxes {
+        flex: none;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+    }
+}
+
 .bip-slide-logo {
     max-height: 40px;
     margin: 10px 0;

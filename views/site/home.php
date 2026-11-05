@@ -22,10 +22,14 @@ $renderCard = static function ($service, $extraClass = '') {
         return;
     }
     $classes = trim('service-card btn btn-default bip-animate ' . $extraClass);
+    $iconClass = $service['icon'] ?? null;
     ?>
     <a class="<?= Html::encode($classes) ?>" role="button" href="<?= Url::to($service['url']) ?>">
         <div class="service-header main-green">
-            <?= Html::encode($service['label']) ?>
+            <?php if ($iconClass !== null): ?>
+                <i class="<?= Html::encode($iconClass) ?> service-header-icon" aria-hidden="true"></i>
+            <?php endif; ?>
+            <span><?= Html::encode($service['label']) ?></span>
         </div>
         <div class="service-description grey-text">
             <?= Html::encode($service['description']) ?>

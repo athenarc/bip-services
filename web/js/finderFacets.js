@@ -217,6 +217,13 @@
             $('#finder-facets-panel select.finder-impact-facet').val('all');
             return;
         }
+        if (facet === 'years') {
+            $('#start_year_input, #end_year_input').val('');
+            $('#years_error').hide();
+            $('#years_form_group').removeClass('has-error');
+            $('#years_form_group .years-field-row').removeClass('is-active');
+            return;
+        }
 
         const $items = $(`#finder-facets-panel .facet-item[data-facet="${facet}"]`);
         $items
@@ -283,6 +290,11 @@
         // Impact dropdowns still submit on change.
         $(document).on('change', '#finder-facets-panel select.finder-static-facet', function () {
             $('#search-form').submit();
+        });
+
+        $(document).on('input change', '#start_year_input, #end_year_input', function () {
+            const hasVal = String($(this).val() || '').trim() !== '';
+            $(this).closest('.years-field-row').toggleClass('is-active', hasVal);
         });
 
         // Whole facet row is the hit target (including the decorative checkbox), like readings.

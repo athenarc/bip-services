@@ -899,6 +899,11 @@
     justify-content: space-between;
     gap: 8px;
     padding: 4px 6px;
+    border-radius: 6px;
+}
+
+#finder-facets-panel .years-field-row.is-active {
+    background-color: color-mix(in srgb, var(--main-color) 6%, transparent);
 }
 
 #finder-facets-panel #years_form_group label {
@@ -908,6 +913,11 @@
     font-size: 12.5px;
     font-weight: 500;
     color: #1e293b;
+}
+
+#finder-facets-panel #years_form_group .years-field-row.is-active label {
+    color: var(--main-color);
+    font-weight: 600;
 }
 
 #finder-facets-panel #years_form_group .form-control {
@@ -920,6 +930,12 @@
     border-radius: 6px;
     border-color: #e2e8f0;
     margin-bottom: 0;
+}
+
+#finder-facets-panel #years_form_group .years-field-row.is-active .form-control {
+    border-color: var(--main-color);
+    color: var(--main-color);
+    font-weight: 600;
 }
 
 /* Show more (infinite results) + page size */
