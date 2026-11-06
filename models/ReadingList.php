@@ -9,6 +9,28 @@ class ReadingList extends \yii\db\ActiveRecord {
     public const DEFAULT_PAGE_SIZE = 20;
     public const ALLOWED_PAGE_SIZES = [20, 50, 100, 200];
 
+    public const PERM_VIEW = 'view';
+    public const PERM_EDIT = 'edit';
+    public const PERM_MANAGE_SHARING = 'manage_sharing';
+    public const PERM_DELETE = 'delete';
+    public const PERM_DUPLICATE = 'duplicate';
+    public const PERM_VIEW_LIST_NOTES = 'view_list_notes';
+    public const PERM_EDIT_LIST_NOTES = 'edit_list_notes';
+
+    /** Roles (besides public visibility) granted each permission. */
+    private const PERMISSION_ROLES = [
+        self::PERM_VIEW => ['owner', 'admin', 'curator', 'viewer'],
+        self::PERM_EDIT => ['owner', 'admin'],
+        self::PERM_MANAGE_SHARING => ['owner', 'admin'],
+        self::PERM_DELETE => ['owner'],
+        self::PERM_DUPLICATE => ['owner'],
+        self::PERM_VIEW_LIST_NOTES => ['owner', 'admin', 'curator', 'viewer'],
+        self::PERM_EDIT_LIST_NOTES => ['owner', 'admin', 'curator'],
+    ];
+
+    /** @var array<int, string|null> per-request cache of user_id => role */
+    private $roleCache = [];
+
     public static function tableName() {
         return 'reading_lists';
     }
@@ -58,6 +80,77 @@ class ReadingList extends \yii\db\ActiveRecord {
 
     public function getUser() {
         return $this->hasOne(User::class, ['id' => 'user_id']);
+    }
+
+    public function getShares() {
+        return $this->hasMany(ReadingListShare::class, ['reading_list_id' => 'id']);
+    }
+
+    /**
+     * Role of a user on this list: 'owner', 'admin', 'curator', 'viewer' or null.
+     * Only accepted shares grant a role.
+     */
+    public function getRoleFor($userId): ?string {
+        if ($userId === null || (int) $userId <= 0) {
+            return null;
+        }
+        $userId = (int) $userId;
+
+        if ((int) $this->user_id === $userId) {
+            return ReadingListShare::ROLE_OWNER;
+        }
+
+        if (! array_key_exists($userId, $this->roleCache)) {
+            $share = ReadingListShare::findActive((int) $this->id, $userId);
+            $this->roleCache[$userId] = $share ? $share->role : null;
+        }
+
+        return $this->roleCache[$userId];
+    }
+
+    /**
+     * Whether a user (null for guests) has a permission (one of the PERM_* constants) on this list.
+     */
+    public function can($userId, string $permission): bool {
+        if ($permission === self::PERM_VIEW && (int) $this->is_public === 1) {
+            return true;
+        }
+
+        $role = $this->getRoleFor($userId);
+
+        return $role !== null && in_array($role, self::PERMISSION_ROLES[$permission] ?? [], true);
+    }
+
+    /**
+     * Lists a user can edit (own lists + lists shared with them as admin).
+     *
+     * @return self[]
+     */
+    public static function findEditableBy(int $userId): array {
+        $own = self::find()
+            ->where(['user_id' => $userId])
+            ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
+            ->all();
+
+        $adminListIds = ReadingListShare::find()
+            ->select('reading_list_id')
+            ->where([
+                'user_id' => $userId,
+                'role' => ReadingListShare::ROLE_ADMIN,
+                'status' => ReadingListShare::STATUS_ACCEPTED,
+            ])
+            ->column();
+
+        if (empty($adminListIds)) {
+            return $own;
+        }
+
+        $shared = self::find()
+            ->where(['id' => $adminListIds])
+            ->orderBy(['title' => SORT_ASC])
+            ->all();
+
+        return array_merge($own, $shared);
     }
 
     public function getPapers() {

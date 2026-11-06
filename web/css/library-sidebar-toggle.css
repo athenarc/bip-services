@@ -18,15 +18,10 @@
     width: 100%;
 }
 
-.finder-sidebar-brand .finder-brand-logo-link {
-    display: block;
-    flex: 0 0 auto;
-    max-width: 40%;
-}
-
 .finder-sidebar-brand #bip-logo-flame {
+    flex: 0 0 auto;
     width: 64px !important;
-    max-width: 100%;
+    max-width: 40%;
     margin: 0 !important;
 }
 

@@ -73,6 +73,14 @@ $item = $this->context;
                         </ul>
                     </span>
                 <?php endif; ?>
+                <?php if (! empty($item->can_remove_from_list) && ! empty($item->current_reading_list_id)): ?>
+                    <a href="#"
+                       class="grey-link js-bookmark-remove-from-list reading-list-remove-from-list-btn"
+                       data-reading-list-id="<?= (int) $item->current_reading_list_id ?>"
+                       data-paper-id="<?= (int) $item->internal_id ?>"
+                       title="Remove from this list"
+                       aria-label="Remove from this list"><i class="fa-solid fa-square-minus" aria-hidden="true"></i></a>
+                <?php endif; ?>
                 <?php
                     $params = ['id' => $item->doi];
 
@@ -397,7 +405,8 @@ $item = $this->context;
             <?php endif; ?>
 
 
-            <?php if (isset($item->show['notes']) && $item->show['notes'] && $item->edit_perm): ?>
+            <?php $canPrivateNote = $item->can_private_note ?? $item->edit_perm; ?>
+            <?php if (isset($item->show['notes']) && $item->show['notes'] && $canPrivateNote): ?>
                 <!-- notes -->
                 <div class="flex-b-18 no-white-space text-center notes-slot" id="notes-slot-<?= $item->internal_id ?>">
                     <?php
@@ -424,6 +433,15 @@ $item = $this->context;
                         </a>
                     <?php endif; ?>
                 </div>
+            <?php endif; ?>
+
+            <?php if (! empty($item->show_list_note) && ! empty($item->current_reading_list_id)): ?>
+                <?= $this->render('_list_note_slot', [
+                    'paper_id' => (int) $item->internal_id,
+                    'reading_list_id' => (int) $item->current_reading_list_id,
+                    'list_note' => $item->list_note,
+                    'can_edit' => ! empty($item->can_edit_list_note),
+                ]) ?>
             <?php endif; ?>
 
             <?php if (isset($item->show['comparison']) && $item->show['comparison']): ?>

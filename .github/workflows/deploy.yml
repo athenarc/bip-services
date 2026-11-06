@@ -48,11 +48,14 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
 
-          echo "Running migrations..."
-          ./yii migrate --interactive=0 || true
+          # CLI must use the PHP 8.5 FPM container (host PHP is older / platform-mismatched).
+          echo "Running migrations (bip-php85-fpm)..."
+          docker compose -f docker-compose.php85.yml exec -T -w "$DEPLOY_PATH" php85 \
+            ./yii migrate --interactive=0
 
           echo "Clearing Yii cache..."
-          ./yii cache/flush-all || true
+          docker compose -f docker-compose.php85.yml exec -T -w "$DEPLOY_PATH" php85 \
+            ./yii cache/flush-all || true
 
           echo "Clearing runtime cache..."
           rm -rf runtime/cache/* runtime/temp/* || true

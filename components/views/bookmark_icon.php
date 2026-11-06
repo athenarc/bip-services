@@ -77,6 +77,9 @@ $show_add_new_list = ! empty($show_add_new_list);
                                    <?= $isLiked ? '' : 'disabled' ?> />
                             <span class="reading-list-paper-option-text">
                                 <?= Html::encode($rl->title) ?>
+                                <?php if ((int) $rl->user_id !== (int) $user_logged): ?>
+                                    <i class="fa-solid fa-user-group light-grey-link" title="Shared list (you are an admin)" aria-label="Shared list (you are an admin)"></i>
+                                <?php endif; ?>
                             </span>
                         </label>
                     </li>

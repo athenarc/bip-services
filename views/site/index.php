@@ -184,9 +184,7 @@ if ($in_space) {
                                         'alt' => $space_model->display_name ?? 'Space',
                                     ]) ?>
                                 <?php else: ?>
-                                    <a class="finder-brand-logo-link" href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
-                                        <?= $this->render('_logo-flame') ?>
-                                    </a>
+                                    <?= $this->render('_logo-flame') ?>
                                 <?php endif; ?>
                                 <?php if ($in_space): ?>
                                     <p class="finder-sidebar-quote grey-text">

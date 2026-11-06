@@ -132,6 +132,24 @@ class ResultItem extends Widget {
     /** Show "Add new list" inside the bookmark organise menu (Finder only). */
     public $show_add_new_list = false;
 
+    /**
+     * Whether the private-notes slot is shown (notes are the current user's own). When null,
+     * falls back to edit_perm (owner of the library / list).
+     */
+    public $can_private_note;
+
+    /** Show the list-shared note slot (shared reading lists). */
+    public $show_list_note = false;
+
+    /** @var array{notes: string, updated_by: string, updated_at: string|null}|null list-shared note */
+    public $list_note;
+
+    /** Whether the current user may edit the list-shared note (owner, admin, curator). */
+    public $can_edit_list_note = false;
+
+    /** Show a "Remove from this list" control (list editors who are not the owner, e.g. admins). */
+    public $can_remove_from_list = false;
+
     /** Workflow class (e.g. CWL, Galaxy); derived from software_metadata.main_tech when source = workflowhub */
     public $workflow_class;
 
