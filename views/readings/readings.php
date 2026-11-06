@@ -246,9 +246,7 @@ $renderFacetSection = static function (
         <?php if ($canShowReadingListsSidebar || ! empty($result['facets'])): ?>
             <div class="col-md-3 readings-sidebar-col sidebar">
                 <div class="finder-sidebar-brand">
-                    <a class="finder-brand-logo-link" href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
-                        <?= $this->render('/site/_logo-flame') ?>
-                    </a>
+                    <?= $this->render('/site/_logo-flame') ?>
                     <p class="finder-sidebar-quote grey-text">
                         <span class="finder-sidebar-quote-emphasis main-green">Library</span>
                         <span class="finder-sidebar-quote-lead">Amplifying valuable<br>research</span>
