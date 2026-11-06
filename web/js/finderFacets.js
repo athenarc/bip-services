@@ -298,9 +298,9 @@
         });
 
         // Whole facet row is the hit target (including the decorative checkbox), like readings.
-        // Per-topic viz buttons are excluded so they can open the evolution modal instead.
+        // Per-value viz buttons are excluded so they can open their own modals instead.
         $(document).on('click', '#finder-facets-panel .facet-item[data-facet]', function (e) {
-            if ($(e.target).closest('.js-topic-evolution').length) {
+            if ($(e.target).closest('.js-topic-evolution, .js-annotation-top-chart').length) {
                 return;
             }
             e.preventDefault();
@@ -308,7 +308,7 @@
         });
 
         $(document).on('keydown', '#finder-facets-panel .facet-item[data-facet]', function (e) {
-            if ($(e.target).closest('.js-topic-evolution').length) {
+            if ($(e.target).closest('.js-topic-evolution, .js-annotation-top-chart').length) {
                 return;
             }
             if (e.key === 'Enter' || e.key === ' ') {

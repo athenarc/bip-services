@@ -881,22 +881,18 @@ class SearchForm extends Model {
     }
 
     /**
-     * Get evolution data (counts and citations per year) for all annotations of a specific type
-     * filtered by the current search query.
+     * Get evolution data (counts and citations per year) for annotations in the current search.
      *
-     * This method filters annotations by annotation type ID from the current search results,
-     * then returns publication counts and citation counts per year for all annotations
-     * of that type. Results are filtered by all current search parameters (keywords, filters, space, etc.).
+     * When $annotation_label is provided, filters to that specific enrichment label
+     * (e.g. one disease). Otherwise filters by annotation type only.
      *
-     * Note: This differs from getAnnotationEvolution() which:
-     * - Uses specific annotation IDs (not type IDs)
-     * - Is not filtered by search query (shows all papers with that annotation)
-     * - Is a static method
+     * Format in Solr: <space_suffix>|<annotation_type_id>|<enrichment_label>|<enrichment_id>
      *
-     * @param int $annotation_type_id Annotation type ID to get evolution for (e.g., 3=Diseases, 4=Drugs)
+     * @param int $annotation_type_id Annotation type ID (e.g., 3=Diseases, 4=Drugs)
+     * @param string|null $annotation_label Specific enrichment label from the facet chart
      * @return array [count_per_year, citation_per_year] arrays keyed by year
      */
-    public function getTopAnnotationEvolution($annotation_type_id) {
+    public function getTopAnnotationEvolution($annotation_type_id, $annotation_label = null) {
         // prepare the search query
         $query = $this->prepareSearchQuery();
 
@@ -909,21 +905,24 @@ class SearchForm extends Model {
             return [[], []];
         }
 
-        // Use regex filter query to match annotations by annotation_type_id
-        // This is much more efficient than fetching 1000 facets and filtering in PHP
-        // Format: <space_suffix>|<annotation_id>|<enrichment_label>|<enrichment_id>
         $space_suffix = $this->space_model->url_suffix;
         $escaped_space_suffix = preg_quote($space_suffix, '/');
         $escaped_annotation_type_id = preg_quote((string) $annotation_type_id, '/');
 
-        // Build regex filter: match any annotation with this space and annotation_type_id
-        // Pattern allows any enrichment_label and enrichment_id
-        $annotation_filter = 'annotations:/' . $escaped_space_suffix . '\\|' . $escaped_annotation_type_id . '\\|.*\\|.*/';
+        if ($annotation_label !== null && $annotation_label !== '') {
+            // Match one enrichment label under this type (any enrichment id)
+            $escaped_label = preg_quote((string) $annotation_label, '/');
+            $annotation_filter = 'annotations:/' . $escaped_space_suffix . '\\|'
+                . $escaped_annotation_type_id . '\\|' . $escaped_label . '\\|.*/';
+        } else {
+            // Fallback: all annotations of this type
+            $annotation_filter = 'annotations:/' . $escaped_space_suffix . '\\|'
+                . $escaped_annotation_type_id . '\\|.*\\|.*/';
+        }
 
         $query->createFilterQuery('selected_annotation_condition')->setQuery($annotation_filter);
         $query->setRows(0);
 
-        // Use reusable method to get evolution data
         list($count_per_year, $citation_per_year) = $this->getEvolutionData($query);
 
         return [$count_per_year, $citation_per_year];

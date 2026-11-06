@@ -836,6 +836,16 @@
     outline: none;
 }
 
+/* Top-annotations chart modal (opened from facet viz buttons) */
+#top-annotations-modal .annotation-chart-hint {
+    margin: 0 0 12px;
+    font-size: 13px;
+}
+
+#top-annotations-modal .annotation-top-chart-wrap {
+    margin-bottom: 4px;
+}
+
 #finder-facets-panel .facet-search-input {
     display: none;
     margin-bottom: 8px;

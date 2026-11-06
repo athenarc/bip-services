@@ -4,7 +4,6 @@ use app\assets\TinyColorAsset;
 use app\components\CustomBootstrapModal;
 use app\components\SummaryPanel;
 use app\components\Synonyms;
-use app\components\TopAnnotationsItem;
 use app\models\SearchForm;
 use app\models\SummaryUsage;
 use yii\bootstrap\Modal;
@@ -69,7 +68,10 @@ $this->registerJsFile('@web/js/topicsInResults.js', [
     'position' => View::POS_END,
     'depends' => [\yii\web\JqueryAsset::className(), \app\assets\AppAsset::className()],
 ]);
-$this->registerJsFile('@web/js/annotationsInResults.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/annotationsInResults.js', [
+    'position' => View::POS_END,
+    'depends' => [\yii\web\JqueryAsset::className(), \app\assets\AppAsset::className()],
+]);
 $this->registerJsFile('@web/js/summarize.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/likeDislikeRecords.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
@@ -246,10 +248,6 @@ if ($in_space) {
                             <?php endif; ?>
 
                             <?php if (! empty($results['rows'])): ?>
-                                <?php if ($in_space): ?>
-                                    <?= TopAnnotationsItem::widget(['space_url_suffix' => $space_model->url_suffix ?? null]) ?>
-                                <?php endif; ?>
-
                                 <?php
                                     $finderTotalCount = (int) $results['pagination']->totalCount;
                                     $finderPageSize = (int) $results['pagination']->pageSize;
@@ -494,6 +492,8 @@ if ($in_space) {
             </div>
         </div>
     </div>
+
+    <?= $this->render('_top_annotations_modal') ?>
 
     <?= $this->render('_export_search_strategy_modal') ?>
     <?= $this->render('_save_results_to_library_modal', ['results' => $results, 'keywords' => $keywords]) ?>
