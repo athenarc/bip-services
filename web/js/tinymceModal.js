@@ -72,39 +72,69 @@ $(document).ready(() => {
     };
 
 
-    // Re-render the note slot dynamically after save without full page reload.
+    // Comic bubble / empty "add note" button shared by personal and list-note slots.
     // notesHtml must be server-purified (same as SSR HtmlContentSanitizer::purify).
-    const renderNoteSlot = function (paperId, notesHtml, hasContent) {
-        const loadUrl = `${appBaseUrl}/library/load-notes?paper_id=${encodeURIComponent(paperId)}`;
-        let $new;
+    // Pass `meta` (string, may be '') only for list notes so the meta row is included.
+    const buildNoteBubble = function ({ hasContent, notesHtml, linkClass, linkAttrs, iconClass, bubbleTitle, addLabel, meta }) {
+        let $el;
 
         if (hasContent && notesHtml) {
-            $new = $(
+            $el = $(
                 '<div class="dialog-balloon-wrapper note-bubble-wrapper">' +
-                    '<a class="show-notes note-symbol-btn" title="Click to edit note" aria-label="View and edit note" data-toggle="modal" data-target="#text-editor-modal">' +
-                        '<i class="fa-solid fa-note-sticky"></i>' +
+                    `<a class="${linkClass} note-symbol-btn">` +
+                        `<i class="fa-solid ${iconClass}"></i>` +
                     '</a>' +
                     '<div class="dialog-balloon dialog-balloon--comic dialog-balloon--top comic-note-bubble" role="tooltip" aria-hidden="true">' +
                         '<div class="dialog-balloon-bridge comic-note-bubble-bridge"></div>' +
                         '<div class="dialog-balloon-header comic-bubble-header">' +
-                            '<span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-note-sticky"></i> Note</span>' +
+                            `<span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid ${iconClass}"></i> ${bubbleTitle}</span>` +
                             '<span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>' +
                         '</div>' +
                         '<div class="dialog-balloon-body comic-bubble-body"></div>' +
+                        (meta !== undefined ? '<div class="list-note-bubble-meta grey-text"></div>' : '') +
                     '</div>' +
                 '</div>'
             );
-            $new.find('a.show-notes').attr({ id: 'notes-' + paperId, href: loadUrl });
-            // Server-purified HTML only (matches ResultItem SSR path)
-            $new.find('.comic-bubble-body').html(notesHtml);
+            $el.find('a').first().attr(linkAttrs);
+            $el.find('.comic-bubble-body').html(notesHtml);
+            if (meta !== undefined) {
+                $el.find('.list-note-bubble-meta').text(meta || '');
+            }
         } else {
-            $new = $(
-                '<a class="show-notes note-btn note-btn-add btn btn-default btn-xs fs-inherit" title="Add note" data-toggle="modal" data-target="#text-editor-modal">' +
-                    '<i class="fa-solid fa-plus note-add-icon"></i> Note' +
+            $el = $(
+                `<a class="${linkClass} note-btn note-btn-add btn btn-default btn-xs fs-inherit">` +
+                    `<i class="fa-solid fa-plus note-add-icon"></i> ${addLabel}` +
                 '</a>'
             );
-            $new.attr({ id: 'notes-' + paperId, href: loadUrl });
+            $el.attr(linkAttrs);
         }
+
+        return $el;
+    };
+
+    // Re-render the note slot dynamically after save without full page reload.
+    const renderNoteSlot = function (paperId, notesHtml, hasContent) {
+        const loadUrl = `${appBaseUrl}/library/load-notes?paper_id=${encodeURIComponent(paperId)}`;
+        const filled = !!(hasContent && notesHtml);
+        const linkAttrs = {
+            id: 'notes-' + paperId,
+            href: loadUrl,
+            title: filled ? 'Click to edit note' : 'Add note',
+            'data-toggle': 'modal',
+            'data-target': '#text-editor-modal',
+        };
+        if (filled) {
+            linkAttrs['aria-label'] = 'View and edit note';
+        }
+        const $new = buildNoteBubble({
+            hasContent,
+            notesHtml,
+            linkClass: 'show-notes',
+            linkAttrs,
+            iconClass: 'fa-note-sticky',
+            bubbleTitle: 'Note',
+            addLabel: 'Note',
+        });
 
         const slot = $(`#notes-slot-${paperId}`);
         if (slot.length) {
@@ -271,6 +301,7 @@ $(document).ready(() => {
         if (!slot.length) {
             return;
         }
+        const filled = !!(hasContent && notesHtml);
         const linkAttrs = {
             id: `list-notes-${session.paperId}`,
             href: session.url,
@@ -279,38 +310,23 @@ $(document).ready(() => {
             'data-can-edit': '1',
             'data-toggle': 'modal',
             'data-target': '#text-editor-modal',
+            title: filled
+                ? 'List note (shared with list members) - Click to edit'
+                : 'Add a note shared with the list members',
         };
-        let $new;
-
-        if (hasContent && notesHtml) {
-            $new = $(
-                '<div class="dialog-balloon-wrapper note-bubble-wrapper">' +
-                    '<a class="show-list-notes note-symbol-btn" aria-label="View list note" title="List note (shared with list members) - Click to edit">' +
-                        '<i class="fa-solid fa-comments"></i>' +
-                    '</a>' +
-                    '<div class="dialog-balloon dialog-balloon--comic dialog-balloon--top comic-note-bubble" role="tooltip" aria-hidden="true">' +
-                        '<div class="dialog-balloon-bridge comic-note-bubble-bridge"></div>' +
-                        '<div class="dialog-balloon-header comic-bubble-header">' +
-                            '<span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-comments"></i> List note</span>' +
-                            '<span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>' +
-                        '</div>' +
-                        '<div class="dialog-balloon-body comic-bubble-body"></div>' +
-                        '<div class="list-note-bubble-meta grey-text"></div>' +
-                    '</div>' +
-                '</div>'
-            );
-            $new.find('a.show-list-notes').attr(linkAttrs);
-            // Server-purified HTML only (matches the SSR path)
-            $new.find('.comic-bubble-body').html(notesHtml);
-            $new.find('.list-note-bubble-meta').text(meta || '');
-        } else {
-            $new = $(
-                '<a class="show-list-notes note-btn note-btn-add btn btn-default btn-xs fs-inherit" title="Add a note shared with the list members">' +
-                    '<i class="fa-solid fa-plus note-add-icon"></i> List note' +
-                '</a>'
-            );
-            $new.attr(linkAttrs);
+        if (filled) {
+            linkAttrs['aria-label'] = 'View list note';
         }
+        const $new = buildNoteBubble({
+            hasContent,
+            notesHtml,
+            linkClass: 'show-list-notes',
+            linkAttrs,
+            iconClass: 'fa-comments',
+            bubbleTitle: 'List note',
+            addLabel: 'List note',
+            meta: meta || '',
+        });
         slot.empty().append($new);
     };
 
@@ -425,12 +441,6 @@ $(document).ready(() => {
         }
     });
 
-    $('#text-editor-modal').on('hidden.bs.modal', () => {
-        releaseListNoteLock(false);
-        stopListNoteHeartbeat();
-        listNoteSession = null;
-    });
-
     window.addEventListener('pagehide', () => {
         releaseListNoteLock(true);
     });
@@ -461,7 +471,11 @@ $(document).ready(() => {
         });
     };
 
-    $('#text-editor-modal').on('hidden.bs.modal', function (e) {
+    $('#text-editor-modal').on('hidden.bs.modal', function () {
+        releaseListNoteLock(false);
+        stopListNoteHeartbeat();
+        listNoteSession = null;
+
         // destroy text-area and editor
         tinymce.remove('#notes-area');
         $('#notes-area').remove();

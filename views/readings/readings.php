@@ -494,21 +494,10 @@ $renderFacetSection = static function (
                                 <div class="readings-title-right">
                                     <?php if ($pending_invitation !== null): ?>
                                         <small class="readings-title-action reading-list-invite-actions">
-                                            <form method="POST" action="<?= Url::to(['/library/accept-share']) ?>" class="reading-inline-form">
-                                                <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
-                                                <button type="submit" class="grey-link reading-inline-action-btn">
-                                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
-                                                    Accept
-                                                </button>
-                                            </form>
-                                            <form method="POST" action="<?= Url::to(['/library/reject-share']) ?>" class="reading-inline-form">
-                                                <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
-                                                <button type="submit" class="grey-link reading-inline-action-btn"
-                                                        onclick="return confirm('Reject the invitation to this list? You will not have access to it.');">
-                                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                                                    Reject
-                                                </button>
-                                            </form>
+                                            <?= $this->render('_reading_list_invite_forms', [
+                                                'reading_list_id' => (int) $current_reading_list->id,
+                                                'show_labels' => true,
+                                            ]) ?>
                                         </small>
                                     <?php elseif (! empty($can_save_current_list)): ?>
                                         <small class="readings-title-action">
@@ -546,6 +535,17 @@ $renderFacetSection = static function (
                                 </div>
                             <?php else: ?>
                             <div class="bip-toolbar-actions reading-list-header-actions">
+                            <?php
+                                // Shared by Edit / Duplicate modal openers
+                                $readingListModalDataAttrs = Html::renderTagAttributes([
+                                    'data-reading-list-title' => $current_reading_list->title ?? '',
+                                    'data-reading-list-description' => $current_reading_list->description ?? '',
+                                    'data-reading-list-slug' => $current_reading_list->slug ?? '',
+                                    'data-reading-list-cover' => $current_reading_list->getCoverImage(),
+                                    'data-reading-list-default-sort' => $current_reading_list->default_sort ?: 'year',
+                                    'data-reading-list-page-size' => (int) $current_reading_list->getEffectivePageSize(),
+                                ]);
+                            ?>
                             <?php if ($can_edit_list) : ?>
                                 <?php
                                     $isListPublic = ! empty($current_reading_list->is_public);
@@ -577,12 +577,7 @@ $renderFacetSection = static function (
                                             data-target="#new-reading-list-modal"
                                             data-mode="edit"
                                             data-reading-list-id="<?= $current_reading_list->id ?>"
-                                            data-reading-list-title="<?= Html::encode($current_reading_list->title) ?>"
-                                            data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
-                                            data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
-                                            data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
-                                            data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
-                                            data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
+                                            <?= $readingListModalDataAttrs ?>
                                             data-can-manage-sharing="<?= $can_manage_sharing ? '1' : '0' ?>"
                                             title="Edit current list"
                                             aria-label="Edit current list">
@@ -677,12 +672,7 @@ $renderFacetSection = static function (
                                             data-target="#new-reading-list-modal"
                                             data-mode="duplicate"
                                             data-source-reading-list-id="<?= (int) $current_reading_list->id ?>"
-                                            data-reading-list-title="<?= Html::encode($current_reading_list->title ?? '') ?>"
-                                            data-reading-list-description="<?= Html::encode($current_reading_list->description ?? '') ?>"
-                                            data-reading-list-slug="<?= Html::encode($current_reading_list->slug ?? '') ?>"
-                                            data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
-                                            data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
-                                            data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
+                                            <?= $readingListModalDataAttrs ?>
                                             title="Duplicate list"
                                             aria-label="Duplicate list">
                                         <i class="fa-solid fa-copy" aria-hidden="true"></i>

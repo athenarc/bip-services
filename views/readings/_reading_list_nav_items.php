@@ -97,25 +97,9 @@ foreach ($reading_lists as $reading_list) {
                 </span>
             <?php endif; ?>
             <?php if ($is_pending): ?>
-                <form method="POST" action="<?= Url::to(['/library/accept-share']) ?>" class="reading-inline-form">
-                    <input type="hidden" name="reading_list_id" value="<?= (int) $list_id ?>">
-                    <button type="submit"
-                            class="light-grey-link reading-inline-action-btn reading-list-invite-accept"
-                            title="Accept invitation"
-                            aria-label="Accept invitation">
-                        <i class="fa-solid fa-check" aria-hidden="true"></i>
-                    </button>
-                </form>
-                <form method="POST" action="<?= Url::to(['/library/reject-share']) ?>" class="reading-inline-form">
-                    <input type="hidden" name="reading_list_id" value="<?= (int) $list_id ?>">
-                    <button type="submit"
-                            class="light-grey-link reading-inline-action-btn reading-list-invite-reject"
-                            title="Reject invitation"
-                            aria-label="Reject invitation"
-                            onclick="return confirm('Reject the invitation to this list? You will not have access to it.');">
-                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    </button>
-                </form>
+                <?= $this->render('_reading_list_invite_forms', [
+                    'reading_list_id' => (int) $list_id,
+                ]) ?>
             <?php endif; ?>
             <?php if ($member_role !== null && ! $is_orphan): ?>
                 <?php

@@ -116,12 +116,6 @@ class ReadingsController extends BaseController {
             $owner_user_id = $current_reading_list->user_id;
 
             $default_sort = $current_reading_list->default_sort ?: 'year';
-            // Ad-hoc facet interaction via GET; membership is explicit (reading_list_papers).
-            $topics = Yii::$app->request->get('topics');
-            $tags = Yii::$app->request->get('tags');
-            $rd_status = Yii::$app->request->get('rd_status');
-            $accesses = Yii::$app->request->get('accesses');
-            $types = Yii::$app->request->get('types');
         } else {
             $owner_user_id = $viewer_user_id;
 
@@ -133,13 +127,14 @@ class ReadingsController extends BaseController {
             }
 
             $default_sort = 'bookmarked';
-
-            $topics = Yii::$app->request->get('topics');
-            $tags = Yii::$app->request->get('tags');
-            $rd_status = Yii::$app->request->get('rd_status');
-            $accesses = Yii::$app->request->get('accesses');
-            $types = Yii::$app->request->get('types');
         }
+
+        // Ad-hoc facet interaction via GET; membership is explicit (reading_list_papers).
+        $topics = Yii::$app->request->get('topics');
+        $tags = Yii::$app->request->get('tags');
+        $rd_status = Yii::$app->request->get('rd_status');
+        $accesses = Yii::$app->request->get('accesses');
+        $types = Yii::$app->request->get('types');
 
         // Contents are hidden while an invitation to a non-public list is pending.
         $contents_locked = isset($current_reading_list) && ! $current_reading_list->can($viewer_user_id, ReadingList::PERM_VIEW);
@@ -1353,18 +1348,21 @@ class ReadingsController extends BaseController {
             'is_current_user' => (int) $list->user_id === (int) Yii::$app->user->id,
         ]];
 
+        $statusLabels = ReadingListShare::statusLabels();
+
         foreach ($shares as $share) {
             $statusDate = $share->responded_at ?: $share->created_at;
+            $statusLabel = $statusLabels[$share->status] ?? $share->status;
             $members[] = [
                 'share_id' => (int) $share->id,
                 'user_id' => (int) $share->user_id,
                 'username' => $usernames[(int) $share->user_id] ?? '',
                 'role' => $share->role,
                 'status' => $share->status,
-                'status_label' => ReadingListShare::statusLabels()[$share->status] ?? $share->status,
+                'status_label' => $statusLabel,
                 'status_title' => ($share->status === ReadingListShare::STATUS_PENDING
                         ? 'Invited by ' . ($usernames[(int) $share->invited_by_user_id] ?? '') . ' on '
-                        : (ReadingListShare::statusLabels()[$share->status] ?? '') . ' on ')
+                        : ($statusLabels[$share->status] ?? '') . ' on ')
                     . $formatter->asDatetime(strtotime((string) $statusDate), 'medium'),
                 'is_current_user' => (int) $share->user_id === (int) Yii::$app->user->id,
             ];
