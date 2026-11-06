@@ -757,6 +757,10 @@
     gap: 6px;
 }
 
+.readings-results-right.finder-ordering-wrap {
+    gap: 8px;
+}
+
 @media (max-width: 767px) {
     .readings-results-toolbar {
         flex-direction: column;

@@ -827,15 +827,19 @@ $renderFacetSection = static function (
                     'maxButtonCount' => 5,
                     'options' => ['class' => 'pagination bip-link-pager']
                 ]); ?><?php endif; ?></div>
-                <div class='col-md-4 col-sm-12 text-right readings-results-right'>
-                    <i class="fa-solid fa-arrow-down-wide-short"></i>
-                    <?php if (!empty($is_reordering)): ?>
-                        <span class="readings-reorder-sort-label">List order</span>
-                    <?php else: ?>
-                        <?= Html::dropDownList('sort', $sort_field, $orderings, [
-                            'id' => 'sort-dropdown',
-                        ]) ?>
-                    <?php endif; ?>
+                <div class='col-md-4 col-sm-12 text-right readings-results-right finder-ordering-wrap grey-text'>
+                    <div class="finder-ordering-control">
+                        <i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true" title="Order by"></i>
+                        <?php if (! empty($is_reordering)): ?>
+                            <span class="readings-reorder-sort-label">List order</span>
+                        <?php else: ?>
+                            <?= Html::dropDownList('sort', $sort_field, $orderings, [
+                                'id' => 'sort-dropdown',
+                                'class' => 'form-control finder-ordering-select',
+                                'aria-label' => 'Order results by',
+                            ]) ?>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
             <?php if (!empty($is_compact_reorder)): ?>
