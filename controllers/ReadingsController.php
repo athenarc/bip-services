@@ -1006,22 +1006,7 @@ class ReadingsController extends BaseController {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
 
-        $isBookmarked = UsersLikes::find()
-            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
-            ->exists();
-
-        if (! $isBookmarked) {
-            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
-        }
-
-        $paperExists = (new \yii\db\Query())
-            ->from('pmc_paper')
-            ->where(['internal_id' => $paper_id])
-            ->exists();
-
-        if (! $paperExists) {
-            throw new \yii\web\NotFoundHttpException('Paper not found.');
-        }
+        $this->requireBookmarkedPaper((int) $user_id, $paper_id);
 
         // papers added by admins also go to the owner's "All bookmarks"
         if ((int) $list->user_id !== (int) $user_id) {
@@ -1058,22 +1043,7 @@ class ReadingsController extends BaseController {
             throw new \yii\web\BadRequestHttpException('Title must be at most 100 characters.');
         }
 
-        $isBookmarked = UsersLikes::find()
-            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
-            ->exists();
-
-        if (! $isBookmarked) {
-            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
-        }
-
-        $paperExists = (new \yii\db\Query())
-            ->from('pmc_paper')
-            ->where(['internal_id' => $paper_id])
-            ->exists();
-
-        if (! $paperExists) {
-            throw new \yii\web\NotFoundHttpException('Paper not found.');
-        }
+        $this->requireBookmarkedPaper((int) $user_id, $paper_id);
 
         $reading_list = new ReadingList();
         $reading_list->user_id = $user_id;
@@ -1145,22 +1115,7 @@ class ReadingsController extends BaseController {
             throw new \yii\web\BadRequestHttpException('Invalid payload.');
         }
 
-        $isBookmarked = UsersLikes::find()
-            ->where(['user_id' => $user_id, 'paper_id' => $paper_id, 'showit' => true])
-            ->exists();
-
-        if (! $isBookmarked) {
-            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
-        }
-
-        $paperExists = (new \yii\db\Query())
-            ->from('pmc_paper')
-            ->where(['internal_id' => $paper_id])
-            ->exists();
-
-        if (! $paperExists) {
-            throw new \yii\web\NotFoundHttpException('Paper not found.');
-        }
+        $this->requireBookmarkedPaper((int) $user_id, $paper_id);
 
         $desired = array_values(array_unique(array_map('intval', $list_ids)));
         $desired = array_filter($desired, function ($id) { return $id > 0; });
@@ -1305,6 +1260,28 @@ class ReadingsController extends BaseController {
             'search_model' => $search_model,
             'results' => $results
         ]);
+    }
+
+    /**
+     * Ensure the paper exists and is in the user's bookmarks (All bookmarks / showit).
+     */
+    private function requireBookmarkedPaper(int $userId, int $paperId): void {
+        $isBookmarked = UsersLikes::find()
+            ->where(['user_id' => $userId, 'paper_id' => $paperId, 'showit' => true])
+            ->exists();
+
+        if (! $isBookmarked) {
+            throw new \yii\web\BadRequestHttpException('Paper must be bookmarked before adding to a reading list.');
+        }
+
+        $paperExists = (new \yii\db\Query())
+            ->from('pmc_paper')
+            ->where(['internal_id' => $paperId])
+            ->exists();
+
+        if (! $paperExists) {
+            throw new \yii\web\NotFoundHttpException('Paper not found.');
+        }
     }
 
     //####################################################################################################################
