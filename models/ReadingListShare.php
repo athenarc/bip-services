@@ -45,19 +45,51 @@ class ReadingListShare extends \yii\db\ActiveRecord {
         ];
     }
 
-    /** @return string[] roles that can be granted through sharing */
-    public static function assignableRoles(): array {
-        return [self::ROLE_ADMIN, self::ROLE_CURATOR, self::ROLE_VIEWER];
+    /**
+     * Role catalog (single source of truth for labels, icons, hover text, assignability).
+     *
+     * @return array<string, array{label: string, icon: string, description: string, assignable: bool}>
+     */
+    public static function roles(): array {
+        return [
+            self::ROLE_OWNER => [
+                'label' => 'Owner',
+                'icon' => 'fa-crown',
+                'description' => 'You own this list — full control (edit, share, delete, duplicate).',
+                'assignable' => false, // virtual; never stored on share rows
+            ],
+            self::ROLE_ADMIN => [
+                'label' => 'Admin',
+                'icon' => 'fa-user-shield',
+                'description' => 'Can edit the list and manage sharing.',
+                'assignable' => true,
+            ],
+            self::ROLE_CURATOR => [
+                'label' => 'Curator',
+                'icon' => 'fa-user-pen',
+                'description' => 'Can view the list and edit shared list notes.',
+                'assignable' => true,
+            ],
+            self::ROLE_VIEWER => [
+                'label' => 'Viewer',
+                'icon' => 'fa-eye',
+                'description' => 'Can view the list and its shared notes.',
+                'assignable' => true,
+            ],
+        ];
     }
 
-    /** @return array<string, string> */
+    /** @return string[] roles that can be granted through sharing */
+    public static function assignableRoles(): array {
+        return array_keys(array_filter(
+            self::roles(),
+            static fn (array $role): bool => $role['assignable']
+        ));
+    }
+
+    /** @return array<string, string> role id => label */
     public static function roleLabels(): array {
-        return [
-            self::ROLE_OWNER => 'Owner',
-            self::ROLE_ADMIN => 'Admin',
-            self::ROLE_CURATOR => 'Curator',
-            self::ROLE_VIEWER => 'Viewer',
-        ];
+        return array_map(static fn (array $role): string => $role['label'], self::roles());
     }
 
     /** @return array<string, string> */
@@ -73,18 +105,16 @@ class ReadingListShare extends \yii\db\ActiveRecord {
 
     /** Font Awesome icon used for a role in the sidebar / header. */
     public static function roleIcon(string $role): string {
-        $icons = [
-            self::ROLE_OWNER => 'fa-crown',
-            self::ROLE_ADMIN => 'fa-user-shield',
-            self::ROLE_CURATOR => 'fa-user-pen',
-            self::ROLE_VIEWER => 'fa-eye',
-        ];
-
-        return $icons[$role] ?? 'fa-user';
+        return self::roles()[$role]['icon'] ?? 'fa-user';
     }
 
     public static function roleLabel(?string $role): string {
-        return self::roleLabels()[$role] ?? '';
+        return self::roles()[$role]['label'] ?? '';
+    }
+
+    /** Short hover text explaining what a role can do. */
+    public static function roleDescription(?string $role): string {
+        return self::roles()[$role]['description'] ?? '';
     }
 
     public function getReadingList() {

@@ -471,14 +471,6 @@ $renderFacetSection = static function (
                                 <span class="readings-title-main">
                                     <span class="readings-title-text">
                                         <?= Html::encode($current_reading_list->title) ?>
-                                        <?php if ($is_list_member && $viewer_role !== null): ?>
-                                            <?php $roleBadgeTitle = 'Your role in this shared list: ' . \app\models\ReadingListShare::roleLabel($viewer_role); ?>
-                                            <span class="light-grey-link reading-list-role-icon"
-                                                  title="<?= Html::encode($roleBadgeTitle) ?>"
-                                                  aria-label="<?= Html::encode($roleBadgeTitle) ?>">
-                                                <i class="fa-solid <?= \app\models\ReadingListShare::roleIcon($viewer_role) ?> fa-2xs" aria-hidden="true"></i>
-                                            </span>
-                                        <?php endif; ?>
                                     </span>
                                     <?php if (! $edit_perm && $current_reading_list_owner_label !== null): ?>
                                         <small class="readings-title-action readings-title-byline grey-text">
@@ -486,37 +478,16 @@ $renderFacetSection = static function (
                                         </small>
                                     <?php endif; ?>
                                 </span>
-                                <div class="readings-title-right">
-                                    <?php if ($pending_invitation !== null): ?>
+                                <?php if ($pending_invitation !== null): ?>
+                                    <div class="readings-title-right">
                                         <small class="readings-title-action reading-list-invite-actions">
                                             <?= $this->render('_reading_list_invite_forms', [
                                                 'reading_list_id' => (int) $current_reading_list->id,
                                                 'show_labels' => true,
                                             ]) ?>
                                         </small>
-                                    <?php elseif (! empty($can_save_current_list)): ?>
-                                        <small class="readings-title-action">
-                                            <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-inline-form">
-                                                <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
-                                                <button type="submit" class="grey-link reading-inline-action-btn">
-                                                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                                                    Add to saved
-                                                </button>
-                                            </form>
-                                        </small>
-                                    <?php elseif (! empty($is_current_list_saved)): ?>
-                                        <small class="readings-title-action">
-                                            <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-inline-form">
-                                                <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
-                                                <button type="submit" class="grey-link reading-inline-action-btn"
-                                                        <?php if ($is_list_member): ?>onclick="return confirm('Remove this shared list from your saved lists? You will lose access to it and need a new invitation to get it back.');"<?php endif; ?>>
-                                                    <i class="fa-solid fa-minus" aria-hidden="true"></i>
-                                                    Remove from saved
-                                                </button>
-                                            </form>
-                                        </small>
-                                    <?php endif; ?>
-                                </div>
+                                    </div>
+                                <?php endif; ?>
                                 <input id='current_reading_list_id' name='current_reading_list_id' value='<?= $current_reading_list->id ?>' type='hidden'/>
                             </h1>
                             <?php if ($contents_locked): ?>
@@ -540,6 +511,20 @@ $renderFacetSection = static function (
                                     'data-reading-list-page-size' => (int) $current_reading_list->getEffectivePageSize(),
                                 ]);
                             ?>
+                            <?php if ($viewer_role !== null): ?>
+                                <?php
+                                    $roleBadgeLabel = \app\models\ReadingListShare::roleLabel($viewer_role);
+                                    $roleBadgeTitle = \app\models\ReadingListShare::roleDescription($viewer_role);
+                                ?>
+                                <span class="bip-toolbar-btn-wrap reading-list-toolbar-role-wrap">
+                                    <span class="reading-list-toolbar-role"
+                                          title="<?= Html::encode($roleBadgeTitle) ?>"
+                                          aria-label="<?= Html::encode($roleBadgeLabel . ': ' . $roleBadgeTitle) ?>">
+                                        <i class="fa-solid <?= \app\models\ReadingListShare::roleIcon($viewer_role) ?>" aria-hidden="true"></i>
+                                        <span class="reading-list-toolbar-role-label"><?= Html::encode($roleBadgeLabel) ?></span>
+                                    </span>
+                                </span>
+                            <?php endif; ?>
                             <?php if ($can_edit_list) : ?>
                                 <?php
                                     $isListPublic = ! empty($current_reading_list->is_public);
@@ -684,6 +669,34 @@ $renderFacetSection = static function (
                                         <i class="fa-solid fa-trash" aria-hidden="true"></i>
                                         <span class="finder-toolbar-btn-label">Delete list</span>
                                     </a>
+                                </span>
+                            <?php endif; ?>
+                            <?php if (! empty($can_save_current_list)): ?>
+                                <span class="bip-toolbar-btn-wrap">
+                                    <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-list-toolbar-form">
+                                        <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
+                                        <button type="submit"
+                                                class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
+                                                title="Add this list to your saved lists"
+                                                aria-label="Add this list to your saved lists">
+                                            <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+                                            <span class="finder-toolbar-btn-label">Add to saved</span>
+                                        </button>
+                                    </form>
+                                </span>
+                            <?php elseif (! empty($is_current_list_saved)): ?>
+                                <span class="bip-toolbar-btn-wrap">
+                                    <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-list-toolbar-form">
+                                        <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
+                                        <button type="submit"
+                                                class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
+                                                title="Remove this list from your saved lists"
+                                                aria-label="Remove this list from your saved lists"
+                                                <?php if ($is_list_member): ?>onclick="return confirm('Remove this shared list from your saved lists? You will lose access to it and need a new invitation to get it back.');"<?php endif; ?>>
+                                            <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+                                            <span class="finder-toolbar-btn-label">Remove from saved</span>
+                                        </button>
+                                    </form>
                                 </span>
                             <?php endif; ?>
                             </div>
