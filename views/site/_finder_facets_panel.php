@@ -203,9 +203,17 @@ $renderCheckboxFacet = static function (string $name, string $title, string $ico
         }
         if (! empty($annotation_options)) {
             $selectedAnnotations = array_map('strval', (array) $model->annotations);
+            $selectedAnnotationValues = \app\models\SearchForm::normalizeAnnotationValues(
+                $model->annotation_values ?? []
+            );
+            $selectedValuesByType = [];
+            foreach ($selectedAnnotationValues as $raw) {
+                [$tid, $lab] = explode('|', $raw, 2);
+                $selectedValuesByType[(string) $tid][] = $raw;
+            }
             $annHasSelection = count(array_filter($selectedAnnotations, static function ($v) use ($annotation_options) {
                 return array_key_exists($v, $annotation_options);
-            })) > 0;
+            })) > 0 || ! empty($selectedAnnotationValues);
             ?>
             <div class="facet-row facet-row-annotations" data-counts-facet="annotations">
                 <div class="facet-header">
@@ -221,36 +229,78 @@ $renderCheckboxFacet = static function (string $name, string $title, string $ico
                     <?php foreach ($annotation_options as $value => $label):
                         $valueStr = (string) $value;
                         $isChecked = in_array($valueStr, $selectedAnnotations, true);
+                        $typeSelectedValues = $selectedValuesByType[$valueStr] ?? [];
+                        $isExpanded = ! empty($typeSelectedValues);
                         $itemId = 'finder-facet-annotations-' . preg_replace('/\W+/', '_', $valueStr);
                         $inputId = $itemId . '-i';
                         ?>
-                        <div id="<?= Html::encode($itemId) ?>"
-                             class="facet-item<?= $isChecked ? ' is-checked' : '' ?>"
-                             role="button"
-                             tabindex="0"
-                             data-facet="annotations"
-                             data-value="<?= Html::encode($valueStr) ?>"
-                             data-label="<?= Html::encode($label) ?>"
-                             aria-pressed="<?= $isChecked ? 'true' : 'false' ?>">
-                            <div class="facet-checkbox-col">
-                                <input type="checkbox" class="facet-checkbox" <?= $isChecked ? 'checked="checked" ' : '' ?>tabindex="-1" aria-hidden="true" />
-                                <input id="<?= Html::encode($inputId) ?>"
-                                       type="hidden"
-                                       name="annotations[]"
-                                       value="<?= Html::encode($valueStr) ?>"
-                                       <?= $isChecked ? '' : 'disabled="disabled"' ?> />
+                        <div class="facet-annotation-group" data-annotation-type="<?= Html::encode($valueStr) ?>">
+                            <div id="<?= Html::encode($itemId) ?>"
+                                 class="facet-item<?= $isChecked ? ' is-checked' : '' ?>"
+                                 role="button"
+                                 tabindex="0"
+                                 data-facet="annotations"
+                                 data-value="<?= Html::encode($valueStr) ?>"
+                                 data-label="<?= Html::encode($label) ?>"
+                                 aria-pressed="<?= $isChecked ? 'true' : 'false' ?>">
+                                <div class="facet-checkbox-col">
+                                    <input type="checkbox" class="facet-checkbox" <?= $isChecked ? 'checked="checked" ' : '' ?>tabindex="-1" aria-hidden="true" />
+                                    <input id="<?= Html::encode($inputId) ?>"
+                                           type="hidden"
+                                           name="annotations[]"
+                                           value="<?= Html::encode($valueStr) ?>"
+                                           <?= $isChecked ? '' : 'disabled="disabled"' ?> />
+                                </div>
+                                <div class="facet-item-content">
+                                    <span class="facet-item-label"><?= Html::encode($label) ?></span>
+                                    <span class="facet-item-meta">
+                                        <button type="button"
+                                                class="facet-item-expand-btn js-annotation-type-expand<?= $isExpanded ? ' is-expanded' : '' ?>"
+                                                title="<?= $isExpanded ? 'Collapse' : 'Expand' ?> top <?= Html::encode($label) ?>"
+                                                aria-label="<?= $isExpanded ? 'Collapse' : 'Expand' ?> top <?= Html::encode($label) ?>"
+                                                aria-expanded="<?= $isExpanded ? 'true' : 'false' ?>">
+                                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button"
+                                                class="facet-item-viz-btn js-annotation-top-chart"
+                                                title="Top annotations chart"
+                                                aria-label="Show top <?= Html::encode($label) ?> chart">
+                                            <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+                                        </button>
+                                        <span class="facet-item-count" aria-hidden="true"></span>
+                                    </span>
+                                </div>
                             </div>
-                            <div class="facet-item-content">
-                                <span class="facet-item-label"><?= Html::encode($label) ?></span>
-                                <span class="facet-item-meta">
-                                    <button type="button"
-                                            class="facet-item-viz-btn js-annotation-top-chart"
-                                            title="Top annotations"
-                                            aria-label="Show top <?= Html::encode($label) ?>">
-                                        <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
-                                    </button>
-                                    <span class="facet-item-count" aria-hidden="true"></span>
-                                </span>
+                            <div class="facet-annotation-children<?= $isExpanded ? ' is-open' : '' ?>"
+                                 data-type-id="<?= Html::encode($valueStr) ?>"
+                                 data-loaded="0"
+                                 <?= $isExpanded ? '' : 'hidden' ?>>
+                                <?php foreach ($typeSelectedValues as $rawVal):
+                                    $lab = explode('|', $rawVal, 2)[1] ?? $rawVal;
+                                    $childId = 'finder-facet-annval-' . preg_replace('/\W+/', '_', $rawVal);
+                                    ?>
+                                    <div class="facet-item facet-item-nested is-checked"
+                                         role="button"
+                                         tabindex="0"
+                                         data-facet="annotation_values"
+                                         data-value="<?= Html::encode($rawVal) ?>"
+                                         data-label="<?= Html::encode($lab) ?>"
+                                         aria-pressed="true">
+                                        <div class="facet-checkbox-col">
+                                            <input type="checkbox" class="facet-checkbox" checked="checked" tabindex="-1" aria-hidden="true" />
+                                            <input id="<?= Html::encode($childId) ?>"
+                                                   type="hidden"
+                                                   name="annotation_values[]"
+                                                   value="<?= Html::encode($rawVal) ?>" />
+                                        </div>
+                                        <div class="facet-item-content">
+                                            <span class="facet-item-label"><?= Html::encode($lab) ?></span>
+                                            <span class="facet-item-meta">
+                                                <span class="facet-item-count" aria-hidden="true"></span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
                             </div>
                         </div>
                     <?php endforeach; ?>

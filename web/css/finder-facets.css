@@ -846,6 +846,72 @@
     margin-bottom: 4px;
 }
 
+/* Expandable annotation type → enrichment value children */
+#finder-facets-panel .facet-annotation-group {
+    display: block;
+}
+
+#finder-facets-panel .facet-item-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, transform 0.2s ease;
+}
+
+#finder-facets-panel .facet-item-expand-btn:hover,
+#finder-facets-panel .facet-item-expand-btn:focus {
+    color: var(--main-color);
+    background: color-mix(in srgb, var(--main-color) 12%, transparent);
+    outline: none;
+}
+
+#finder-facets-panel .facet-item-expand-btn.is-expanded {
+    color: var(--main-color);
+    transform: rotate(90deg);
+}
+
+#finder-facets-panel .facet-item-expand-btn i {
+    font-size: 11px;
+    line-height: 1;
+}
+
+#finder-facets-panel .facet-annotation-children {
+    display: none;
+    padding: 2px 0 6px 18px;
+    margin: 0 0 2px;
+    border-left: 2px solid #e2e8f0;
+    margin-left: 14px;
+}
+
+#finder-facets-panel .facet-annotation-children.is-open {
+    display: block;
+}
+
+#finder-facets-panel .facet-item-nested {
+    padding-left: 2px;
+}
+
+#finder-facets-panel .facet-item-nested .facet-item-label {
+    font-size: 12px;
+    font-weight: 450;
+}
+
+#finder-facets-panel .facet-annotation-children .facet-loading,
+#finder-facets-panel .facet-annotation-children .empty-facet-msg {
+    display: block;
+    padding: 6px 4px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
 #top-annotations-modal .modal-body {
     overflow: hidden;
 }

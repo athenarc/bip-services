@@ -313,6 +313,14 @@ class Spaces extends \yii\db\ActiveRecord {
             }
         }
 
+        // Specific enrichment labels: "typeId|label"
+        if (array_key_exists('annotation_values', $post_request_array)) {
+            $post_values = array_values(array_filter(
+                is_array($post_request_array['annotation_values']) ? $post_request_array['annotation_values'] : []
+            ));
+            $get_request_array['annotation_values'] = empty($post_values) ? [''] : $post_values;
+        }
+
         return $get_request_array;
     }
 
@@ -550,6 +558,18 @@ class Spaces extends \yii\db\ActiveRecord {
         // Get annotations and provided_by from prepareForRequest() (already parsed)
         $search_params['annotations'] = $space_model->selected_annotations;
         $search_params['provided_by'] = $space_model->provided_by;
+
+        // Specific enrichment labels selected under expanded annotation types
+        $raw_annotation_values = $get_data_all['annotation_values'] ?? [];
+        if (! is_array($raw_annotation_values)) {
+            $raw_annotation_values = $raw_annotation_values !== '' && $raw_annotation_values !== null
+                ? [$raw_annotation_values]
+                : [];
+        }
+        if (count($raw_annotation_values) === 1 && $raw_annotation_values[0] === '') {
+            $raw_annotation_values = [];
+        }
+        $search_params['annotation_values'] = SearchForm::normalizeAnnotationValues($raw_annotation_values);
 
         return [
             $search_params,

@@ -151,6 +151,9 @@ class SiteController extends BaseController {
                     }
                     // annotations comes directly from the form (combines -1 for enable all and annotation IDs)
                     $post_request_array['annotations'] = array_values(array_filter($post_data_all['annotations'] ?? []));
+                    $post_request_array['annotation_values'] = array_values(array_filter(
+                        $post_data_all['annotation_values'] ?? []
+                    ));
                 }
             }
 
@@ -380,6 +383,43 @@ class SiteController extends BaseController {
                     'field' => 'annotations',
                     'options' => $options,
                     'has_more' => false,
+                ];
+            }
+
+            // Top enrichment labels for one annotation type (expanded sidebar row)
+            if ($field === 'annotation_values') {
+                $type_id = (int) Yii::$app->request->get('type_id', Yii::$app->request->post('type_id', 0));
+                if ($type_id < 1 || ! $space_model) {
+                    return [
+                        'success' => true,
+                        'field' => 'annotation_values',
+                        'type_id' => $type_id,
+                        'options' => [],
+                        'has_more' => false,
+                    ];
+                }
+
+                $facet = $search_model->getAnnotationsFacet($limit + 1, $type_id);
+                $counts = $facet['counts'] ?? [];
+                $has_more = count($counts) > $limit;
+                if ($has_more) {
+                    $counts = array_slice($counts, 0, $limit, true);
+                }
+                $options = [];
+                foreach ($counts as $label => $count) {
+                    $options[] = [
+                        'value' => $type_id . '|' . $label,
+                        'label' => (string) $label,
+                        'count' => (int) $count,
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => 'annotation_values',
+                    'type_id' => $type_id,
+                    'options' => $options,
+                    'has_more' => $has_more,
                 ];
             }
 
@@ -2701,6 +2741,7 @@ class SiteController extends BaseController {
             $search_params['annotations'] ?? [],
             $space_model
         );
+        $search_model->annotation_values = $search_params['annotation_values'] ?? [];
 
         return [
             $search_model,
