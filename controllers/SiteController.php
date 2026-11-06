@@ -354,6 +354,35 @@ class SiteController extends BaseController {
                 ];
             }
 
+            if ($field === 'annotations') {
+                if (! $space_model || empty($space_model->facetAnnotations)) {
+                    return [
+                        'success' => true,
+                        'field' => 'annotations',
+                        'options' => [],
+                        'has_more' => false,
+                    ];
+                }
+
+                $facet = $search_model->getAnnotationTypeFacetCounts();
+                $options = [];
+                foreach ($space_model->facetAnnotations as $annotation) {
+                    $key = (string) (int) $annotation->id;
+                    $options[] = [
+                        'value' => $key,
+                        'label' => (string) ($annotation->display_name_plural ?? $annotation->name),
+                        'count' => (int) ($facet['counts'][$key] ?? 0),
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => 'annotations',
+                    'options' => $options,
+                    'has_more' => false,
+                ];
+            }
+
             return [
                 'success' => false,
                 'error' => 'Unsupported facet field.',
@@ -537,15 +566,55 @@ class SiteController extends BaseController {
     }
 
     /**
-     * Returns evolution data (counts and citations per year) for all annotations of a specific type
-     * filtered by the current search results.
+     * Returns top enrichment labels for an annotation type as JSON (for the facet chart modal).
      *
-     * This action is called when a user clicks on an annotation type in the search results.
-     * It shows how many papers with annotations of that type were published each year, filtered
-     * by the current search query (keywords, filters, space, etc.).
+     * Route: /site/get-top-annotations-chart
+     * Called from: web/js/annotationsInResults.js
      *
-     * Note: This differs from actionGetAnnotationEvolution() which returns data for
-     * ALL papers with an annotation (not filtered by search) and returns JSON instead of HTML.
+     * @return array{labels: string[], counts: int[], type_id: int, type_label: string}
+     * @throws \yii\base\Exception if annotation_type_id is missing
+     */
+    public function actionGetTopAnnotationsChart() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $annotation_type_id = Yii::$app->request->get('annotation_type_id');
+        if (! $annotation_type_id) {
+            throw new \yii\base\Exception('No annotation type ID is given');
+        }
+        $annotation_type_id = (int) $annotation_type_id;
+
+        [ $search_model, $space_model ] = $this->prepareSearchModels();
+
+        $limit = (int) Yii::$app->request->get('limit', 10);
+        if ($limit < 1) {
+            $limit = 10;
+        } elseif ($limit > 25) {
+            $limit = 25;
+        }
+
+        $annotations_result = $search_model->getAnnotationsFacet($limit, $annotation_type_id);
+        $counts = $annotations_result['counts'] ?? [];
+
+        $type_label = (string) Yii::$app->request->get('type_label', '');
+        if ($type_label === '' && $space_model) {
+            $map = $space_model->getFacetAnnotationMap();
+            $type_label = $map[$annotation_type_id] ?? ('Annotation type ' . $annotation_type_id);
+        }
+
+        return [
+            'type_id' => $annotation_type_id,
+            'type_label' => $type_label,
+            'labels' => array_map('strval', array_keys($counts)),
+            'counts' => array_map('intval', array_values($counts)),
+        ];
+    }
+
+    /**
+     * Returns evolution data (counts and citations per year) for a specific annotation
+     * label (or annotation type if no label) filtered by the current search results.
+     *
+     * Called when a user clicks a bar in the top-annotations chart. Pass annotation_label
+     * to scope to that enrichment (e.g. one disease); without it, falls back to the whole type.
      *
      * Route: /site/get-top-annotation-evolution
      * Called from: web/js/annotationsInResults.js
@@ -561,10 +630,20 @@ class SiteController extends BaseController {
         }
 
         $annotation_type_id = (int) $annotation_type_id;
+        $annotation_label = Yii::$app->request->get('annotation_label');
+        if ($annotation_label !== null) {
+            $annotation_label = trim((string) $annotation_label);
+            if ($annotation_label === '') {
+                $annotation_label = null;
+            }
+        }
 
         [ $search_model, $space_model ] = $this->prepareSearchModels();
 
-        [ $count_per_year, $citation_per_year ] = $search_model->getTopAnnotationEvolution($annotation_type_id);
+        [ $count_per_year, $citation_per_year ] = $search_model->getTopAnnotationEvolution(
+            $annotation_type_id,
+            $annotation_label
+        );
 
         return $this->renderPartial('annotation_evolution', [
             'count_per_year' => $count_per_year,

@@ -12,7 +12,6 @@ $(document).ready(() => {
                 $('#summary-modal').modal('hide');
             }
             $('#researcher_panel').hide();
-            $('#annotation-expand-controls').hide();
             $('#synonyms').hide();
 
             // Reset annotation type filter dropdown to 'all' on new search

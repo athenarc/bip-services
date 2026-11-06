@@ -156,3 +156,124 @@
 .bip-service-search #results_set {
     margin-top: 8px;
 }
+
+/* Synonym expansion suggestions */
+.synonyms-panel {
+    margin-top: 15px;
+}
+
+.synonyms-panel .panel {
+    border-radius: var(--bip-radius-panel, 10px);
+    border-color: #e5e7eb;
+    box-shadow: none;
+}
+
+.synonyms-panel .panel-body {
+    padding: 14px 16px;
+}
+
+.synonyms-panel-body {
+    text-align: left;
+}
+
+.synonyms-expansion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.synonyms-expansion-spaced {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #eee;
+}
+
+.synonyms-bang {
+    flex: 0 0 auto;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.6em;
+    margin-right: -10px;
+    font-size: 3.75rem;
+    font-weight: 800;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 2.5px var(--main-color, #278f89);
+    text-stroke: 2.5px var(--main-color, #278f89);
+    transform: scale(1.2, 1.35);
+    transform-origin: center;
+    paint-order: stroke fill;
+}
+
+@supports not (-webkit-text-stroke: 2px black) {
+    .synonyms-bang {
+        color: var(--main-color, #278f89);
+        background: transparent;
+        border: 2.5px solid var(--main-color, #278f89);
+        border-radius: var(--bip-radius-panel, 10px);
+        font-size: 2.25rem;
+        min-width: 2.5rem;
+        padding: 0 0.45rem;
+        transform: none;
+    }
+}
+
+.synonyms-expansion-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.synonyms-message {
+    margin: 0 0 6px;
+    color: #555;
+    line-height: 1.4;
+}
+
+.synonyms-message strong {
+    color: var(--main-color, #278f89);
+    font-weight: 600;
+}
+
+.synonyms-query {
+    margin: 0;
+    color: #333;
+    font-style: italic;
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.synonyms-expansion-action {
+    flex: 0 0 auto;
+}
+
+.synonyms-panel .expand-search-btn {
+    border-radius: var(--bip-radius-panel, 10px);
+    white-space: nowrap;
+    padding: 6px 14px;
+}
+
+@media (max-width: 575px) {
+    .synonyms-expansion {
+        flex-wrap: wrap;
+        gap: 10px 14px;
+    }
+
+    .synonyms-bang {
+        align-self: center;
+        font-size: 3rem;
+        transform: scale(1.15, 1.25);
+    }
+
+    .synonyms-expansion-main {
+        flex: 1 1 calc(100% - 3.5rem);
+    }
+
+    .synonyms-expansion-action {
+        flex: 1 1 100%;
+        display: flex;
+        justify-content: flex-end;
+    }
+}

@@ -4,7 +4,6 @@ use app\assets\TinyColorAsset;
 use app\components\CustomBootstrapModal;
 use app\components\SummaryPanel;
 use app\components\Synonyms;
-use app\components\TopAnnotationsItem;
 use app\models\SearchForm;
 use app\models\SummaryUsage;
 use yii\bootstrap\Modal;
@@ -69,7 +68,10 @@ $this->registerJsFile('@web/js/topicsInResults.js', [
     'position' => View::POS_END,
     'depends' => [\yii\web\JqueryAsset::className(), \app\assets\AppAsset::className()],
 ]);
-$this->registerJsFile('@web/js/annotationsInResults.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/annotationsInResults.js', [
+    'position' => View::POS_END,
+    'depends' => [\yii\web\JqueryAsset::className(), \app\assets\AppAsset::className()],
+]);
 $this->registerJsFile('@web/js/summarize.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/likeDislikeRecords.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 
@@ -246,10 +248,6 @@ if ($in_space) {
                             <?php endif; ?>
 
                             <?php if (! empty($results['rows'])): ?>
-                                <?php if ($in_space): ?>
-                                    <?= TopAnnotationsItem::widget(['space_url_suffix' => $space_model->url_suffix ?? null]) ?>
-                                <?php endif; ?>
-
                                 <?php
                                     $finderTotalCount = (int) $results['pagination']->totalCount;
                                     $finderPageSize = (int) $results['pagination']->pageSize;
@@ -273,6 +271,7 @@ if ($in_space) {
                                             'threshold' => $threshold,
                                             'aiModelLabel' => $aiModelLabel,
                                             'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                                            'showExpandAnnotations' => $in_space && ! empty($space_model->getEnabledAnnotationMap()),
                                         ]) ?>
                                     </div>
 
@@ -283,21 +282,6 @@ if ($in_space) {
                                         ]) ?>
                                     </div>
                                 </div>
-
-                                <?php if ($in_space): ?>
-                                    <?php
-                                        $annotation_ids = array_keys($space_model->getEnabledAnnotationMap());
-                                    ?>
-                                    <?php if (! empty($annotation_ids)): ?>
-                                        <div id="annotation-expand-controls" class="row grey-text text-center" style="margin-bottom: 10px;">
-                                            <div class="col-xs-12" style="display: flex; align-items: center; justify-content: center;">
-                                                <button type="button" class="btn btn-default btn-xs grey-link" id="expand-collapse-all-annotations" onclick="toggleAllAnnotations(); return false;">
-                                                    <i class="fa fa-chevron-down" aria-hidden="true" id="expand-collapse-all-icon"></i> <span id="expand-collapse-all-text">Expand all annotations</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    <?php endif; ?>
-                                <?php endif; ?>
                             <?php else: ?>
                                 <div id="results_hdr" class="row finder-results-hdr">
                                     <div class="col-xs-4 text-left results-header finder-results-count-wrap">
@@ -311,6 +295,7 @@ if ($in_space) {
                                             'threshold' => \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40,
                                             'aiModelLabel' => SummaryUsage::currentAiModelLabel(),
                                             'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                                            'showExpandAnnotations' => $in_space && ! empty($space_model->getEnabledAnnotationMap()),
                                         ]) ?>
                                     </div>
                                     <div class="col-xs-4 text-right finder-ordering-wrap grey-text">
@@ -507,6 +492,8 @@ if ($in_space) {
             </div>
         </div>
     </div>
+
+    <?= $this->render('_top_annotations_modal') ?>
 
     <?= $this->render('_export_search_strategy_modal') ?>
     <?= $this->render('_save_results_to_library_modal', ['results' => $results, 'keywords' => $keywords]) ?>

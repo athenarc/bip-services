@@ -202,7 +202,61 @@ $renderCheckboxFacet = static function (string $name, string $title, string $ico
             }
         }
         if (! empty($annotation_options)) {
-            echo $renderCheckboxFacet('annotations', 'Show results with', 'fa-solid fa-tags', $annotation_options, (array) $model->annotations);
+            $selectedAnnotations = array_map('strval', (array) $model->annotations);
+            $annHasSelection = count(array_filter($selectedAnnotations, static function ($v) use ($annotation_options) {
+                return array_key_exists($v, $annotation_options);
+            })) > 0;
+            ?>
+            <div class="facet-row facet-row-annotations" data-counts-facet="annotations">
+                <div class="facet-header">
+                    <span class="facet-header-title">
+                        <i class="fa-solid fa-tags main-icon" aria-hidden="true"></i>
+                        <strong>Show results with</strong>
+                    </span>
+                    <?php if ($annHasSelection): ?>
+                        <button type="button" class="btn btn-xs facet-clear-btn js-finder-clear-facet" data-facet="annotations">clear <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    <?php endif; ?>
+                </div>
+                <div class="facet-items-list">
+                    <?php foreach ($annotation_options as $value => $label):
+                        $valueStr = (string) $value;
+                        $isChecked = in_array($valueStr, $selectedAnnotations, true);
+                        $itemId = 'finder-facet-annotations-' . preg_replace('/\W+/', '_', $valueStr);
+                        $inputId = $itemId . '-i';
+                        ?>
+                        <div id="<?= Html::encode($itemId) ?>"
+                             class="facet-item<?= $isChecked ? ' is-checked' : '' ?>"
+                             role="button"
+                             tabindex="0"
+                             data-facet="annotations"
+                             data-value="<?= Html::encode($valueStr) ?>"
+                             data-label="<?= Html::encode($label) ?>"
+                             aria-pressed="<?= $isChecked ? 'true' : 'false' ?>">
+                            <div class="facet-checkbox-col">
+                                <input type="checkbox" class="facet-checkbox" <?= $isChecked ? 'checked="checked" ' : '' ?>tabindex="-1" aria-hidden="true" />
+                                <input id="<?= Html::encode($inputId) ?>"
+                                       type="hidden"
+                                       name="annotations[]"
+                                       value="<?= Html::encode($valueStr) ?>"
+                                       <?= $isChecked ? '' : 'disabled="disabled"' ?> />
+                            </div>
+                            <div class="facet-item-content">
+                                <span class="facet-item-label"><?= Html::encode($label) ?></span>
+                                <span class="facet-item-meta">
+                                    <button type="button"
+                                            class="facet-item-viz-btn js-annotation-top-chart"
+                                            title="Top annotations"
+                                            aria-label="Show top <?= Html::encode($label) ?>">
+                                        <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+                                    </button>
+                                    <span class="facet-item-count" aria-hidden="true"></span>
+                                </span>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php
         }
         ?>
     <?php endif; ?>

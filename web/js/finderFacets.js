@@ -48,9 +48,15 @@
     }
 
     function currentQueryString() {
-        // Keep facet requests aligned with current Finder URL/form state.
-        const formData = $('#search-form').serialize();
-        return formData || window.location.search.replace(/^\?/, '');
+        // Use the results URL, not form serialize. Empty clear-tokens like type[0]=
+        // (which override space defaults) are in the URL but dropped by serialize(),
+        // which would re-apply space type/is_oa defaults and disagree with the hit count.
+        let params = window.location.search.replace(/^\?/, '');
+        const space = $('#space_url_suffix').val();
+        if (space && !/(?:^|&)space_url_suffix=/.test(params)) {
+            params += (params ? '&' : '') + 'space_url_suffix=' + encodeURIComponent(space);
+        }
+        return params;
     }
 
     function renderItems(facet, options, selectedMap) {
@@ -283,7 +289,7 @@
             }
         });
 
-        ['type', 'is_oa'].forEach(facet => {
+        ['type', 'is_oa', 'annotations'].forEach(facet => {
             loadEnumCounts(facet);
         });
 
@@ -298,9 +304,9 @@
         });
 
         // Whole facet row is the hit target (including the decorative checkbox), like readings.
-        // Per-topic viz buttons are excluded so they can open the evolution modal instead.
+        // Per-value viz buttons are excluded so they can open their own modals instead.
         $(document).on('click', '#finder-facets-panel .facet-item[data-facet]', function (e) {
-            if ($(e.target).closest('.js-topic-evolution').length) {
+            if ($(e.target).closest('.js-topic-evolution, .js-annotation-top-chart').length) {
                 return;
             }
             e.preventDefault();
@@ -308,7 +314,7 @@
         });
 
         $(document).on('keydown', '#finder-facets-panel .facet-item[data-facet]', function (e) {
-            if ($(e.target).closest('.js-topic-evolution').length) {
+            if ($(e.target).closest('.js-topic-evolution, .js-annotation-top-chart').length) {
                 return;
             }
             if (e.key === 'Enter' || e.key === ' ') {

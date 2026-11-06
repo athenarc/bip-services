@@ -836,6 +836,52 @@
     outline: none;
 }
 
+/* Top-annotations chart modal (opened from facet viz buttons) */
+#top-annotations-modal .annotation-chart-hint {
+    margin: 0 0 12px;
+    font-size: 13px;
+}
+
+#top-annotations-modal .annotation-top-chart-wrap {
+    margin-bottom: 4px;
+}
+
+#top-annotations-modal .modal-body {
+    overflow: hidden;
+}
+
+#top-annotations-modal .annotation-viz-pane {
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 240ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+}
+
+#top-annotations-modal .annotation-viz-pane.is-exit-forward {
+    opacity: 0;
+    transform: translateX(-36px);
+}
+
+#top-annotations-modal .annotation-viz-pane.is-enter-forward {
+    opacity: 0;
+    transform: translateX(36px);
+}
+
+#top-annotations-modal .annotation-viz-pane.is-exit-back {
+    opacity: 0;
+    transform: translateX(36px);
+}
+
+#top-annotations-modal .annotation-viz-pane.is-enter-back {
+    opacity: 0;
+    transform: translateX(-36px);
+}
+
+#top-annotations-modal .annotation-viz-pane.is-visible {
+    opacity: 1;
+    transform: translateX(0);
+}
+
 #finder-facets-panel .facet-search-input {
     display: none;
     margin-bottom: 8px;

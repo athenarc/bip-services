@@ -1,119 +1,320 @@
+/* global appBaseUrl, render_horizontal_bar_plot */
 $(document).ready(() => {
+    let pendingModalHtml = null;
+    let pendingDirection = 'none';
+    let modalRequestId = 0;
+    let chartContext = null; // { typeId, typeLabel, labels, counts }
+    let transitionTimer = null;
+
+    const TRANSITION_MS = 280;
+
     function getQueryString() {
         let queryString = window.location.search;
-
-        // if no query string, do nothing
         if (!queryString) {
             return null;
         }
-
-        // get space name from hidden input field
         const space = $('#space_url_suffix').val();
-
-        // add space name to query string if it exists
-        queryString += (space) ? `&space_url_suffix=${space}` : '';
-
+        queryString += space ? `&space_url_suffix=${space}` : '';
         return queryString;
     }
 
-    // Flag to track if we should reset dropdown after annotations load (set on new search)
-    let shouldResetDropdown = false;
+    function loadingHtml() {
+        return '<div class="text-center" style="padding: 30px;"><i class="fa fa-spinner fa-spin fa-2x grey-text"></i><p class="grey-text" style="margin-top: 15px;">Loading visualization data...</p></div>';
+    }
 
-    function loadAnnotations(annotationTypeId = 'all') {
-        const queryString = getQueryString();
-        if (!queryString) {
+    function capitalize(text) {
+        const s = String(text || '');
+        return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+    }
+
+    function topChartTitle(typeLabel) {
+        return typeLabel ? `Top ${typeLabel} in results` : 'Top annotations in results';
+    }
+
+    function extractContentAndInlineScripts(html) {
+        const nodes = $.parseHTML(html, document, true) || [];
+        const contentNodes = [];
+        const inlineScripts = [];
+
+        nodes.forEach(node => {
+            if (node && node.nodeName && node.nodeName.toLowerCase() === 'script') {
+                if (!(node.getAttribute && node.getAttribute('src'))) {
+                    inlineScripts.push(node.textContent || node.innerText || '');
+                }
+                return;
+            }
+            contentNodes.push(node);
+        });
+
+        return { contentNodes, inlineScripts };
+    }
+
+    function resizeCharts($body) {
+        if (typeof Chart === 'undefined') {
+            return;
+        }
+        $body.find('canvas').each(function () {
+            const instance = typeof Chart.getChart === 'function' ? Chart.getChart(this) : null;
+            if (instance) {
+                instance.resize();
+            }
+        });
+    }
+
+    function mountPaneContent($pane, html) {
+        const { contentNodes, inlineScripts } = extractContentAndInlineScripts(html);
+        $pane.empty().append(contentNodes);
+        inlineScripts.forEach(code => {
+            if (code && String(code).trim() !== '') {
+                $.globalEval(code);
+            }
+        });
+    }
+
+    function fillAnnotationsModal(html, direction) {
+        const $body = $('#top-annotations-modal .modal-body');
+        const dir = direction === 'forward' || direction === 'back' ? direction : 'none';
+
+        if (transitionTimer) {
+            clearTimeout(transitionTimer);
+            transitionTimer = null;
+        }
+
+        const $current = $body.children('.annotation-viz-pane').first();
+
+        const mountIncoming = () => {
+            const $pane = $('<div class="annotation-viz-pane"></div>');
+            if (dir === 'forward') {
+                $pane.addClass('is-enter-forward');
+            } else if (dir === 'back') {
+                $pane.addClass('is-enter-back');
+            }
+            $body.empty().append($pane);
+            mountPaneContent($pane, html);
+
+            // Slide/fade in, then let Chart.js grow the bars.
+            requestAnimationFrame(() => {
+                $pane.addClass('is-visible')
+                    .removeClass('is-enter-forward is-enter-back');
+                setTimeout(() => resizeCharts($body), TRANSITION_MS + 40);
+            });
+        };
+
+        if ($current.length && dir !== 'none') {
+            $current
+                .removeClass('is-visible is-enter-forward is-enter-back')
+                .addClass(dir === 'forward' ? 'is-exit-forward' : 'is-exit-back');
+            transitionTimer = setTimeout(mountIncoming, TRANSITION_MS);
             return;
         }
 
-        // If shouldResetDropdown flag is set, force 'all' and reset dropdown
-        if (shouldResetDropdown) {
-            annotationTypeId = 'all';
-            const $dropdown = $('#annotation_type_filter');
-            if ($dropdown.length) {
-                $dropdown.val('all');
-            }
-            shouldResetDropdown = false; // Reset the flag
+        mountIncoming();
+    }
+
+    function openAnnotationsModal(title) {
+        pendingModalHtml = null;
+        pendingDirection = 'none';
+        $('#annotationModalLabel').text(title);
+        if (!$('#top-annotations-modal').hasClass('in')) {
+            $('#top-annotations-modal .modal-body').html(loadingHtml());
+            $('#top-annotations-modal').modal('show');
+            return;
+        }
+        // Keep current chart visible while the next view loads (smoother handoff).
+    }
+
+    function deliverModalHtml(html, requestId, direction) {
+        if (requestId !== modalRequestId) {
+            return;
+        }
+        const dir = direction || 'none';
+        if ($('#top-annotations-modal').hasClass('in')) {
+            pendingModalHtml = null;
+            pendingDirection = 'none';
+            fillAnnotationsModal(html, dir);
+            return;
+        }
+        pendingModalHtml = html;
+        pendingDirection = dir;
+    }
+
+    function deliverError(requestId) {
+        if (requestId !== modalRequestId) {
+            return;
+        }
+        deliverModalHtml('<p class="text-danger">Error loading data.</p>', requestId, 'none');
+    }
+
+    function buildTopChartHtml(data) {
+        const labels = data.labels || [];
+        const counts = data.counts || [];
+        if (!labels.length) {
+            return '<p class="grey-text" style="margin: 12px 0;">No annotations found for this type in the current results.</p>';
         }
 
-        const url = `${appBaseUrl}/site/get-top-annotations${queryString}`;
-        const data = annotationTypeId !== 'all' ? { annotation_type_id: annotationTypeId } : {};
+        return '<p class="grey-text annotation-chart-hint">Click a bar to view evolution charts for that annotation.</p>'
+            + '<div class="annotation-top-chart-wrap" style="position:relative; width:100%;">'
+            + '<canvas id="annotation-top-horizontal-bar"></canvas>'
+            + '</div>'
+            + `<script>
+                (function () {
+                    var labels = ${JSON.stringify(labels)};
+                    var counts = ${JSON.stringify(counts)};
+                    if (typeof render_horizontal_bar_plot !== 'function') {
+                        return;
+                    }
+                    var chart = render_horizontal_bar_plot(
+                        'annotation-top-horizontal-bar',
+                        labels,
+                        counts,
+                        'Papers',
+                        {
+                            xAxisLabel: 'Number of research products',
+                            highlightOnHover: true,
+                            onBarClick: function (idx, label) {
+                                // Flash the selected bar, then slide to evolution.
+                                try {
+                                    var ds = chart.data.datasets[0];
+                                    var main = (getComputedStyle(document.documentElement)
+                                        .getPropertyValue('--main-color') || '#278f89').trim();
+                                    ds.backgroundColor = labels.map(function (_, i) {
+                                        return i === idx ? main : 'rgba(148,163,184,0.25)';
+                                    });
+                                    ds.borderColor = labels.map(function (_, i) {
+                                        return i === idx ? main : 'rgba(148,163,184,0.35)';
+                                    });
+                                    chart.update();
+                                } catch (e) { /* ignore */ }
+                                setTimeout(function () {
+                                    $(document).trigger('annotation-chart:pick', {
+                                        name: label,
+                                        typeId: ${JSON.stringify(String(data.typeId))}
+                                    });
+                                }, 180);
+                            }
+                        }
+                    );
+                })();
+            <\/script>`;
+    }
+
+    function showTopAnnotationsChart(typeId, typeLabel) {
+        const queryString = getQueryString();
+        if (!queryString || !typeId) {
+            return;
+        }
+
+        const requestId = ++modalRequestId;
+        openAnnotationsModal(topChartTitle(typeLabel));
+        chartContext = { typeId: String(typeId), typeLabel: typeLabel || '' };
 
         $.ajax({
-            url: url,
+            url: `${appBaseUrl}/site/get-top-annotations-chart${queryString}`,
             type: 'GET',
-            data: data,
+            dataType: 'json',
+            data: {
+                annotation_type_id: typeId,
+                type_label: typeLabel || '',
+                limit: 10,
+            },
             success: function (data) {
-                // The response is the partial view with just the annotations pills
-                $('#top_annotations_in_results').html(data);
+                chartContext = {
+                    typeId: String(data.type_id || typeId),
+                    typeLabel: data.type_label || typeLabel || '',
+                    labels: data.labels || [],
+                    counts: data.counts || [],
+                };
+                deliverModalHtml(buildTopChartHtml(chartContext), requestId, 'none');
             },
             error: function (xhr, status, error) {
-                console.error('Error fetching annotations:', error);
+                console.error('Error fetching top annotations chart:', error);
+                deliverError(requestId);
             },
         });
     }
 
-    // Initial load - ensure dropdown is set to 'all'
-    (function () {
-        // Always set dropdown to 'all' on initial load
-        const $dropdown = $('#annotation_type_filter');
-        if ($dropdown.length) {
-            $dropdown.val('all');
-        }
-        loadAnnotations('all');
-    })();
-
-    // Listen for search form submission to set reset flag
-    // This ensures dropdown resets to 'all' after each new search
-    $(document).on('submit', '#search-form', function() {
-        shouldResetDropdown = true;
-    });
-
-    // Handle dropdown change (user explicitly selects a type)
-    $(document).on('change', '#annotation_type_filter', function () {
-        const selectedType = $(this).val() || 'all';
-        shouldResetDropdown = false; // User explicitly changed it, don't reset on next load
-        loadAnnotations(selectedType);
-    });
-
-    $(document).on('click', '.annotation-item', function () {
+    function showAnnotationEvolution(annotationName, typeId) {
         const queryString = getQueryString();
-        if (!queryString) {
+        if (!queryString || !typeId || !annotationName) {
             return;
         }
 
-        const annotationName = $(this).data('annotation-name');
-        const annotationTypeId = $(this).data('annotation-type-id');
-        const annotationNameCapitalized = annotationName.charAt(0).toUpperCase() + annotationName.slice(1);
+        const savedChartContext = chartContext;
+        const requestId = ++modalRequestId;
+        openAnnotationsModal(`Annotation evolution for "${capitalize(annotationName)}"`);
 
-        // Require annotation_type_id to be present
-        if (!annotationTypeId) {
-            console.error('Annotation type ID is required but not found');
-            alert('Please select a specific annotation type to view evolution data.');
-            return;
-        }
-
-        // Set modal title
-        $('#annotationModalLabel').text(`Annotation evolution for "${annotationNameCapitalized}"`);
-
-        // Show loading text
-        $('#top-annotations-modal .modal-body').text('Loading...');
-
-        // Perform AJAX request
         $.ajax({
             url: `${appBaseUrl}/site/get-top-annotation-evolution${queryString}`,
             type: 'GET',
-            data: { annotation_type_id: annotationTypeId },
+            data: {
+                annotation_type_id: typeId,
+                annotation_label: annotationName,
+            },
             success: function (data) {
-                $('#top-annotations-modal .modal-body').html(data);
+                let html = data;
+                if (savedChartContext) {
+                    const backLabel = $('<div>').text(savedChartContext.typeLabel || 'annotations').html();
+                    html = '<button type="button" class="btn btn-default btn-sm js-annotation-chart-back" style="margin-bottom: 12px;">'
+                        + '<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to top '
+                        + backLabel
+                        + '</button>'
+                        + html;
+                }
+                deliverModalHtml(html, requestId, 'forward');
             },
             error: function (xhr, status, error) {
-                console.error('Error fetching annotation details:', error);
-                $('#top-annotations-modal .modal-body').text('Error loading data.');
+                console.error('Error fetching annotation evolution:', error);
+                deliverError(requestId);
             },
         });
+    }
 
-        // Show the modal
-        $('#top-annotations-modal').modal('show');
+    $('#top-annotations-modal').on('shown.bs.modal', () => {
+        if (pendingModalHtml === null) {
+            return;
+        }
+        const html = pendingModalHtml;
+        const dir = pendingDirection;
+        pendingModalHtml = null;
+        pendingDirection = 'none';
+        fillAnnotationsModal(html, dir);
+    });
+
+    $('#top-annotations-modal').on('hidden.bs.modal', () => {
+        if (transitionTimer) {
+            clearTimeout(transitionTimer);
+            transitionTimer = null;
+        }
+        pendingModalHtml = null;
+        pendingDirection = 'none';
+        chartContext = null;
+        $('#top-annotations-modal .modal-body').empty();
+    });
+
+    $(document).on('click', '.js-annotation-top-chart', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const $item = $(this).closest('.facet-item');
+        showTopAnnotationsChart(
+            $item.data('value'),
+            $item.data('label') || $item.find('.facet-item-label').text()
+        );
+    });
+
+    $(document).on('annotation-chart:pick', function (e, payload) {
+        if (!payload || !payload.name || !payload.typeId) {
+            return;
+        }
+        showAnnotationEvolution(payload.name, payload.typeId);
+    });
+
+    $(document).on('click', '.js-annotation-chart-back', function (e) {
+        e.preventDefault();
+        if (!chartContext || !chartContext.typeId) {
+            return;
+        }
+        const requestId = ++modalRequestId;
+        openAnnotationsModal(topChartTitle(chartContext.typeLabel));
+        deliverModalHtml(buildTopChartHtml(chartContext), requestId, 'back');
     });
 });
-

@@ -3,7 +3,8 @@
 use yii\helpers\Html;
 
 /**
- * Center toolbar: summarize (optional) + export strategy + save to library.
+ * Center toolbar: summarize (optional) + export strategy + save to library
+ * + expand/collapse all annotations (spaces only).
  *
  * @var int $totalCount
  * @var array $rows Result rows for summarize paper ids (may be empty)
@@ -11,20 +12,24 @@ use yii\helpers\Html;
  * @var int|null $threshold
  * @var string|null $aiModelLabel
  * @var bool $showSummarize
+ * @var bool $showExpandAnnotations
  */
 
 $totalCount = (int) ($totalCount ?? 0);
 $rows = $rows ?? [];
 $keywords = $keywords ?? '';
 $showSummarize = ! empty($showSummarize);
+$showExpandAnnotations = ! empty($showExpandAnnotations);
 $hasResults = $totalCount > 0;
 
 $summarizeLabel = 'Summarize top results';
 $exportLabel = 'Export search strategy';
 $saveLabel = 'Save results to list';
+$expandAnnotationsLabel = 'Expand all annotations';
 
 $summarizeDisabledReason = $hasResults ? '' : 'No search results available to summarize.';
 $exportDisabledReason = $hasResults ? '' : 'No search results available to export.';
+$expandAnnotationsDisabledReason = $hasResults ? '' : 'No search results available to expand annotations.';
 if (! $hasResults) {
     $saveDisabledReason = 'No search results available to save.';
 } elseif ($totalCount >= 3000) {
@@ -74,4 +79,18 @@ if (! $hasResults) {
             <span class="finder-toolbar-btn-label"><?= Html::encode($saveLabel) ?></span>
         </button>
     </span>
+
+    <?php if ($showExpandAnnotations): ?>
+        <span class="finder-toolbar-btn-wrap bip-toolbar-btn-wrap"<?= $expandAnnotationsDisabledReason !== '' ? ' title="' . Html::encode($expandAnnotationsDisabledReason) . '"' : '' ?>>
+            <button type="button"
+                    id="expand-collapse-all-annotations"
+                    class="btn export-search-strategy-btn finder-toolbar-expand-btn expand-all-annotations-btn"
+                    aria-label="<?= Html::encode($expandAnnotationsLabel) ?>"
+                    onclick="toggleAllAnnotations(); return false;"
+                    <?= $expandAnnotationsDisabledReason !== '' ? 'disabled aria-disabled="true"' : '' ?>>
+                <i class="fa-solid fa-chevron-down" aria-hidden="true" id="expand-collapse-all-icon"></i>
+                <span class="finder-toolbar-btn-label" id="expand-collapse-all-text"><?= Html::encode($expandAnnotationsLabel) ?></span>
+            </button>
+        </span>
+    <?php endif; ?>
 </div>
