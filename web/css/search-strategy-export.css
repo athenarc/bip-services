@@ -124,6 +124,24 @@
     box-shadow: none;
 }
 
+/* Expand-all annotations: colored border + icon when annotations are expanded */
+.bip-toolbar-actions .expand-all-annotations-btn.is-active,
+.bip-toolbar-actions .expand-all-annotations-btn.is-active i {
+    color: var(--main-color, #278f89);
+}
+
+.bip-toolbar-actions .expand-all-annotations-btn.is-active {
+    border-color: var(--main-color, #278f89);
+    background-color: #f5f5f5;
+}
+
+.bip-toolbar-actions .expand-all-annotations-btn.is-active:hover,
+.bip-toolbar-actions .expand-all-annotations-btn.is-active:focus {
+    color: var(--main-color, #278f89);
+    border-color: var(--main-color, #278f89);
+    background-color: #fff;
+}
+
 @media (hover: none) {
     .bip-toolbar-actions .bip-toolbar-btn-wrap:hover .finder-toolbar-expand-btn,
     .bip-toolbar-actions .finder-toolbar-expand-btn:hover {

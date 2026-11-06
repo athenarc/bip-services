@@ -377,6 +377,7 @@ function toggleAllAnnotations() {
 
 // Function to update expand/collapse all button state
 function updateExpandCollapseAllButtonState() {
+    var button = document.getElementById('expand-collapse-all-annotations');
     var buttonText = document.getElementById('expand-collapse-all-text');
     var buttonIcon = document.getElementById('expand-collapse-all-icon');
     
@@ -411,12 +412,12 @@ function updateExpandCollapseAllButtonState() {
         return selectedTypes.indexOf(id) > -1;
     });
     
-    if (allExpanded) {
-        buttonText.textContent = 'Collapse all annotations';
-        buttonIcon.className = 'fa fa-chevron-up';
-    } else {
-        buttonText.textContent = 'Expand all annotations';
-        buttonIcon.className = 'fa fa-chevron-down';
+    var label = allExpanded ? 'Collapse all annotations' : 'Expand all annotations';
+    buttonText.textContent = label;
+    buttonIcon.className = allExpanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down';
+    if (button) {
+        button.setAttribute('aria-label', label);
+        button.classList.toggle('is-active', allExpanded);
     }
 }
 

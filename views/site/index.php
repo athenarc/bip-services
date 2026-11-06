@@ -273,6 +273,7 @@ if ($in_space) {
                                             'threshold' => $threshold,
                                             'aiModelLabel' => $aiModelLabel,
                                             'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                                            'showExpandAnnotations' => $in_space && ! empty($space_model->getEnabledAnnotationMap()),
                                         ]) ?>
                                     </div>
 
@@ -283,21 +284,6 @@ if ($in_space) {
                                         ]) ?>
                                     </div>
                                 </div>
-
-                                <?php if ($in_space): ?>
-                                    <?php
-                                        $annotation_ids = array_keys($space_model->getEnabledAnnotationMap());
-                                    ?>
-                                    <?php if (! empty($annotation_ids)): ?>
-                                        <div id="annotation-expand-controls" class="row grey-text text-center" style="margin-bottom: 10px;">
-                                            <div class="col-xs-12" style="display: flex; align-items: center; justify-content: center;">
-                                                <button type="button" class="btn btn-default btn-xs grey-link" id="expand-collapse-all-annotations" onclick="toggleAllAnnotations(); return false;">
-                                                    <i class="fa fa-chevron-down" aria-hidden="true" id="expand-collapse-all-icon"></i> <span id="expand-collapse-all-text">Expand all annotations</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    <?php endif; ?>
-                                <?php endif; ?>
                             <?php else: ?>
                                 <div id="results_hdr" class="row finder-results-hdr">
                                     <div class="col-xs-4 text-left results-header finder-results-count-wrap">
@@ -311,6 +297,7 @@ if ($in_space) {
                                             'threshold' => \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40,
                                             'aiModelLabel' => SummaryUsage::currentAiModelLabel(),
                                             'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                                            'showExpandAnnotations' => $in_space && ! empty($space_model->getEnabledAnnotationMap()),
                                         ]) ?>
                                     </div>
                                     <div class="col-xs-4 text-right finder-ordering-wrap grey-text">
