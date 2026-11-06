@@ -2558,29 +2558,14 @@ class SiteController extends BaseController {
 
         if (! Yii::$app->user->isGuest) {
             $viewerId = (int) Yii::$app->user->id;
-            $own_reading_lists = ReadingList::find()
-                ->where(['user_id' => $viewerId])
-                ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
-                ->all();
+            // own lists + lists shared with the viewer as admin
+            $own_reading_lists = ReadingList::findEditableBy($viewerId);
 
             if (! empty($rows) && ! empty($own_reading_lists)) {
                 $paperIds = array_map(static function ($row) {
                     return (int) $row['internal_id'];
                 }, $rows);
-                $membershipRows = (new \yii\db\Query())
-                    ->select(['rlp.paper_id', 'rlp.reading_list_id'])
-                    ->from(['rlp' => 'reading_list_papers'])
-                    ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
-                    ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewerId])
-                    ->all();
-
-                foreach ($membershipRows as $row) {
-                    $pid = (int) $row['paper_id'];
-                    if (! isset($paper_reading_list_ids[$pid])) {
-                        $paper_reading_list_ids[$pid] = [];
-                    }
-                    $paper_reading_list_ids[$pid][] = (int) $row['reading_list_id'];
-                }
+                $paper_reading_list_ids = ReadingListPaper::listIdsForPapersEditableBy($paperIds, $viewerId);
             }
         }
 

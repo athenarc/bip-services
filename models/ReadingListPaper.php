@@ -103,15 +103,58 @@ class ReadingListPaper extends \yii\db\ActiveRecord {
     }
 
     /**
-     * @return int[] reading list ids that contain the paper and belong to $userId
+     * @return int[] reading list ids that contain the paper and that $userId can edit
+     *               (own lists + lists shared with them as admin)
      */
-    public static function listIdsForPaperOwnedBy(int $paperId, int $userId) {
-        return array_map('intval', (new \yii\db\Query())
-            ->select('rlp.reading_list_id')
+    public static function listIdsForPaperEditableBy(int $paperId, int $userId) {
+        return self::listIdsForPapersEditableBy([$paperId], $userId)[$paperId] ?? [];
+    }
+
+    /**
+     * @param int[] $paperIds
+     * @return array<int, int[]> paper_id => reading list ids the user can edit that contain the paper
+     */
+    public static function listIdsForPapersEditableBy(array $paperIds, int $userId) {
+        $paperIds = array_values(array_filter(array_map('intval', $paperIds)));
+        if (empty($paperIds)) {
+            return [];
+        }
+
+        $adminListIds = (new \yii\db\Query())
+            ->select('reading_list_id')
+            ->from(ReadingListShare::tableName())
+            ->where([
+                'user_id' => $userId,
+                'role' => ReadingListShare::ROLE_ADMIN,
+                'status' => ReadingListShare::STATUS_ACCEPTED,
+            ]);
+
+        $rows = (new \yii\db\Query())
+            ->select(['rlp.paper_id', 'rlp.reading_list_id'])
             ->from(['rlp' => self::tableName()])
             ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
-            ->where(['rlp.paper_id' => $paperId, 'rl.user_id' => $userId])
-            ->column());
+            ->where(['rlp.paper_id' => $paperIds])
+            ->andWhere(['or', ['rl.user_id' => $userId], ['rl.id' => $adminListIds]])
+            ->all();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[(int) $row['paper_id']][] = (int) $row['reading_list_id'];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Make sure the list owner has the paper in their bookmarks ("All bookmarks"), so that the
+     * invariant "every list paper is an owner bookmark" holds when admins add papers.
+     */
+    public static function ensureOwnerBookmark(ReadingList $list, int $paperId): void {
+        \Yii::$app->db->createCommand(
+            'INSERT INTO users_likes (user_id, paper_id, showit, bookmarked_at) VALUES (:u, :p, 1, :now)'
+            . ' ON DUPLICATE KEY UPDATE bookmarked_at = IF(showit = 1, bookmarked_at, VALUES(bookmarked_at)), showit = 1',
+            [':u' => (int) $list->user_id, ':p' => $paperId, ':now' => date('Y-m-d H:i:s')]
+        )->execute();
     }
 
     /**

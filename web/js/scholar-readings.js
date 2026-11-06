@@ -429,7 +429,7 @@ $(document).ready(() => {
                     $btn.find('.finder-toolbar-btn-label').text('Make private');
                 } else {
                     $icon.removeClass('fa-lock-open').addClass('fa-lock');
-                    const title = 'This reading list is only visible to you (Click to make public)';
+                    const title = 'This reading list is private: only you and the members it is shared with can see it (Click to make public)';
                     $btn.attr('title', title).attr('data-original-title', title).attr('aria-label', title);
                     $btn.removeClass('is-public').addClass('is-private');
                     $btn.find('.finder-toolbar-btn-label').text('Make public');

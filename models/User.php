@@ -148,6 +148,33 @@ class User extends ActiveRecord implements \yii\web\IdentityInterface {
         return static::findOne(['username' => $username]);
     }
 
+    /**
+     * Map of user id => username (missing users fall back to "user_<id>").
+     *
+     * @param int[] $userIds
+     * @return array<int, string>
+     */
+    public static function usernamesByIds(array $userIds): array {
+        $userIds = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if (empty($userIds)) {
+            return [];
+        }
+
+        $found = (new \yii\db\Query())
+            ->select(['username', 'id'])
+            ->from(self::tableName())
+            ->where(['id' => $userIds])
+            ->indexBy('id')
+            ->column();
+
+        $result = [];
+        foreach ($userIds as $uid) {
+            $result[$uid] = (isset($found[$uid]) && $found[$uid] !== '') ? (string) $found[$uid] : ('user_' . $uid);
+        }
+
+        return $result;
+    }
+
     public function getId() {
         return $this->id;
     }

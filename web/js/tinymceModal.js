@@ -191,6 +191,200 @@ $(document).ready(() => {
     });
 
 
+    // ------------------------------------------------------------------
+    // LIST-SHARED NOTES (shared reading lists)
+    // Only one member can edit a list note at a time: opening the editor acquires a
+    // server-side lease lock, kept alive by heartbeats and released on save/close/page exit.
+    // ------------------------------------------------------------------
+
+    /** @type {{listId: number, paperId: number, url: string, locked: boolean, heartbeat: any}|null} */
+    let listNoteSession = null;
+
+    const postListNoteAction = function (action, session) {
+        return $.ajax({
+            url: `${appBaseUrl}/library/${action}`,
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                reading_list_id: session.listId,
+                paper_id: session.paperId,
+                _csrf: $('meta[name="csrf-token"]').attr('content'),
+            },
+        });
+    };
+
+    const stopListNoteHeartbeat = function () {
+        if (listNoteSession && listNoteSession.heartbeat) {
+            clearInterval(listNoteSession.heartbeat);
+            listNoteSession.heartbeat = null;
+        }
+    };
+
+    const showListNoteLockLost = function (message) {
+        $('#list-note-lock-lost-alert').text(message).show();
+        $('#save-notes').prop('disabled', true);
+    };
+
+    const releaseListNoteLock = function (useBeacon) {
+        if (!listNoteSession || !listNoteSession.locked) {
+            return;
+        }
+        const session = listNoteSession;
+        session.locked = false;
+        stopListNoteHeartbeat();
+
+        if (useBeacon && navigator.sendBeacon) {
+            const data = new FormData();
+            data.append('reading_list_id', String(session.listId));
+            data.append('paper_id', String(session.paperId));
+            data.append('_csrf', String($('meta[name="csrf-token"]').attr('content') || ''));
+            navigator.sendBeacon(`${appBaseUrl}/library/ajax-unlock-list-note`, data);
+            return;
+        }
+        postListNoteAction('ajax-unlock-list-note', session);
+    };
+
+    const startListNoteHeartbeat = function (seconds) {
+        stopListNoteHeartbeat();
+        if (!listNoteSession) {
+            return;
+        }
+        const session = listNoteSession;
+        session.heartbeat = setInterval(() => {
+            postListNoteAction('ajax-lock-list-note', session)
+                .done(res => {
+                    if (!res || !res.acquired) {
+                        session.locked = false;
+                        stopListNoteHeartbeat();
+                        showListNoteLockLost('Your editing session expired and another member is now editing this note. Copy your text before closing.');
+                    }
+                })
+                .fail(() => {
+                    showListNoteLockLost('Connection lost: your changes to this list note may not be saved. Copy your text before closing.');
+                });
+        }, Math.max(10, seconds) * 1000);
+    };
+
+    // Re-render the list-note slot after save (mirrors components/views/_list_note_slot.php).
+    const renderListNoteSlot = function (session, notesHtml, hasContent, meta) {
+        const slot = $(`#list-notes-slot-${session.paperId}`);
+        if (!slot.length) {
+            return;
+        }
+        const linkAttrs = {
+            id: `list-notes-${session.paperId}`,
+            href: session.url,
+            'data-paper-id': session.paperId,
+            'data-reading-list-id': session.listId,
+            'data-can-edit': '1',
+            'data-toggle': 'modal',
+            'data-target': '#text-editor-modal',
+        };
+        let $new;
+
+        if (hasContent && notesHtml) {
+            $new = $(
+                '<div class="dialog-balloon-wrapper note-bubble-wrapper">' +
+                    '<a class="show-list-notes note-symbol-btn" aria-label="View list note" title="List note (shared with list members) - Click to edit">' +
+                        '<i class="fa-solid fa-comments"></i>' +
+                    '</a>' +
+                    '<div class="dialog-balloon dialog-balloon--comic dialog-balloon--top comic-note-bubble" role="tooltip" aria-hidden="true">' +
+                        '<div class="dialog-balloon-bridge comic-note-bubble-bridge"></div>' +
+                        '<div class="dialog-balloon-header comic-bubble-header">' +
+                            '<span class="dialog-balloon-title comic-bubble-title"><i class="fa-solid fa-comments"></i> List note</span>' +
+                            '<span class="dialog-balloon-hint comic-bubble-hint">Click to edit</span>' +
+                        '</div>' +
+                        '<div class="dialog-balloon-body comic-bubble-body"></div>' +
+                        '<div class="list-note-bubble-meta grey-text"></div>' +
+                    '</div>' +
+                '</div>'
+            );
+            $new.find('a.show-list-notes').attr(linkAttrs);
+            // Server-purified HTML only (matches the SSR path)
+            $new.find('.comic-bubble-body').html(notesHtml);
+            $new.find('.list-note-bubble-meta').text(meta || '');
+        } else {
+            $new = $(
+                '<a class="show-list-notes note-btn note-btn-add btn btn-default btn-xs fs-inherit" title="Add a note shared with the list members">' +
+                    '<i class="fa-solid fa-plus note-add-icon"></i> List note' +
+                '</a>'
+            );
+            $new.attr(linkAttrs);
+        }
+        slot.empty().append($new);
+    };
+
+    const saveListNote = function (content) {
+        const session = listNoteSession;
+        if (!session || !session.locked) {
+            showListNoteLockLost('You no longer hold the editing lock of this list note. Copy your text and try again later.');
+            return;
+        }
+        $('#save-notes').prop('disabled', true);
+
+        $.ajax({
+            url: `${appBaseUrl}/library/save-list-note`,
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                notes: content,
+                reading_list_id: session.listId,
+                paper_id: session.paperId,
+                _csrf: $('meta[name="csrf-token"]').attr('content'),
+            },
+        }).done(data => {
+            if (!data || !data.success) {
+                session.locked = false;
+                stopListNoteHeartbeat();
+                showListNoteLockLost((data && data.message) || 'Could not save the list note.');
+                return;
+            }
+            // the server releases the lock on save
+            session.locked = false;
+            stopListNoteHeartbeat();
+            const meta = data.updated_by ? `Last edited by ${data.updated_by} · ${data.updated_at || ''}` : '';
+            renderListNoteSlot(session, data.notes_html || '', !!data.has_content, meta);
+            $('#text-editor-modal').modal('hide');
+        }).fail(() => {
+            $('#save-notes').prop('disabled', false);
+            showListNoteLockLost('There was an error saving the list note. Please try again.');
+            $('#save-notes').prop('disabled', false);
+        });
+    };
+
+    const openListNote = function (url, listId, noteId) {
+        releaseListNoteLock(false);
+        listNoteSession = { listId: listId, paperId: noteId, url: url, locked: false, heartbeat: null };
+        const session = listNoteSession;
+
+        $('#loading-notes-message').show();
+        tinymce.remove('#notes-area');
+
+        $('#text-editor-modal')
+            .find('.modal-dialog')
+            .load(url, (response, status) => {
+                if (status === 'error') {
+                    alert('There was an error processing your request!');
+                    location.reload();
+                    return;
+                }
+                const $area = $('#notes-area');
+                const readonly = String($area.data('readonly')) === '1';
+                session.locked = !readonly;
+
+                const config = readonly
+                    ? $.extend({}, tinyConfig, { readonly: true, toolbar: false, statusbar: false })
+                    : tinyConfig;
+                tinymce.init(config).then(() => {
+                    $('#loading-notes-message').hide();
+                });
+
+                if (session.locked) {
+                    startListNoteHeartbeat(parseInt(String($area.data('heartbeat-seconds') || '30'), 10));
+                }
+            });
+    };
+
     // delegated binding because button #save-notes is
     // added to the document at a later time
     $(document).on('click', '#save-notes', () => {
@@ -202,8 +396,43 @@ $(document).ready(() => {
             ed_content = '';
         }
 
+        if (listNoteSession) {
+            saveListNote(ed_content);
+            return;
+        }
+
         ajaxSave(ed_content, paperId);
         $('#text-editor-modal').modal('hide');
+    });
+
+    $(document).on('click', '.show-list-notes', function (e) {
+        e.preventDefault();
+        const $link = $(this);
+        const url = $link.attr('href') || '';
+        const listId = parseInt(String($link.data('reading-list-id') || '0'), 10);
+        const noteId = parseInt(String($link.data('paper-id') || '0'), 10);
+        if (!url || !listId || !noteId) {
+            return;
+        }
+        openListNote(url, listId, noteId);
+    });
+
+    // "Try again" when the note is locked by another member
+    $(document).on('click', '.js-list-note-retry', e => {
+        e.preventDefault();
+        if (listNoteSession) {
+            openListNote(listNoteSession.url, listNoteSession.listId, listNoteSession.paperId);
+        }
+    });
+
+    $('#text-editor-modal').on('hidden.bs.modal', () => {
+        releaseListNoteLock(false);
+        stopListNoteHeartbeat();
+        listNoteSession = null;
+    });
+
+    window.addEventListener('pagehide', () => {
+        releaseListNoteLock(true);
     });
 
     var ajaxSave = function (ed_content, paperId) {

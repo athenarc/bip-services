@@ -43,6 +43,7 @@ $this->registerJsFile('@web/js/third-party/sortablejs/Sortable.min.js', ['positi
 $this->registerJsFile('@web/js/fixed-sidebar.js', ['depends' => [\yii\web\JqueryAsset::class]]);
 $this->registerJsFile('@web/js/readings.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/reading-list-papers.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerJsFile('@web/js/reading-list-sharing.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJsFile('@web/js/scholarInvolvement.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
 $this->registerJs('window.bipScholarFacetConfig = ' . json_encode(['softwareRoleIds' => array_map('strval', array_keys(\Yii::$app->params['involvement_fields']['software'] ?? []))]) . ';', View::POS_END);
 
@@ -81,6 +82,23 @@ $hasSavedOthersReadingLists = ! empty($saved_reading_lists_others);
 $can_save_current_list = ! empty($can_save_current_list);
 $is_reordering = ! empty($is_reordering);
 $is_compact_reorder = ! empty($is_compact_reorder);
+$editable_reading_lists = $editable_reading_lists ?? $own_reading_lists;
+$reading_list_share_counts = $reading_list_share_counts ?? [];
+$reading_list_member_roles = $reading_list_member_roles ?? [];
+$pending_invitation_info = $pending_invitation_info ?? [];
+$viewer_role = $viewer_role ?? null;
+$is_list_owner = ! empty($is_list_owner);
+$is_list_member = ! empty($is_list_member);
+$can_edit_list = ! empty($can_edit_list);
+$can_manage_sharing = ! empty($can_manage_sharing);
+$can_delete_list = ! empty($can_delete_list);
+$can_duplicate_list = ! empty($can_duplicate_list);
+$can_edit_list_notes = ! empty($can_edit_list_notes);
+$show_list_notes = ! empty($show_list_notes);
+$list_notes = $list_notes ?? [];
+$viewer_private_notes = $viewer_private_notes ?? [];
+$pending_invitation = $pending_invitation ?? null;
+$contents_locked = ! empty($contents_locked);
 $libraryResultCount = (int) ($result['pagination']->totalCount ?? $papers_num);
 $hasActiveLibraryFilters = ! empty($selected_topics) ||
     ! empty($selected_tags) ||
@@ -283,6 +301,7 @@ $renderFacetSection = static function (
                                         'reading_lists' => $own_reading_lists,
                                         'saved_reading_list_ids' => $saved_reading_list_ids,
                                         'reading_list_save_counts_by_others' => $reading_list_save_counts_by_others,
+                                        'reading_list_share_counts' => $reading_list_share_counts,
                                         'reading_list_owner_labels' => $reading_list_owner_labels ?? [],
                                         'current_reading_list' => $current_reading_list ?? null,
                                         'show_drag_handle' => true,
@@ -299,7 +318,7 @@ $renderFacetSection = static function (
                             <h5 class="toc-heading reading-lists-toc-heading-row reading-lists-public-section-heading">
                                 <span class="green-bip">
                                     Saved lists
-                                    <span role="button" data-toggle="popover" data-placement="auto" title="<b>Saved lists</b>" data-content="<div><span class='green-bip'></span> Public lists from other researchers that you've saved.</div>">
+                                    <span role="button" data-toggle="popover" data-placement="auto" title="<b>Saved lists</b>" data-content="<div><span class='green-bip'></span> Public lists from other researchers that you've saved, and lists shared with you. Invitations to shared lists appear here highlighted until you accept or reject them.</div>">
                                         <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                                     </span>
                                 </span>
@@ -310,6 +329,8 @@ $renderFacetSection = static function (
                                     <?= $this->render('_reading_list_nav_items', [
                                         'reading_lists' => $saved_reading_lists_others,
                                         'saved_reading_list_ids' => $saved_reading_list_ids,
+                                        'reading_list_member_roles' => $reading_list_member_roles,
+                                        'pending_invitation_info' => $pending_invitation_info,
                                         'reading_list_owner_labels' => $reading_list_owner_labels ?? [],
                                         'current_reading_list' => $current_reading_list ?? null,
                                         'show_drag_handle' => true,
@@ -461,9 +482,35 @@ $renderFacetSection = static function (
                                             <i class="fa-solid fa-user fa-2xs" aria-hidden="true"></i>
                                         </span>
                                     <?php endif; ?>
+                                    <?php if ($is_list_member && $viewer_role !== null): ?>
+                                        <?php $roleBadgeTitle = 'Your role in this shared list: ' . \app\models\ReadingListShare::roleLabel($viewer_role); ?>
+                                        <span class="light-grey-link reading-list-role-icon"
+                                              title="<?= Html::encode($roleBadgeTitle) ?>"
+                                              aria-label="<?= Html::encode($roleBadgeTitle) ?>">
+                                            <i class="fa-solid <?= \app\models\ReadingListShare::roleIcon($viewer_role) ?> fa-2xs" aria-hidden="true"></i>
+                                        </span>
+                                    <?php endif; ?>
                                 </span>
                                 <div class="readings-title-right">
-                                    <?php if (! empty($can_save_current_list)): ?>
+                                    <?php if ($pending_invitation !== null): ?>
+                                        <small class="readings-title-action reading-list-invite-actions">
+                                            <form method="POST" action="<?= Url::to(['/library/accept-share']) ?>" class="reading-inline-form">
+                                                <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
+                                                <button type="submit" class="grey-link reading-inline-action-btn">
+                                                    <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                                    Accept
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="<?= Url::to(['/library/reject-share']) ?>" class="reading-inline-form">
+                                                <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
+                                                <button type="submit" class="grey-link reading-inline-action-btn"
+                                                        onclick="return confirm('Reject the invitation to this list? You will not have access to it.');">
+                                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                                    Reject
+                                                </button>
+                                            </form>
+                                        </small>
+                                    <?php elseif (! empty($can_save_current_list)): ?>
                                         <small class="readings-title-action">
                                             <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-inline-form">
                                                 <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
@@ -477,7 +524,8 @@ $renderFacetSection = static function (
                                         <small class="readings-title-action">
                                             <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-inline-form">
                                                 <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
-                                                <button type="submit" class="grey-link reading-inline-action-btn">
+                                                <button type="submit" class="grey-link reading-inline-action-btn"
+                                                        <?php if ($is_list_member): ?>onclick="return confirm('Remove this shared list from your saved lists? You will lose access to it and need a new invitation to get it back.');"<?php endif; ?>>
                                                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
                                                     Remove from saved
                                                 </button>
@@ -488,14 +536,23 @@ $renderFacetSection = static function (
                                 </div>
                                 <input id='current_reading_list_id' name='current_reading_list_id' value='<?= $current_reading_list->id ?>' type='hidden'/>
                             </h1>
+                            <?php if ($contents_locked): ?>
+                                <div class="alert alert-info reading-list-invite-alert" role="status">
+                                    <i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i>
+                                    <strong><?= Html::encode($reading_list_owner_labels[(int) $pending_invitation->invited_by_user_id] ?? '') ?></strong>
+                                    invited you to this list as
+                                    <strong><?= Html::encode(\app\models\ReadingListShare::roleLabel($pending_invitation->role)) ?></strong>.
+                                    Accept the invitation to see its contents.
+                                </div>
+                            <?php else: ?>
                             <div class="bip-toolbar-actions reading-list-header-actions">
-                            <?php if ($edit_perm) : ?>
+                            <?php if ($can_edit_list) : ?>
                                 <?php
                                     $isListPublic = ! empty($current_reading_list->is_public);
                                     $lockIconClass = $isListPublic ? 'fa-lock-open' : 'fa-lock';
                                     $lockTitle = $isListPublic
                                         ? 'This reading list is publicly visible (Click to make private)'
-                                        : 'This reading list is only visible to you (Click to make public)';
+                                        : 'This reading list is private: only you and the members it is shared with can see it (Click to make public)';
                                     $lockLabel = $isListPublic ? 'Make private' : 'Make public';
                                     $lockStateClass = $isListPublic ? 'is-public' : 'is-private';
                                     $reorderActive = ! empty($is_reordering);
@@ -526,6 +583,7 @@ $renderFacetSection = static function (
                                             data-reading-list-cover="<?= Html::encode($current_reading_list->getCoverImage()) ?>"
                                             data-reading-list-default-sort="<?= Html::encode($current_reading_list->default_sort ?: 'year') ?>"
                                             data-reading-list-page-size="<?= (int) ($current_reading_list->getEffectivePageSize()) ?>"
+                                            data-can-manage-sharing="<?= $can_manage_sharing ? '1' : '0' ?>"
                                             title="Edit current list"
                                             aria-label="Edit current list">
                                         <i class="fa-solid fa-gear" aria-hidden="true"></i>
@@ -611,7 +669,7 @@ $renderFacetSection = static function (
                                     </button>
                                 </span>
                             <?php endif; ?>
-                            <?php if ($edit_perm) : ?>
+                            <?php if ($can_duplicate_list) : ?>
                                 <span class="bip-toolbar-btn-wrap">
                                     <button type="button"
                                             class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
@@ -631,6 +689,8 @@ $renderFacetSection = static function (
                                         <span class="finder-toolbar-btn-label">Duplicate list</span>
                                     </button>
                                 </span>
+                            <?php endif; ?>
+                            <?php if ($can_delete_list) : ?>
                                 <span class="bip-toolbar-btn-wrap">
                                     <a href="<?= Url::to(['/library/delete-reading-list', 'selected_list_id' => $current_reading_list->id]) ?>"
                                        class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
@@ -643,6 +703,8 @@ $renderFacetSection = static function (
                                 </span>
                             <?php endif; ?>
                             </div>
+                            <?php endif; ?>
+                            <?php if (! $contents_locked): ?>
                             <div class="reading-list-header-card-desc">
                                 <?php
                                     $fullDescription = (empty($current_reading_list->description))
@@ -670,6 +732,7 @@ $renderFacetSection = static function (
                                     <?php endif; ?>
                                 </p>
                             </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -813,6 +876,8 @@ $renderFacetSection = static function (
                 <div id='results_tbl' class='row <?= !empty($is_reordering) ? 'reading-list-reorder-mode' : '' ?>'>
                     <?php foreach ($papers as $paper) {
                             $pid = (int) $paper['internal_id'];
+                            // private notes: always the current user's own (owner, or a member who bookmarked the paper)
+                            $privateNotes = $is_list_member ? ($viewer_private_notes[$pid] ?? null) : $paper['notes'];
                             echo ResultItem::widget([
                             'impact_indicators' => $impact_indicators,
                             'internal_id' => $paper['internal_id'],
@@ -829,7 +894,12 @@ $renderFacetSection = static function (
                             'reading_status' => $paper['reading_status'],
                             'reading_status_choices' => Yii::$app->params['reading_fields'],
                             'tags' => $paper['tags'],
-                            'notes' => $paper['notes'],
+                            'notes' => $privateNotes,
+                            'can_private_note' => $edit_perm || ($is_list_member && array_key_exists($pid, $viewer_private_notes)),
+                            'show_list_note' => $show_list_notes,
+                            'list_note' => $list_notes[$pid] ?? null,
+                            'can_edit_list_note' => $can_edit_list_notes,
+                            'can_remove_from_list' => $can_edit_list && ! $is_list_owner,
                             'involvements' => Involvement::getInvolvementFieldsByWorkType($paper['type']),
                             'involved' => $paper['involvement'],
                             'pop_score' => $paper['attrank'],
@@ -843,7 +913,7 @@ $renderFacetSection = static function (
                             'is_oa' => $paper['is_oa'],
                             'type' => $paper['type'],
                             'software_metadata' => $paper['software_metadata'] ?? null,
-                            'own_reading_lists' => $edit_perm ? $own_reading_lists : [],
+                            'own_reading_lists' => $edit_perm ? $editable_reading_lists : [],
                             'paper_reading_list_ids' => $paper_reading_list_ids[$pid] ?? [],
                             'current_reading_list_id' => isset($current_reading_list) ? (int) $current_reading_list->id : null,
                             'bookmark_with_menu' => (bool) $edit_perm,
@@ -860,7 +930,11 @@ $renderFacetSection = static function (
             <?php endif; ?>
         </div>
         <?php else: ?>
-            <p class="text-center grey-text reading-list-empty-message"><?php if (isset($current_reading_list)): ?>
+            <p class="text-center grey-text reading-list-empty-message"><?php if ($contents_locked): ?>
+                The contents of this list will be available once you accept the invitation.
+            <?php elseif (isset($current_reading_list) && ! $can_edit_list): ?>
+                This reading list has no papers yet.
+            <?php elseif (isset($current_reading_list)): ?>
                 This reading list has no papers yet.
                 Get started by opening a paper's
                 <i class="fa-regular fa-bookmark" aria-hidden="true"></i> bookmark menu
@@ -1013,6 +1087,45 @@ $renderFacetSection = static function (
                 ]) ?>
                 <p class="help-block">Select pagination size for this list (20 to 200 papers per page).</p>
             </div>
+            <?php if (isset($current_reading_list) && $can_manage_sharing): ?>
+                <div id="reading-list-sharing-section"
+                     class="form-group bip-focus reading-list-sharing-section"
+                     data-reading-list-id="<?= (int) $current_reading_list->id ?>"
+                     style="display:none;">
+                    <label for="reading-list-share-username">
+                        <i class="fa-solid fa-user-group" aria-hidden="true"></i> Sharing:
+                    </label>
+                    <div class="reading-list-share-invite-row">
+                        <input id="reading-list-share-username"
+                               type="text"
+                               class="form-control"
+                               maxlength="30"
+                               autocomplete="off"
+                               placeholder="BIP! Services username (exact)" />
+                        <?= Html::dropDownList('', \app\models\ReadingListShare::ROLE_VIEWER, array_intersect_key(
+                            \app\models\ReadingListShare::roleLabels(),
+                            array_flip(\app\models\ReadingListShare::assignableRoles())
+                        ), [
+                            'id' => 'reading-list-share-role',
+                            'class' => 'form-control reading-list-share-role-select',
+                            'aria-label' => 'Role of the invited user',
+                        ]) ?>
+                        <button type="button" id="reading-list-share-invite-btn" class="btn btn-default">
+                            <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Invite
+                        </button>
+                    </div>
+                    <p id="reading-list-share-feedback" class="help-block reading-list-share-feedback" role="status"></p>
+                    <ul id="reading-list-share-members" class="reading-list-share-members" aria-live="polite">
+                        <li class="grey-text"><i class="fa fa-spinner fa-pulse" aria-hidden="true"></i> Loading members...</li>
+                    </ul>
+                    <p class="help-block">
+                        <strong>Admins</strong> can edit the list and manage sharing (but not delete it);
+                        <strong>curators</strong> can view the list and edit its list notes;
+                        <strong>viewers</strong> can only view it. Invited users see the list in their
+                        <em>Saved lists</em> once they accept. Changes here are applied immediately.
+                    </p>
+                </div>
+            <?php endif; ?>
             <input id="reading-list-summarize-paper-ids" type="hidden" value='<?= Html::encode($paperIdsForSummary) ?>' />
             <input id="reading-list-summarize-threshold" type="hidden" value="<?= (int) $summaryThreshold ?>" />
         </div>

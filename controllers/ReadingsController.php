@@ -8,6 +8,8 @@ use app\models\Involvement;
 use app\models\Notes;
 use app\models\ReadingList;
 use app\models\ReadingListPaper;
+use app\models\ReadingListPaperNote;
+use app\models\ReadingListShare;
 use app\models\Readings;
 use app\models\ReadingsSearchForm;
 use app\models\SavedReadingList;
@@ -74,6 +76,8 @@ class ReadingsController extends BaseController {
         $viewer_user_id = Yii::$app->user->id;
 
         $current_reading_list = null;
+        $viewer_role = null;
+        $pending_invitation = null;
 
         if (isset($reading_list_id)) {
             if (! preg_match('/^(\d+)(?:-(.+))?$/', $reading_list_id, $matches)) {
@@ -85,8 +89,19 @@ class ReadingsController extends BaseController {
 
             $current_reading_list = ReadingList::find()->where(['id' => $reading_list_id])->one();
 
-            // if specified reading list is not found or it is not public, throw not found
-            if (! $current_reading_list || (! $current_reading_list->is_public && $current_reading_list->user_id !== Yii::$app->user->id)) {
+            if ($current_reading_list && isset($viewer_user_id)) {
+                $viewer_role = $current_reading_list->getRoleFor($viewer_user_id);
+                $pending_invitation = ReadingListShare::findOne([
+                    'reading_list_id' => (int) $current_reading_list->id,
+                    'user_id' => (int) $viewer_user_id,
+                    'status' => ReadingListShare::STATUS_PENDING,
+                ]);
+            }
+
+            // not found, or neither public nor accessible (owner / accepted member / pending invitee)
+            if (! $current_reading_list ||
+                (! $current_reading_list->can($viewer_user_id, ReadingList::PERM_VIEW) && $pending_invitation === null)
+            ) {
                 throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
             }
 
@@ -126,11 +141,26 @@ class ReadingsController extends BaseController {
             $types = Yii::$app->request->get('types');
         }
 
-        $orderings = Yii::$app->params['readings_orderings'];
-        $show_bookmarked_sort = ! isset($current_reading_list) ||
-            (isset($viewer_user_id) && (int) $current_reading_list->user_id === (int) $viewer_user_id);
+        // Contents are hidden while an invitation to a non-public list is pending.
+        $contents_locked = isset($current_reading_list) && ! $current_reading_list->can($viewer_user_id, ReadingList::PERM_VIEW);
 
-        if (! $show_bookmarked_sort) {
+        // Permissions:
+        // - edit_perm: the owner's personal library features (tags, reading status, owner's private
+        //   notes, bookmark menu); granted on "All bookmarks" and on the owner's own lists.
+        // - can_edit_list etc.: list-level permissions (owner + shared roles).
+        $is_list_owner = isset($current_reading_list) && $viewer_role === ReadingListShare::ROLE_OWNER;
+        $edit_perm = ! isset($current_reading_list) || $is_list_owner;
+        $can_edit_list = isset($current_reading_list) && $current_reading_list->can($viewer_user_id, ReadingList::PERM_EDIT);
+        $can_manage_sharing = isset($current_reading_list) && $current_reading_list->can($viewer_user_id, ReadingList::PERM_MANAGE_SHARING);
+        $can_delete_list = isset($current_reading_list) && $current_reading_list->can($viewer_user_id, ReadingList::PERM_DELETE);
+        $can_duplicate_list = isset($current_reading_list) && $current_reading_list->can($viewer_user_id, ReadingList::PERM_DUPLICATE);
+        $can_view_list_notes = isset($current_reading_list) && $current_reading_list->can($viewer_user_id, ReadingList::PERM_VIEW_LIST_NOTES);
+        $can_edit_list_notes = isset($current_reading_list) && $current_reading_list->can($viewer_user_id, ReadingList::PERM_EDIT_LIST_NOTES);
+        $is_list_member = isset($current_reading_list) && $viewer_role !== null && ! $is_list_owner;
+
+        $orderings = Yii::$app->params['readings_orderings'];
+
+        if (! $edit_perm) {
             unset($orderings['bookmarked']);
         }
 
@@ -138,10 +168,7 @@ class ReadingsController extends BaseController {
             unset($orderings['position']);
         }
 
-        $is_reordering = isset($current_reading_list) &&
-            isset($viewer_user_id) &&
-            ((int) $current_reading_list->user_id === (int) $viewer_user_id) &&
-            (bool) Yii::$app->request->get('reorder');
+        $is_reordering = $can_edit_list && (bool) Yii::$app->request->get('reorder');
 
         $is_compact_reorder = false;
 
@@ -171,50 +198,56 @@ class ReadingsController extends BaseController {
 
         $readings = new Readings($user);
 
-        // fetch papers in current page (or all papers when in reorder mode)
-        if (isset($current_reading_list)) {
-            $listPageSize = $current_reading_list->getEffectivePageSize();
-            $pageSize = $is_reordering ? 0 : $listPageSize;
-            $result = $readings->getByReadingList(
-                (int) $current_reading_list->id,
-                $topics,
-                $tags,
-                $rd_status,
-                $accesses,
-                $types,
-                $sort_field,
-                $pageSize,
-                $is_compact_reorder
-            );
+        // get last selected facet field and its value
+        $facet_field = Yii::$app->request->get('fct_field');
+
+        if ($contents_locked) {
+            $result = [
+                'pagination' => new \yii\data\Pagination(['totalCount' => 0, 'pageSize' => 20]),
+                'papers' => [],
+                'papers_num' => 0,
+                'facets' => [],
+            ];
         } else {
-            $result = $readings->get($topics, $tags, $rd_status, $accesses, $types, $sort_field);
+            // fetch papers in current page (or all papers when in reorder mode)
+            if (isset($current_reading_list)) {
+                $listPageSize = $current_reading_list->getEffectivePageSize();
+                $pageSize = $is_reordering ? 0 : $listPageSize;
+                $result = $readings->getByReadingList(
+                    (int) $current_reading_list->id,
+                    $topics,
+                    $tags,
+                    $rd_status,
+                    $accesses,
+                    $types,
+                    $sort_field,
+                    $pageSize,
+                    $is_compact_reorder
+                );
+
+                $result['facets'] = $readings->getFacetsByReadingList(
+                    (int) $current_reading_list->id,
+                    $topics,
+                    $tags,
+                    $rd_status,
+                    $accesses,
+                    $types,
+                    $facet_field
+                );
+            } else {
+                $result = $readings->get($topics, $tags, $rd_status, $accesses, $types, $sort_field);
+                $result['facets'] = $readings->getFacets($topics, $tags, $rd_status, $accesses, $types, $facet_field);
+            }
+
+            // fetch involvement
+            $result = Involvement::getInvolvement($result, $owner_user_id);
+
+            // attach code repository URLs
+            $result['papers'] = Article::getCodeRepoUrls($result['papers']);
         }
 
         // Lists are explicit paper sets; always allow create/duplicate for owners.
         $reading_list_enable = true;
-
-        // get last selected facet field and its value
-        $facet_field = Yii::$app->request->get('fct_field');
-
-        if (isset($current_reading_list)) {
-            $result['facets'] = $readings->getFacetsByReadingList(
-                (int) $current_reading_list->id,
-                $topics,
-                $tags,
-                $rd_status,
-                $accesses,
-                $types,
-                $facet_field
-            );
-        } else {
-            $result['facets'] = $readings->getFacets($topics, $tags, $rd_status, $accesses, $types, $facet_field);
-        }
-
-        // fetch involvement
-        $result = Involvement::getInvolvement($result, $owner_user_id);
-
-        // attach code repository URLs
-        $result['papers'] = Article::getCodeRepoUrls($result['papers']);
 
         // for guest viewers (public list page), there are no own or saved lists
         // and the sidebar is hidden in the view, so skip the user-scoped queries
@@ -224,6 +257,12 @@ class ReadingsController extends BaseController {
                 ->orderBy(['nav_order' => SORT_ASC, 'id' => SORT_DESC])
                 ->all()
             : [];
+
+        // lists offered in the bookmark "organise in lists" menu (own + shared as admin)
+        $editable_reading_lists = isset($viewer_user_id) ? ReadingList::findEditableBy((int) $viewer_user_id) : [];
+
+        $accepted_shares = isset($viewer_user_id) ? ReadingListShare::acceptedForUser((int) $viewer_user_id) : [];
+        $pending_shares = isset($viewer_user_id) ? ReadingListShare::pendingForUser((int) $viewer_user_id) : [];
 
         $saved_links = isset($viewer_user_id)
             ? SavedReadingList::find()
@@ -237,28 +276,46 @@ class ReadingsController extends BaseController {
 
         $saved_reading_lists_ordered = [];
 
-        if (! empty($saved_reading_list_ids)) {
-            $lists_by_id = ReadingList::find()
-                ->where(['id' => $saved_reading_list_ids])
-                ->indexBy('id')
-                ->all();
+        $sidebar_list_ids = array_unique(array_merge($saved_reading_list_ids, array_keys($pending_shares)));
+        $lists_by_id = ! empty($sidebar_list_ids)
+            ? ReadingList::find()->where(['id' => $sidebar_list_ids])->indexBy('id')->all()
+            : [];
 
-            foreach ($saved_links as $link) {
-                $rid = (int) $link->reading_list_id;
-                $list = $lists_by_id[$rid] ?? null;
+        foreach ($saved_links as $link) {
+            $rid = (int) $link->reading_list_id;
+            $list = $lists_by_id[$rid] ?? null;
 
-                if ($list !== null && (int) $list->is_public === 1) {
-                    $saved_reading_lists_ordered[] = $list;
-                } else {
-                    $orphan = new \stdClass();
-                    $orphan->id = $rid;
-                    $orphan->title = 'List deleted by owner';
-                    $orphan->user_id = 0;
-                    $orphan->description = '';
-                    $orphan->is_orphan_saved = true;
-                    $saved_reading_lists_ordered[] = $orphan;
-                }
+            if ($list !== null && ((int) $list->is_public === 1 || isset($accepted_shares[$rid]))) {
+                $saved_reading_lists_ordered[] = $list;
+            } else {
+                $orphan = new \stdClass();
+                $orphan->id = $rid;
+                $orphan->title = 'List deleted by owner';
+                $orphan->user_id = 0;
+                $orphan->description = '';
+                $orphan->is_orphan_saved = true;
+                $saved_reading_lists_ordered[] = $orphan;
             }
+        }
+
+        // pending invitations are listed (highlighted) before the saved lists
+        $pending_invitation_lists = [];
+        $pending_invitation_info = [];
+
+        foreach ($pending_shares as $rid => $share) {
+            if (isset($lists_by_id[$rid])) {
+                $pending_invitation_lists[] = $lists_by_id[$rid];
+                $pending_invitation_info[(int) $rid] = [
+                    'role' => $share->role,
+                    'invited_by_user_id' => (int) $share->invited_by_user_id,
+                ];
+            }
+        }
+
+        $reading_list_member_roles = [];
+
+        foreach ($accepted_shares as $rid => $share) {
+            $reading_list_member_roles[(int) $rid] = $share->role;
         }
 
         $own_reading_list_ids = array_map(function ($list) {
@@ -268,98 +325,95 @@ class ReadingsController extends BaseController {
         $reading_list_save_counts_by_others = ! empty($own_reading_list_ids) && isset($viewer_user_id)
             ? SavedReadingList::countSaversByReadingListIds($own_reading_list_ids, (int) $viewer_user_id)
             : [];
+        $reading_list_share_counts = ReadingListShare::countsByReadingListIds($own_reading_list_ids);
 
-        $saved_reading_lists_others = [];
+        $saved_reading_lists_others = $pending_invitation_lists;
 
         foreach ($saved_reading_lists_ordered as $saved_list) {
+            // a saved public list with a pending invitation is shown once (as the invitation)
+            if (isset($pending_invitation_info[(int) $saved_list->id])) {
+                continue;
+            }
+
             if (! in_array((int) $saved_list->id, $own_reading_list_ids, true)) {
                 $saved_reading_lists_others[] = $saved_list;
             }
         }
 
-        $reading_list_owner_labels = [];
+        $labelUserIds = [];
 
-        if (! empty($saved_reading_lists_others)) {
-            $ownerUserIds = [];
-
-            foreach ($saved_reading_lists_others as $list) {
-                if (! empty($list->is_orphan_saved)) {
-                    continue;
-                }
-                $ownerUserIds[(int) $list->user_id] = true;
-            }
-            $ownerUserIds = array_keys($ownerUserIds);
-            $usersById = ! empty($ownerUserIds)
-                ? User::find()
-                    ->where(['id' => $ownerUserIds])
-                    ->indexBy('id')
-                    ->all()
-                : [];
-
-            foreach ($ownerUserIds as $uid) {
-                $ownerUser = $usersById[$uid] ?? null;
-                $reading_list_owner_labels[$uid] = ($ownerUser && ! empty($ownerUser->username))
-                    ? (string) $ownerUser->username
-                    : ('user_' . $uid);
+        foreach ($saved_reading_lists_others as $list) {
+            if (empty($list->is_orphan_saved)) {
+                $labelUserIds[] = (int) $list->user_id;
             }
         }
 
-        // edit permissions are granted if no reading list is provided OR the user is the owner of the reading list
-        $edit_perm = (isset($current_reading_list) && isset($viewer_user_id) && ((int) $current_reading_list->user_id === (int) $viewer_user_id)) || ! isset($current_reading_list);
+        foreach ($pending_invitation_info as $info) {
+            $labelUserIds[] = $info['invited_by_user_id'];
+        }
+
+        if (isset($current_reading_list)) {
+            $labelUserIds[] = (int) $current_reading_list->user_id;
+        }
+
+        if ($pending_invitation !== null) {
+            $labelUserIds[] = (int) $pending_invitation->invited_by_user_id;
+        }
+
+        $reading_list_owner_labels = User::usernamesByIds($labelUserIds);
+
         $is_current_list_saved = isset($current_reading_list) && in_array((int) $current_reading_list->id, $saved_reading_list_ids, true);
         $can_save_current_list = isset($viewer_user_id) &&
             isset($current_reading_list) &&
-            ! $edit_perm &&
+            ! $is_list_owner &&
+            ! $is_list_member &&
+            $pending_invitation === null &&
             (int) $current_reading_list->is_public === 1 &&
             ! $is_current_list_saved;
 
-        $current_reading_list_owner_label = null;
-
-        if (isset($current_reading_list) && (int) $current_reading_list->user_id !== (int) $viewer_user_id) {
-            $ownerListUserId = (int) $current_reading_list->user_id;
-
-            if (isset($reading_list_owner_labels[$ownerListUserId])) {
-                $current_reading_list_owner_label = $reading_list_owner_labels[$ownerListUserId];
-            } else {
-                $listOwnerUser = User::findOne(['id' => $ownerListUserId]);
-                $current_reading_list_owner_label = ($listOwnerUser && ! empty($listOwnerUser->username))
-                    ? (string) $listOwnerUser->username
-                    : ('user_' . $ownerListUserId);
-            }
-        }
+        $current_reading_list_owner_label = (isset($current_reading_list) && ! $is_list_owner)
+            ? ($reading_list_owner_labels[(int) $current_reading_list->user_id] ?? null)
+            : null;
 
         $impact_indicators = Indicators::getImpactIndicatorsAsArray('Work');
 
-        $paper_reading_list_ids = [];
+        $paperIds = [];
 
-        if (isset($viewer_user_id) && ! empty($result['papers'])) {
-            $paperIds = [];
+        foreach ($result['papers'] as $paper) {
+            $pid = (int) ($paper['internal_id'] ?? 0);
 
-            foreach ($result['papers'] as $paper) {
-                $pid = (int) ($paper['internal_id'] ?? 0);
-
-                if ($pid > 0) {
-                    $paperIds[] = $pid;
-                }
+            if ($pid > 0) {
+                $paperIds[] = $pid;
             }
+        }
 
-            if (! empty($paperIds)) {
-                $rows = (new \yii\db\Query())
-                    ->select(['rlp.paper_id', 'rlp.reading_list_id'])
-                    ->from(['rlp' => 'reading_list_papers'])
-                    ->innerJoin(['rl' => 'reading_lists'], 'rl.id = rlp.reading_list_id')
-                    ->where(['rlp.paper_id' => $paperIds, 'rl.user_id' => $viewer_user_id])
-                    ->all();
+        $paper_reading_list_ids = (isset($viewer_user_id) && ! empty($paperIds))
+            ? ReadingListPaper::listIdsForPapersEditableBy($paperIds, (int) $viewer_user_id)
+            : [];
 
-                foreach ($rows as $row) {
-                    $pid = (int) $row['paper_id'];
+        // Members (non-owners) see their own private note for list papers they have bookmarked.
+        $viewer_private_notes = [];
 
-                    if (! isset($paper_reading_list_ids[$pid])) {
-                        $paper_reading_list_ids[$pid] = [];
-                    }
-                    $paper_reading_list_ids[$pid][] = (int) $row['reading_list_id'];
-                }
+        if ($is_list_member && ! empty($paperIds)) {
+            $rows = (new \yii\db\Query())
+                ->select(['ul.paper_id', 'n.notes'])
+                ->from(['ul' => 'users_likes'])
+                ->leftJoin(['n' => 'notes_to_papers'], 'n.paper_id = ul.paper_id AND n.user_id = ul.user_id')
+                ->where(['ul.user_id' => (int) $viewer_user_id, 'ul.showit' => true, 'ul.paper_id' => $paperIds])
+                ->all();
+
+            foreach ($rows as $row) {
+                $viewer_private_notes[(int) $row['paper_id']] = $row['notes'] ?? '';
             }
+        }
+
+        // List-shared notes: shown once the list is shared (or already has list notes).
+        $list_notes = [];
+        $show_list_notes = false;
+
+        if ($can_view_list_notes && ! $contents_locked) {
+            $list_notes = ReadingListPaperNote::notesForPapers((int) $current_reading_list->id, $paperIds);
+            $show_list_notes = ! empty($list_notes) || ReadingListShare::listHasMembers((int) $current_reading_list->id);
         }
 
         return $this->render('readings', [
@@ -377,9 +431,13 @@ class ReadingsController extends BaseController {
             'sort_field' => $sort_field,
 
             'own_reading_lists' => $own_reading_lists,
+            'editable_reading_lists' => $editable_reading_lists,
             'saved_reading_lists_others' => $saved_reading_lists_others,
             'saved_reading_list_ids' => $saved_reading_list_ids,
             'reading_list_save_counts_by_others' => $reading_list_save_counts_by_others,
+            'reading_list_share_counts' => $reading_list_share_counts,
+            'reading_list_member_roles' => $reading_list_member_roles,
+            'pending_invitation_info' => $pending_invitation_info,
             'reading_list_owner_labels' => $reading_list_owner_labels,
             'current_reading_list_owner_label' => $current_reading_list_owner_label,
             'current_reading_list' => $current_reading_list,
@@ -388,6 +446,20 @@ class ReadingsController extends BaseController {
             'paper_reading_list_ids' => $paper_reading_list_ids,
             'is_reordering' => $is_reordering,
             'is_compact_reorder' => $is_compact_reorder,
+
+            'viewer_role' => $viewer_role,
+            'is_list_owner' => $is_list_owner,
+            'is_list_member' => $is_list_member,
+            'can_edit_list' => $can_edit_list,
+            'can_manage_sharing' => $can_manage_sharing,
+            'can_delete_list' => $can_delete_list,
+            'can_duplicate_list' => $can_duplicate_list,
+            'can_edit_list_notes' => $can_edit_list_notes,
+            'show_list_notes' => $show_list_notes,
+            'list_notes' => $list_notes,
+            'viewer_private_notes' => $viewer_private_notes,
+            'pending_invitation' => $pending_invitation,
+            'contents_locked' => $contents_locked,
         ]);
     }
 
@@ -527,7 +599,7 @@ class ReadingsController extends BaseController {
 
         $reading_list = ReadingList::findOne(['id' => (int) $reading_list_id]);
 
-        if (! $reading_list || (! $reading_list->is_public && (int) $reading_list->user_id !== (int) Yii::$app->user->id)) {
+        if (! $reading_list || ! $reading_list->can(Yii::$app->user->id, ReadingList::PERM_VIEW)) {
             throw new \yii\web\NotFoundHttpException('Reading List was Not Found');
         }
 
@@ -598,10 +670,16 @@ class ReadingsController extends BaseController {
         $reading_list_id = Yii::$app->request->post('reading_list_id');
         $user_id = Yii::$app->user->id;
 
-        if (! empty($reading_list_id)) {
-            $reading_list = ReadingList::find()->where(['id' => $reading_list_id, 'user_id' => $user_id])->one();
+        if (! isset($user_id)) {
+            Url::remember();
 
-            if (! $reading_list) {
+            return $this->redirect(['site/login']);
+        }
+
+        if (! empty($reading_list_id)) {
+            $reading_list = ReadingList::findOne(['id' => (int) $reading_list_id]);
+
+            if (! $reading_list || ! $reading_list->can($user_id, ReadingList::PERM_EDIT)) {
                 throw new \yii\web\NotFoundHttpException('Reading list not found.');
             }
         } else {
@@ -747,14 +825,18 @@ class ReadingsController extends BaseController {
             $saved_reading_list->delete();
         }
 
+        // a member leaving a shared list gives up access (kept as "removed" for the inviter)
+        $share = ReadingListShare::findActive($reading_list_id, (int) $user_id);
+
+        if ($share !== null) {
+            $share->closeWithStatus(ReadingListShare::STATUS_REMOVED);
+        }
+
         // if the list is no longer accessible to the viewer (privated or
         // deleted by the owner), redirect back to the default readings view
         // instead of triggering a 404 on the now-removed/private page
         $reading_list = ReadingList::findOne(['id' => $reading_list_id]);
-        $can_view_list = $reading_list && (
-            (int) $reading_list->user_id === (int) $user_id ||
-            (int) $reading_list->is_public === 1
-        );
+        $can_view_list = $reading_list && $reading_list->can($user_id, ReadingList::PERM_VIEW);
 
         return $can_view_list
             ? $this->redirect(['/library/list/' . $reading_list_id])
@@ -771,9 +853,9 @@ class ReadingsController extends BaseController {
             return $this->redirect(['site/login']);
         }
 
-        $found_list = ReadingList::find()->where(['id' => $selected_list_id])->one();
+        $found_list = ReadingList::findOne(['id' => (int) $selected_list_id]);
 
-        if (! empty($found_list) && ($found_list->user_id === $user_id)) {
+        if (! empty($found_list) && $found_list->can($user_id, ReadingList::PERM_DELETE)) {
             $found_list->delete();
         } else {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
@@ -783,12 +865,18 @@ class ReadingsController extends BaseController {
     }
 
     public function actionAjaxUpdatePublicReadingList() {
-        $is_public = Yii::$app->request->post('is_public');
-        $reading_list_id = Yii::$app->request->post('reading_list_id');
+        $user_id = Yii::$app->user->id;
 
-        $reading_list = ReadingList::find()->where(['id' => $reading_list_id])->one();
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
 
-        if (! $reading_list) {
+        $is_public = (int) Yii::$app->request->post('is_public') === 1 ? 1 : 0;
+        $reading_list_id = (int) Yii::$app->request->post('reading_list_id');
+
+        $reading_list = ReadingList::findOne(['id' => $reading_list_id]);
+
+        if (! $reading_list || ! $reading_list->can($user_id, ReadingList::PERM_EDIT)) {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
 
@@ -880,9 +968,9 @@ class ReadingsController extends BaseController {
             throw new \yii\web\BadRequestHttpException('Invalid payload.');
         }
 
-        $reading_list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+        $reading_list = ReadingList::findOne(['id' => $reading_list_id]);
 
-        if (! $reading_list) {
+        if (! $reading_list || ! $reading_list->can($user_id, ReadingList::PERM_EDIT)) {
             throw new \yii\web\ForbiddenHttpException('You do not have permission to modify this list.');
         }
 
@@ -912,9 +1000,9 @@ class ReadingsController extends BaseController {
             throw new \yii\web\BadRequestHttpException('Invalid payload.');
         }
 
-        $list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+        $list = ReadingList::findOne(['id' => $reading_list_id]);
 
-        if (! $list) {
+        if (! $list || ! $list->can($user_id, ReadingList::PERM_EDIT)) {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
 
@@ -935,11 +1023,16 @@ class ReadingsController extends BaseController {
             throw new \yii\web\NotFoundHttpException('Paper not found.');
         }
 
+        // papers added by admins also go to the owner's "All bookmarks"
+        if ((int) $list->user_id !== (int) $user_id) {
+            ReadingListPaper::ensureOwnerBookmark($list, $paper_id);
+        }
+
         ReadingListPaper::addPaper($reading_list_id, $paper_id);
 
         return [
             'success' => true,
-            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperEditableBy($paper_id, (int) $user_id),
         ];
     }
 
@@ -1004,7 +1097,7 @@ class ReadingsController extends BaseController {
                 'id' => (int) $reading_list->id,
                 'title' => $reading_list->title,
             ],
-            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperEditableBy($paper_id, (int) $user_id),
         ];
     }
 
@@ -1023,9 +1116,9 @@ class ReadingsController extends BaseController {
             throw new \yii\web\BadRequestHttpException('Invalid payload.');
         }
 
-        $list = ReadingList::findOne(['id' => $reading_list_id, 'user_id' => $user_id]);
+        $list = ReadingList::findOne(['id' => $reading_list_id]);
 
-        if (! $list) {
+        if (! $list || ! $list->can($user_id, ReadingList::PERM_EDIT)) {
             throw new \yii\web\NotFoundHttpException('Reading list not found.');
         }
 
@@ -1033,7 +1126,7 @@ class ReadingsController extends BaseController {
 
         return [
             'success' => true,
-            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperEditableBy($paper_id, (int) $user_id),
         ];
     }
 
@@ -1072,18 +1165,23 @@ class ReadingsController extends BaseController {
         $desired = array_values(array_unique(array_map('intval', $list_ids)));
         $desired = array_filter($desired, function ($id) { return $id > 0; });
 
-        $ownedLists = ReadingList::find()
-            ->select('id')
-            ->where(['user_id' => $user_id])
-            ->column();
-        $ownedSet = array_map('intval', $ownedLists);
+        $editableById = [];
 
-        // Only allow owned lists in the desired set
-        $desired = array_values(array_intersect($desired, $ownedSet));
+        foreach (ReadingList::findEditableBy((int) $user_id) as $editable) {
+            $editableById[(int) $editable->id] = $editable;
+        }
 
-        $current = ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id);
+        // Only allow editable lists (own + shared as admin) in the desired set
+        $desired = array_values(array_intersect($desired, array_keys($editableById)));
+
+        $current = ReadingListPaper::listIdsForPaperEditableBy($paper_id, (int) $user_id);
 
         foreach (array_diff($desired, $current) as $addId) {
+            $targetList = $editableById[(int) $addId];
+
+            if ((int) $targetList->user_id !== (int) $user_id) {
+                ReadingListPaper::ensureOwnerBookmark($targetList, $paper_id);
+            }
             ReadingListPaper::addPaper((int) $addId, $paper_id);
         }
 
@@ -1093,7 +1191,7 @@ class ReadingsController extends BaseController {
 
         return [
             'success' => true,
-            'reading_list_ids' => ReadingListPaper::listIdsForPaperOwnedBy($paper_id, (int) $user_id),
+            'reading_list_ids' => ReadingListPaper::listIdsForPaperEditableBy($paper_id, (int) $user_id),
         ];
     }
 
@@ -1207,6 +1305,365 @@ class ReadingsController extends BaseController {
             'search_model' => $search_model,
             'results' => $results
         ]);
+    }
+
+    //####################################################################################################################
+    //#                                              LIST SHARING                                                       ##
+    //####################################################################################################################
+
+    /**
+     * Load a list and require the current user to have a permission on it (JSON endpoints).
+     */
+    private function requireListPermission(int $reading_list_id, string $permission): ReadingList {
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            throw new \yii\web\UnauthorizedHttpException('Unauthorized');
+        }
+
+        $list = ReadingList::findOne(['id' => $reading_list_id]);
+
+        if (! $list || ! $list->can($user_id, $permission)) {
+            throw new \yii\web\NotFoundHttpException('Reading list not found.');
+        }
+
+        return $list;
+    }
+
+    /**
+     * Load a share row and require the current user to manage sharing of its list.
+     */
+    private function requireManageableShare(int $share_id): ReadingListShare {
+        $share = ReadingListShare::findOne(['id' => $share_id]);
+
+        if (! $share) {
+            throw new \yii\web\NotFoundHttpException('Member not found.');
+        }
+
+        $this->requireListPermission((int) $share->reading_list_id, ReadingList::PERM_MANAGE_SHARING);
+
+        return $share;
+    }
+
+    /**
+     * Members of a list (owner first, then invitees), for the sharing section of the settings modal.
+     */
+    public function actionAjaxListShares() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $list = $this->requireListPermission((int) Yii::$app->request->get('reading_list_id'), ReadingList::PERM_MANAGE_SHARING);
+
+        $shares = ReadingListShare::find()
+            ->where(['reading_list_id' => (int) $list->id])
+            ->orderBy(['created_at' => SORT_ASC, 'id' => SORT_ASC])
+            ->all();
+
+        $userIds = [(int) $list->user_id];
+
+        foreach ($shares as $share) {
+            $userIds[] = (int) $share->user_id;
+            $userIds[] = (int) $share->invited_by_user_id;
+        }
+        $usernames = User::usernamesByIds($userIds);
+        $formatter = Yii::$app->formatter;
+
+        $members = [[
+            'share_id' => null,
+            'user_id' => (int) $list->user_id,
+            'username' => $usernames[(int) $list->user_id] ?? '',
+            'role' => ReadingListShare::ROLE_OWNER,
+            'status' => null,
+            'is_current_user' => (int) $list->user_id === (int) Yii::$app->user->id,
+        ]];
+
+        foreach ($shares as $share) {
+            $statusDate = $share->responded_at ?: $share->created_at;
+            $members[] = [
+                'share_id' => (int) $share->id,
+                'user_id' => (int) $share->user_id,
+                'username' => $usernames[(int) $share->user_id] ?? '',
+                'role' => $share->role,
+                'status' => $share->status,
+                'status_label' => ReadingListShare::statusLabels()[$share->status] ?? $share->status,
+                'status_title' => ($share->status === ReadingListShare::STATUS_PENDING
+                        ? 'Invited by ' . ($usernames[(int) $share->invited_by_user_id] ?? '') . ' on '
+                        : (ReadingListShare::statusLabels()[$share->status] ?? '') . ' on ')
+                    . $formatter->asDatetime(strtotime((string) $statusDate), 'medium'),
+                'is_current_user' => (int) $share->user_id === (int) Yii::$app->user->id,
+            ];
+        }
+
+        return [
+            'success' => true,
+            'members' => $members,
+            'roles' => array_intersect_key(ReadingListShare::roleLabels(), array_flip(ReadingListShare::assignableRoles())),
+        ];
+    }
+
+    /**
+     * Invite a user (by exact username) to a list. Users who previously rejected, removed or were
+     * revoked can be invited again: their row is reset to "pending".
+     */
+    public function actionAjaxInviteUser() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $list = $this->requireListPermission((int) Yii::$app->request->post('reading_list_id'), ReadingList::PERM_MANAGE_SHARING);
+        $username = trim((string) Yii::$app->request->post('username', ''));
+        $role = (string) Yii::$app->request->post('role', ReadingListShare::ROLE_VIEWER);
+
+        if (! in_array($role, ReadingListShare::assignableRoles(), true)) {
+            return ['success' => false, 'message' => 'Invalid role.'];
+        }
+
+        if ($username === '') {
+            return ['success' => false, 'message' => 'Please enter a username.'];
+        }
+
+        $invitee = User::findByUsername($username);
+
+        if (! $invitee) {
+            return ['success' => false, 'message' => 'No BIP! Services user with this username was found.'];
+        }
+
+        if ((int) $invitee->id === (int) $list->user_id) {
+            return ['success' => false, 'message' => 'This user is the owner of the list.'];
+        }
+
+        $share = ReadingListShare::findOne(['reading_list_id' => (int) $list->id, 'user_id' => (int) $invitee->id]);
+
+        if ($share !== null && in_array($share->status, [ReadingListShare::STATUS_PENDING, ReadingListShare::STATUS_ACCEPTED], true)) {
+            return [
+                'success' => false,
+                'message' => $share->status === ReadingListShare::STATUS_PENDING
+                    ? 'This user has already been invited.'
+                    : 'This user is already a member of the list. You can change their role below.',
+            ];
+        }
+
+        if ($share === null) {
+            $share = new ReadingListShare();
+            $share->reading_list_id = (int) $list->id;
+            $share->user_id = (int) $invitee->id;
+        }
+
+        $share->role = $role;
+        $share->status = ReadingListShare::STATUS_PENDING;
+        $share->invited_by_user_id = (int) Yii::$app->user->id;
+        $share->created_at = date('Y-m-d H:i:s');
+        $share->responded_at = null;
+
+        if (! $share->save()) {
+            $errors = $share->getFirstErrors();
+
+            return ['success' => false, 'message' => reset($errors) ?: 'Could not invite user.'];
+        }
+
+        return ['success' => true];
+    }
+
+    public function actionAjaxUpdateShareRole() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $share = $this->requireManageableShare((int) Yii::$app->request->post('share_id'));
+        $role = (string) Yii::$app->request->post('role');
+
+        if (! in_array($role, ReadingListShare::assignableRoles(), true)) {
+            return ['success' => false, 'message' => 'Invalid role.'];
+        }
+
+        if (! in_array($share->status, [ReadingListShare::STATUS_PENDING, ReadingListShare::STATUS_ACCEPTED], true)) {
+            return ['success' => false, 'message' => 'This user is no longer a member. Invite them again instead.'];
+        }
+
+        $share->role = $role;
+        $share->save(false);
+
+        return ['success' => true];
+    }
+
+    public function actionAjaxRevokeShare() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $share = $this->requireManageableShare((int) Yii::$app->request->post('share_id'));
+
+        if (in_array($share->status, [ReadingListShare::STATUS_PENDING, ReadingListShare::STATUS_ACCEPTED], true)) {
+            $share->closeWithStatus(ReadingListShare::STATUS_REVOKED);
+        }
+
+        return [
+            'success' => true,
+            // an admin who revoked themselves no longer has access to the list
+            'lost_access' => (int) $share->user_id === (int) Yii::$app->user->id,
+        ];
+    }
+
+    /**
+     * Pending invitation of the current user on a list (POST forms).
+     */
+    private function findOwnPendingShare(): ?ReadingListShare {
+        $user_id = Yii::$app->user->id;
+
+        if (! isset($user_id)) {
+            return null;
+        }
+
+        return ReadingListShare::findOne([
+            'reading_list_id' => (int) Yii::$app->request->post('reading_list_id'),
+            'user_id' => (int) $user_id,
+            'status' => ReadingListShare::STATUS_PENDING,
+        ]);
+    }
+
+    public function actionAcceptShare() {
+        if (Yii::$app->user->isGuest) {
+            Url::remember();
+
+            return $this->redirect(['site/login']);
+        }
+
+        $share = $this->findOwnPendingShare();
+
+        if ($share === null) {
+            throw new \yii\web\NotFoundHttpException('Invitation not found.');
+        }
+
+        $share->accept();
+        $list = ReadingList::findOne(['id' => (int) $share->reading_list_id]);
+
+        return $this->redirect(['/' . ReadingList::getReadingListUrl((int) $share->reading_list_id, $list->slug ?? null)]);
+    }
+
+    public function actionRejectShare() {
+        if (Yii::$app->user->isGuest) {
+            Url::remember();
+
+            return $this->redirect(['site/login']);
+        }
+
+        $share = $this->findOwnPendingShare();
+
+        if ($share !== null) {
+            $share->closeWithStatus(ReadingListShare::STATUS_REJECTED);
+        }
+
+        return $this->redirect(['/library/list']);
+    }
+
+    //####################################################################################################################
+    //#                                           LIST-SHARED NOTES                                                     ##
+    //####################################################################################################################
+
+    /**
+     * Render the notes modal for the list-shared note of a paper. Members who can edit try to
+     * acquire the edit lock; if somebody else holds it, the editor opens read-only.
+     */
+    public function actionLoadListNote() {
+        $reading_list_id = (int) Yii::$app->request->get('reading_list_id');
+        $paper_id = (int) Yii::$app->request->get('paper_id');
+        $list = $this->requireListPermission($reading_list_id, ReadingList::PERM_VIEW_LIST_NOTES);
+        $user_id = (int) Yii::$app->user->id;
+
+        $inList = ReadingListPaper::find()->where(['reading_list_id' => $reading_list_id, 'paper_id' => $paper_id])->exists();
+
+        if (! $inList) {
+            throw new \yii\web\NotFoundHttpException('Paper not found in this list.');
+        }
+
+        $can_edit = $list->can($user_id, ReadingList::PERM_EDIT_LIST_NOTES);
+        $lock_acquired = false;
+
+        if ($can_edit) {
+            $lock = ReadingListPaperNote::acquireLock($reading_list_id, $paper_id, $user_id);
+            $lock_acquired = $lock['acquired'];
+            $note = $lock['note'];
+        } else {
+            $note = ReadingListPaperNote::findFor($reading_list_id, $paper_id);
+        }
+
+        $usernames = User::usernamesByIds($note ? [(int) $note->updated_by_user_id, (int) $note->locked_by_user_id] : []);
+        $lock_holder = (! $lock_acquired && $note && $note->hasActiveLock()) ? ($usernames[(int) $note->locked_by_user_id] ?? '') : null;
+
+        $paper = (new \yii\db\Query())
+            ->select(['title', 'journal', 'year'])
+            ->from('pmc_paper')
+            ->where(['internal_id' => $paper_id])
+            ->one();
+
+        return $this->renderPartial('notes_modal', [
+            'editor_content' => $note ? $note->getPlainNotes() : '',
+            'paper' => $paper ?: ['title' => '', 'journal' => '', 'year' => ''],
+            'tags' => '',
+            'reading_status' => null,
+            'note_scope' => 'list',
+            'reading_list_id' => $reading_list_id,
+            'paper_id' => $paper_id,
+            'is_readonly' => ! $lock_acquired,
+            'can_edit' => $can_edit,
+            'lock_holder' => $lock_holder,
+            'lock_since' => ($lock_holder !== null) ? $note->locked_at : null,
+            'last_edited_by' => ($note && $note->updated_by_user_id) ? ($usernames[(int) $note->updated_by_user_id] ?? '') : null,
+            'last_edited_at' => $note->updated_at ?? null,
+            'heartbeat_seconds' => ReadingListPaperNote::LOCK_HEARTBEAT_SECONDS,
+        ]);
+    }
+
+    /**
+     * Keep (or try to re-acquire) the edit lock of a list note while the editor is open.
+     */
+    public function actionAjaxLockListNote() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $reading_list_id = (int) Yii::$app->request->post('reading_list_id');
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+        $this->requireListPermission($reading_list_id, ReadingList::PERM_EDIT_LIST_NOTES);
+
+        $lock = ReadingListPaperNote::acquireLock($reading_list_id, $paper_id, (int) Yii::$app->user->id);
+
+        return ['success' => true, 'acquired' => $lock['acquired']];
+    }
+
+    /**
+     * Release the edit lock (modal closed / page left; also called through navigator.sendBeacon).
+     */
+    public function actionAjaxUnlockListNote() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $user_id = Yii::$app->user->id;
+
+        if (isset($user_id)) {
+            ReadingListPaperNote::releaseLock(
+                (int) Yii::$app->request->post('reading_list_id'),
+                (int) Yii::$app->request->post('paper_id'),
+                (int) $user_id
+            );
+        }
+
+        return ['success' => true];
+    }
+
+    public function actionSaveListNote() {
+        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
+
+        $reading_list_id = (int) Yii::$app->request->post('reading_list_id');
+        $paper_id = (int) Yii::$app->request->post('paper_id');
+        $this->requireListPermission($reading_list_id, ReadingList::PERM_EDIT_LIST_NOTES);
+        $user_id = (int) Yii::$app->user->id;
+
+        $result = ReadingListPaperNote::saveWithLock($reading_list_id, $paper_id, $user_id, Yii::$app->request->post('notes'));
+
+        if (! $result['success']) {
+            return $result;
+        }
+
+        $html = $result['notes_html'];
+
+        return [
+            'success' => true,
+            'notes_html' => $html,
+            'has_content' => Notes::hasContent($html),
+            'updated_by' => User::usernamesByIds([$user_id])[$user_id] ?? '',
+            'updated_at' => Yii::$app->formatter->asDatetime(time(), 'medium'),
+        ];
     }
 
     //####################################################################################################################

@@ -3,6 +3,7 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 use app\models\ReadingList;
+use app\models\ReadingListShare;
 
 /** @var array $reading_lists */
 /** @var array $saved_reading_list_ids */
@@ -10,7 +11,13 @@ use app\models\ReadingList;
 /** @var array $reading_list_owner_labels keyed by owner user_id */
 /** @var \app\models\ReadingList|null $current_reading_list */
 /** @var bool $show_drag_handle */
+/** @var array<int, array{accepted: int, pending: int}> $reading_list_share_counts own lists sharing summary */
+/** @var array<int, string> $reading_list_member_roles reading_list_id => role of the viewer (accepted shares) */
+/** @var array<int, array{role: string, invited_by_user_id: int}> $pending_invitation_info pending invitations */
 $reading_list_owner_labels = $reading_list_owner_labels ?? [];
+$reading_list_share_counts = $reading_list_share_counts ?? [];
+$reading_list_member_roles = $reading_list_member_roles ?? [];
+$pending_invitation_info = $pending_invitation_info ?? [];
 $saved_reading_list_ids = $saved_reading_list_ids ?? [];
 $reading_list_save_counts_by_others = $reading_list_save_counts_by_others ?? [];
 
@@ -21,19 +28,32 @@ foreach ($reading_lists as $reading_list) {
     $is_orphan = ! empty($reading_list->is_orphan_saved);
     $is_own_list = ! $is_orphan && (int) $reading_list->user_id === (int) Yii::$app->user->id;
     $is_saved_list = in_array((int) $list_id, $saved_reading_list_ids ?? [], true);
+    $pending_info = (! $is_orphan && ! $is_own_list) ? ($pending_invitation_info[(int) $list_id] ?? null) : null;
+    $is_pending = $pending_info !== null;
+    $member_role = $reading_list_member_roles[(int) $list_id] ?? null;
+    $share_counts = $is_own_list ? ($reading_list_share_counts[(int) $list_id] ?? null) : null;
     $save_count_by_others = $reading_list_save_counts_by_others[(int) $list_id] ?? 0;
     $list_description = trim((string) ($reading_list->description ?? ''));
     $list_description_title = $list_description !== ''
         ? $list_description
         : 'No description is provided for this reading list.'; ?>
-    <li class="toc-item reading-list-item-row<?= $is_orphan ? ' reading-list-nav-orphan' : '' ?> <?= (! $is_orphan && isset($current_reading_list) && $list_id == $current_reading_list->id) ? 'is-active' : '' ?>" data-list-id="<?= (int) $list_id ?>">
+    <li class="toc-item reading-list-item-row<?= $is_orphan ? ' reading-list-nav-orphan' : '' ?><?= $is_pending ? ' reading-list-nav-pending' : '' ?> <?= (! $is_orphan && isset($current_reading_list) && $list_id == $current_reading_list->id) ? 'is-active' : '' ?>" <?= $is_pending ? 'data-pending-list-id' : 'data-list-id' ?>="<?= (int) $list_id ?>">
         <?php if ($is_orphan): ?>
             <span class="toc-link reading-list-item-inline reading-list-nav-orphan-title">
                 <span class="reading-list-item-title"><?= Html::encode($list_title) ?></span>
             </span>
         <?php else: ?>
             <a class="toc-link reading-list-item-inline <?= (isset($current_reading_list) && $list_id == $current_reading_list->id) ? 'green-bip' : '' ?>" href="<?= Url::to([ReadingList::getReadingListUrl($list_id, $list_slug)]) ?>">
-                <?php if (! empty($show_drag_handle)): ?>
+                <?php if ($is_pending): ?>
+                    <?php
+                        $inviter = $reading_list_owner_labels[(int) $pending_info['invited_by_user_id']] ?? '';
+                        $invite_hover = 'Invited by ' . $inviter . ' as ' . ReadingListShare::roleLabel($pending_info['role']); ?>
+                    <span class="reading-list-invite-icon"
+                          title="<?= Html::encode($invite_hover) ?>"
+                          aria-label="<?= Html::encode($invite_hover) ?>">
+                        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    </span>
+                <?php elseif (! empty($show_drag_handle)): ?>
                     <span class="light-grey-link reading-list-drag-handle" title="Drag to reorder">
                         <i class="fa fa-bars" aria-hidden="true"></i>
                     </span>
@@ -66,7 +86,49 @@ foreach ($reading_lists as $reading_list) {
                     <i class="fa-solid fa-users" aria-hidden="true"></i>
                 </span>
             <?php endif; ?>
-            <?php if (! $is_orphan && ! $is_own_list && $is_saved_list): ?>
+            <?php if ($share_counts !== null): ?>
+                <?php
+                    $share_hover = 'Shared with ' . $share_counts['accepted'] . ' user' . ($share_counts['accepted'] === 1 ? '' : 's')
+                        . ($share_counts['pending'] > 0 ? ' (' . $share_counts['pending'] . ' pending)' : ''); ?>
+                <span class="light-grey-link"
+                      title="<?= Html::encode($share_hover) ?>"
+                      aria-label="<?= Html::encode($share_hover) ?>">
+                    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                </span>
+            <?php endif; ?>
+            <?php if ($is_pending): ?>
+                <form method="POST" action="<?= Url::to(['/library/accept-share']) ?>" class="reading-inline-form">
+                    <input type="hidden" name="reading_list_id" value="<?= (int) $list_id ?>">
+                    <button type="submit"
+                            class="light-grey-link reading-inline-action-btn reading-list-invite-accept"
+                            title="Accept invitation"
+                            aria-label="Accept invitation">
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    </button>
+                </form>
+                <form method="POST" action="<?= Url::to(['/library/reject-share']) ?>" class="reading-inline-form">
+                    <input type="hidden" name="reading_list_id" value="<?= (int) $list_id ?>">
+                    <button type="submit"
+                            class="light-grey-link reading-inline-action-btn reading-list-invite-reject"
+                            title="Reject invitation"
+                            aria-label="Reject invitation"
+                            onclick="return confirm('Reject the invitation to this list? You will not have access to it.');">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </form>
+            <?php endif; ?>
+            <?php if ($member_role !== null && ! $is_orphan): ?>
+                <?php
+                    $role_owner = $reading_list_owner_labels[(int) $reading_list->user_id] ?? '';
+                    $role_hover = 'Your role: ' . ReadingListShare::roleLabel($member_role)
+                        . ($role_owner !== '' ? ' (list owner: ' . $role_owner . ')' : ''); ?>
+                <span class="light-grey-link"
+                      title="<?= Html::encode($role_hover) ?>"
+                      aria-label="<?= Html::encode($role_hover) ?>">
+                    <i class="fa-solid <?= ReadingListShare::roleIcon($member_role) ?>" aria-hidden="true"></i>
+                </span>
+            <?php endif; ?>
+            <?php if (! $is_orphan && ! $is_own_list && $is_saved_list && $member_role === null): ?>
                 <?php
                     $owner_uid = (int) $reading_list->user_id;
                     $owner_username = $reading_list_owner_labels[$owner_uid] ?? '';
@@ -85,7 +147,9 @@ foreach ($reading_lists as $reading_list) {
                     <button type="submit"
                             class="light-grey-link reading-inline-action-btn"
                             title="Remove from saved lists"
-                            onclick="return confirm('Remove this list from your saved lists?');">
+                            onclick="return confirm('<?= $member_role !== null
+                                ? 'Remove this shared list from your saved lists? You will lose access to it and need a new invitation to get it back.'
+                                : 'Remove this list from your saved lists?' ?>');">
                         <i class="fa-solid fa-trash fa-xs" aria-hidden="true"></i>
                     </button>
                 </form>

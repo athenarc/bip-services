@@ -1143,3 +1143,194 @@
 }
 
 
+
+/* ------------------------------------------------------------------ */
+/* Reading-list sharing                                                */
+/* ------------------------------------------------------------------ */
+
+/* Pending invitation in "Saved lists": highlighted until accepted/rejected */
+.reading-list-item-row.reading-list-nav-pending {
+    background-color: rgba(39, 143, 137, 0.08);
+    border-left: 3px solid var(--main-color, #278f89);
+    border-radius: 5px;
+}
+
+#readings #toc-panel .reading-list-nav-pending .reading-list-item-title {
+    color: var(--main-color, #278f89);
+    font-weight: 600;
+}
+
+.reading-list-nav-pending .reading-list-invite-accept:hover,
+.reading-list-invite-actions .fa-check {
+    color: var(--main-color, #278f89);
+}
+
+.reading-list-nav-pending .reading-list-invite-reject:hover {
+    color: #c0392b;
+}
+
+.reading-list-invite-actions {
+    display: inline-flex;
+    gap: 12px;
+}
+
+.reading-list-invite-alert {
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+
+/* Role icon in the list header */
+.reading-list-role-icon {
+    margin-left: 6px;
+    vertical-align: middle;
+    cursor: help;
+}
+
+/* Pending invitation: envelope takes the place of the drag handle */
+.reading-list-invite-icon {
+    flex-shrink: 0;
+    margin: 2px 6px 0 2px;
+    color: var(--main-color, #278f89);
+}
+
+/* Role / status chips (sharing members in the settings modal) */
+.reading-list-role-badge,
+.reading-list-share-status {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    vertical-align: middle;
+    border: 1px solid transparent;
+    border-radius: 10px;
+}
+
+.reading-list-role-badge {
+    color: #1f6f6a;
+    background-color: #e6f4f3;
+    border-color: #b9dedb;
+}
+
+/* Sharing section of the list settings modal */
+.reading-list-share-invite-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.reading-list-share-invite-row #reading-list-share-username {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.reading-list-share-invite-row .reading-list-share-role-select {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.reading-list-share-feedback:empty {
+    display: none;
+}
+
+.reading-list-share-members {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.reading-list-share-members > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.reading-list-share-members > li:last-child {
+    border-bottom: 0;
+}
+
+.reading-list-share-member-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.reading-list-share-member-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.reading-list-share-member-controls .reading-list-share-role-select {
+    width: auto;
+    height: 26px;
+    padding: 2px 6px;
+}
+
+.reading-list-share-status {
+    min-width: 72px;
+    text-align: center;
+    cursor: help;
+}
+
+.reading-list-share-status-pending {
+    color: #8a4b08;
+    background-color: #fdf3dc;
+    border-color: #f3d9a4;
+}
+
+.reading-list-share-status-accepted {
+    color: #1f6f6a;
+    background-color: #e6f4f3;
+    border-color: #b9dedb;
+}
+
+.reading-list-share-status-rejected,
+.reading-list-share-status-removed,
+.reading-list-share-status-revoked {
+    color: #475569;
+    background-color: #f1f5f9;
+    border-color: #dbe2ea;
+}
+
+/* Admin control to remove a paper from a shared list */
+.reading-list-remove-from-list-btn {
+    margin-right: 6px;
+}
+
+.reading-list-remove-from-list-btn,
+.reading-list-remove-from-list-btn:hover,
+.reading-list-remove-from-list-btn:focus,
+.reading-list-remove-from-list-btn:active {
+    text-decoration: none;
+}
+
+/* List-shared notes */
+.list-note-bubble-meta {
+    padding: 4px 10px 6px;
+    font-size: 11px;
+    text-align: left;
+}
+
+.list-note-modal-label {
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.list-note-lock-alert {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+
+.list-note-modal-meta {
+    margin: 0 0 8px;
+}

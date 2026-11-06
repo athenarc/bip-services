@@ -29,6 +29,13 @@ class SavedReadingList extends \yii\db\ActiveRecord {
             ->from(self::tableName())
             ->where(['reading_list_id' => $reading_list_ids])
             ->andWhere(['<>', 'user_id', $owner_user_id])
+            // members of a shared list are reported separately (sharing icon), not as "savers"
+            ->andWhere(['not exists', (new \yii\db\Query())
+                ->from(['rls' => ReadingListShare::tableName()])
+                ->where('rls.reading_list_id = ' . self::tableName() . '.reading_list_id')
+                ->andWhere('rls.user_id = ' . self::tableName() . '.user_id')
+                ->andWhere(['rls.status' => ReadingListShare::STATUS_ACCEPTED]),
+            ])
             ->groupBy('reading_list_id')
             ->all();
 
