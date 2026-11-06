@@ -1,8 +1,12 @@
 /* global appBaseUrl, render_horizontal_bar_plot */
 $(document).ready(() => {
     let pendingModalHtml = null;
+    let pendingDirection = 'none';
     let modalRequestId = 0;
     let chartContext = null; // { typeId, typeLabel, labels, counts }
+    let transitionTimer = null;
+
+    const TRANSITION_MS = 280;
 
     function getQueryString() {
         let queryString = window.location.search;
@@ -45,55 +49,100 @@ $(document).ready(() => {
         return { contentNodes, inlineScripts };
     }
 
-    function fillAnnotationsModal(html) {
-        const $body = $('#top-annotations-modal .modal-body');
+    function resizeCharts($body) {
+        if (typeof Chart === 'undefined') {
+            return;
+        }
+        $body.find('canvas').each(function () {
+            const instance = typeof Chart.getChart === 'function' ? Chart.getChart(this) : null;
+            if (instance) {
+                instance.resize();
+            }
+        });
+    }
+
+    function mountPaneContent($pane, html) {
         const { contentNodes, inlineScripts } = extractContentAndInlineScripts(html);
-        $body.empty().append(contentNodes);
+        $pane.empty().append(contentNodes);
         inlineScripts.forEach(code => {
             if (code && String(code).trim() !== '') {
                 $.globalEval(code);
             }
         });
-        setTimeout(() => {
-            if (typeof Chart === 'undefined') {
-                return;
+    }
+
+    function fillAnnotationsModal(html, direction) {
+        const $body = $('#top-annotations-modal .modal-body');
+        const dir = direction === 'forward' || direction === 'back' ? direction : 'none';
+
+        if (transitionTimer) {
+            clearTimeout(transitionTimer);
+            transitionTimer = null;
+        }
+
+        const $current = $body.children('.annotation-viz-pane').first();
+
+        const mountIncoming = () => {
+            const $pane = $('<div class="annotation-viz-pane"></div>');
+            if (dir === 'forward') {
+                $pane.addClass('is-enter-forward');
+            } else if (dir === 'back') {
+                $pane.addClass('is-enter-back');
             }
-            $body.find('canvas').each(function () {
-                const instance = typeof Chart.getChart === 'function' ? Chart.getChart(this) : null;
-                if (instance) {
-                    instance.resize();
-                    instance.update('none');
-                }
+            $body.empty().append($pane);
+            mountPaneContent($pane, html);
+
+            // Slide/fade in, then let Chart.js grow the bars.
+            requestAnimationFrame(() => {
+                $pane.addClass('is-visible')
+                    .removeClass('is-enter-forward is-enter-back');
+                setTimeout(() => resizeCharts($body), TRANSITION_MS + 40);
             });
-        }, 100);
+        };
+
+        if ($current.length && dir !== 'none') {
+            $current
+                .removeClass('is-visible is-enter-forward is-enter-back')
+                .addClass(dir === 'forward' ? 'is-exit-forward' : 'is-exit-back');
+            transitionTimer = setTimeout(mountIncoming, TRANSITION_MS);
+            return;
+        }
+
+        mountIncoming();
     }
 
     function openAnnotationsModal(title) {
         pendingModalHtml = null;
+        pendingDirection = 'none';
         $('#annotationModalLabel').text(title);
-        $('#top-annotations-modal .modal-body').html(loadingHtml());
         if (!$('#top-annotations-modal').hasClass('in')) {
+            $('#top-annotations-modal .modal-body').html(loadingHtml());
             $('#top-annotations-modal').modal('show');
+            return;
         }
+        // Keep current chart visible while the next view loads (smoother handoff).
     }
 
-    function deliverModalHtml(html, requestId) {
+    function deliverModalHtml(html, requestId, direction) {
         if (requestId !== modalRequestId) {
             return;
         }
+        const dir = direction || 'none';
         if ($('#top-annotations-modal').hasClass('in')) {
             pendingModalHtml = null;
-            fillAnnotationsModal(html);
+            pendingDirection = 'none';
+            fillAnnotationsModal(html, dir);
             return;
         }
         pendingModalHtml = html;
+        pendingDirection = dir;
     }
 
     function deliverError(requestId) {
         if (requestId !== modalRequestId) {
             return;
         }
-        deliverModalHtml('<p class="text-danger">Error loading data.</p>', requestId);
+        deliverModalHtml('<p class="text-danger">Error loading data.</p>', requestId, 'none');
     }
 
     function buildTopChartHtml(data) {
@@ -111,24 +160,40 @@ $(document).ready(() => {
                 (function () {
                     var labels = ${JSON.stringify(labels)};
                     var counts = ${JSON.stringify(counts)};
-                    if (typeof render_horizontal_bar_plot === 'function') {
-                        render_horizontal_bar_plot(
-                            'annotation-top-horizontal-bar',
-                            labels,
-                            counts,
-                            'Papers',
-                            {
-                                xAxisLabel: 'Number of research products',
-                                highlightOnHover: true,
-                                onBarClick: function (idx, label) {
+                    if (typeof render_horizontal_bar_plot !== 'function') {
+                        return;
+                    }
+                    var chart = render_horizontal_bar_plot(
+                        'annotation-top-horizontal-bar',
+                        labels,
+                        counts,
+                        'Papers',
+                        {
+                            xAxisLabel: 'Number of research products',
+                            highlightOnHover: true,
+                            onBarClick: function (idx, label) {
+                                // Flash the selected bar, then slide to evolution.
+                                try {
+                                    var ds = chart.data.datasets[0];
+                                    var main = (getComputedStyle(document.documentElement)
+                                        .getPropertyValue('--main-color') || '#278f89').trim();
+                                    ds.backgroundColor = labels.map(function (_, i) {
+                                        return i === idx ? main : 'rgba(148,163,184,0.25)';
+                                    });
+                                    ds.borderColor = labels.map(function (_, i) {
+                                        return i === idx ? main : 'rgba(148,163,184,0.35)';
+                                    });
+                                    chart.update();
+                                } catch (e) { /* ignore */ }
+                                setTimeout(function () {
                                     $(document).trigger('annotation-chart:pick', {
                                         name: label,
                                         typeId: ${JSON.stringify(String(data.typeId))}
                                     });
-                                }
+                                }, 180);
                             }
-                        );
-                    }
+                        }
+                    );
                 })();
             <\/script>`;
     }
@@ -159,7 +224,7 @@ $(document).ready(() => {
                     labels: data.labels || [],
                     counts: data.counts || [],
                 };
-                deliverModalHtml(buildTopChartHtml(chartContext), requestId);
+                deliverModalHtml(buildTopChartHtml(chartContext), requestId, 'none');
             },
             error: function (xhr, status, error) {
                 console.error('Error fetching top annotations chart:', error);
@@ -195,7 +260,7 @@ $(document).ready(() => {
                         + '</button>'
                         + html;
                 }
-                deliverModalHtml(html, requestId);
+                deliverModalHtml(html, requestId, 'forward');
             },
             error: function (xhr, status, error) {
                 console.error('Error fetching annotation evolution:', error);
@@ -209,12 +274,19 @@ $(document).ready(() => {
             return;
         }
         const html = pendingModalHtml;
+        const dir = pendingDirection;
         pendingModalHtml = null;
-        fillAnnotationsModal(html);
+        pendingDirection = 'none';
+        fillAnnotationsModal(html, dir);
     });
 
     $('#top-annotations-modal').on('hidden.bs.modal', () => {
+        if (transitionTimer) {
+            clearTimeout(transitionTimer);
+            transitionTimer = null;
+        }
         pendingModalHtml = null;
+        pendingDirection = 'none';
         chartContext = null;
         $('#top-annotations-modal .modal-body').empty();
     });
@@ -243,6 +315,6 @@ $(document).ready(() => {
         }
         const requestId = ++modalRequestId;
         openAnnotationsModal(topChartTitle(chartContext.typeLabel));
-        deliverModalHtml(buildTopChartHtml(chartContext), requestId);
+        deliverModalHtml(buildTopChartHtml(chartContext), requestId, 'back');
     });
 });
