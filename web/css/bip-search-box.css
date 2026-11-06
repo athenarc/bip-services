@@ -156,3 +156,31 @@
 .bip-service-search #results_set {
     margin-top: 8px;
 }
+
+/* Synonym expansion suggestions */
+.synonyms-panel {
+    margin-top: 15px;
+}
+
+.synonyms-panel-body {
+    text-align: left;
+}
+
+.synonyms-expansion-spaced {
+    margin-top: 15px;
+}
+
+.synonyms-message {
+    margin: 0 0 8px;
+}
+
+.synonyms-query {
+    margin: 0 0 12px;
+    font-style: italic;
+    color: #555;
+    word-break: break-word;
+}
+
+.synonyms-panel .expand-search-btn {
+    border-radius: var(--bip-radius-panel, 10px);
+}
