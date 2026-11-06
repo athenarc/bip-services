@@ -241,6 +241,130 @@
         if (DYNAMIC_FACETS[facet]) {
             syncSelectedInputs(facet, {});
         }
+
+        // Clearing annotation types also clears nested enrichment values.
+        if (facet === 'annotations') {
+            const $nested = $('#finder-facets-panel .facet-item[data-facet="annotation_values"]');
+            $nested
+                .removeClass('is-checked')
+                .attr('aria-pressed', 'false')
+                .find('.facet-checkbox').prop('checked', false);
+            $nested.find('input[type="hidden"]').prop('disabled', true);
+        }
+    }
+
+    function selectedAnnotationValueMap($children) {
+        const map = {};
+        $children.find('.facet-item[data-facet="annotation_values"]').each(function () {
+            const $item = $(this);
+            const $hidden = $item.find('input[type="hidden"]').first();
+            if ($hidden.length && !$hidden.prop('disabled')) {
+                map[String($item.data('value'))] = String($item.data('label') || $item.find('.facet-item-label').text());
+            }
+        });
+        return map;
+    }
+
+    function annotationValueItemHtml(opt, checked) {
+        const value = String(opt.value);
+        const label = String(opt.label || value);
+        const countHtml = (opt.count != null)
+            ? `<span class="facet-item-count">${Number(opt.count).toLocaleString()}</span>`
+            : '<span class="facet-item-count"></span>';
+        const safeValue = $('<div>').text(value).html();
+        const safeLabel = $('<div>').text(label).html();
+        return (
+            `<div class="facet-item facet-item-nested${checked ? ' is-checked' : ''}" role="button" tabindex="0"`
+            + ` data-facet="annotation_values" data-value="${safeValue}" data-label="${safeLabel}"`
+            + ` aria-pressed="${checked ? 'true' : 'false'}">`
+            + `<div class="facet-checkbox-col">`
+            + `<input type="checkbox" class="facet-checkbox" ${checked ? 'checked' : ''} tabindex="-1" aria-hidden="true" />`
+            + `<input type="hidden" name="annotation_values[]" value="${safeValue}" ${checked ? '' : 'disabled'} />`
+            + `</div>`
+            + `<div class="facet-item-content"><span class="facet-item-label">${safeLabel}</span>`
+            + `<span class="facet-item-meta">${countHtml}</span></div>`
+            + `</div>`
+        );
+    }
+
+    function loadAnnotationTypeValues($group, opts) {
+        opts = opts || {};
+        const typeId = String($group.data('annotation-type') || '');
+        const $children = $group.find('.facet-annotation-children');
+        if (!typeId || !$children.length) {
+            return;
+        }
+
+        const limit = opts.limit || INITIAL_LIMIT;
+        const selectedMap = selectedAnnotationValueMap($children);
+        $children.attr('data-loaded', '0');
+        $children.find('.js-ann-values-more, .facet-loading, .empty-facet-msg').remove();
+        // Keep selected rows; replace the rest after fetch.
+        $children.find('.facet-item[data-facet="annotation_values"]').each(function () {
+            const v = String($(this).data('value'));
+            if (!Object.prototype.hasOwnProperty.call(selectedMap, v)) {
+                $(this).remove();
+            }
+        });
+        $children.append('<div class="facet-loading"><i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Loading…</div>');
+
+        const params = currentQueryString();
+        const url = `${facetsUrl()}?field=annotation_values&type_id=${encodeURIComponent(typeId)}&limit=${limit}`
+            + (params ? `&${params}` : '');
+
+        return $.getJSON(url).done(res => {
+            $children.find('.facet-loading').remove();
+            if (!res || !res.success) {
+                $children.append('<span class="empty-facet-msg text-muted">Could not load annotations</span>');
+                return;
+            }
+            const seen = {};
+            Object.keys(selectedMap).forEach(v => { seen[v] = true; });
+            (res.options || []).forEach(opt => {
+                const value = String(opt.value);
+                if (seen[value]) {
+                    const $existing = $children.find(`.facet-item[data-value="${cssEscape(value)}"]`);
+                    if ($existing.length && opt.count != null) {
+                        $existing.find('.facet-item-count').text(Number(opt.count).toLocaleString());
+                    }
+                    return;
+                }
+                seen[value] = true;
+                $children.append(annotationValueItemHtml(opt, false));
+            });
+            if ($children.find('.facet-item[data-facet="annotation_values"]').length === 0) {
+                $children.append('<span class="empty-facet-msg text-muted">No annotations in results</span>');
+            }
+            $children.find('.js-ann-values-more').remove();
+            if (res.has_more) {
+                $children.append(
+                    '<div class="facet-toggle-row">'
+                    + `<button type="button" class="btn btn-link facet-see-more-link js-ann-values-more" data-type-id="${typeId}">Show more</button>`
+                    + '</div>'
+                );
+            }
+            $children.attr('data-loaded', '1').attr('data-limit', String(limit));
+        }).fail(() => {
+            $children.find('.facet-loading').remove();
+            $children.append('<span class="empty-facet-msg text-muted">Could not load annotations</span>');
+        });
+    }
+
+    function toggleAnnotationTypeExpand($btn) {
+        const $group = $btn.closest('.facet-annotation-group');
+        const $children = $group.find('.facet-annotation-children');
+        const willOpen = !$children.hasClass('is-open');
+        $btn.toggleClass('is-expanded', willOpen).attr('aria-expanded', willOpen ? 'true' : 'false');
+        $btn.attr('title', willOpen ? 'Collapse' : 'Expand');
+        $children.toggleClass('is-open', willOpen);
+        if (willOpen) {
+            $children.prop('hidden', false);
+            if ($children.attr('data-loaded') !== '1') {
+                loadAnnotationTypeValues($group, { limit: INITIAL_LIMIT });
+            }
+        } else {
+            $children.prop('hidden', true);
+        }
     }
 
     function loadEnumCounts(facet) {
@@ -293,6 +417,15 @@
             loadEnumCounts(facet);
         });
 
+        // Auto-load children for annotation types that already have selected values.
+        $('#finder-facets-panel .facet-annotation-group').each(function () {
+            const $group = $(this);
+            const $children = $group.find('.facet-annotation-children');
+            if ($children.hasClass('is-open')) {
+                loadAnnotationTypeValues($group, { limit: INITIAL_LIMIT });
+            }
+        });
+
         // Impact dropdowns still submit on change.
         $(document).on('change', '#finder-facets-panel select.finder-static-facet', function () {
             $('#search-form').submit();
@@ -304,9 +437,9 @@
         });
 
         // Whole facet row is the hit target (including the decorative checkbox), like readings.
-        // Per-value viz buttons are excluded so they can open their own modals instead.
+        // Per-value viz / expand buttons are excluded so they can open their own UI instead.
         $(document).on('click', '#finder-facets-panel .facet-item[data-facet]', function (e) {
-            if ($(e.target).closest('.js-topic-evolution, .js-annotation-top-chart').length) {
+            if ($(e.target).closest('.js-topic-evolution, .js-annotation-top-chart, .js-annotation-type-expand').length) {
                 return;
             }
             e.preventDefault();
@@ -314,13 +447,30 @@
         });
 
         $(document).on('keydown', '#finder-facets-panel .facet-item[data-facet]', function (e) {
-            if ($(e.target).closest('.js-topic-evolution, .js-annotation-top-chart').length) {
+            if ($(e.target).closest('.js-topic-evolution, .js-annotation-top-chart, .js-annotation-type-expand').length) {
                 return;
             }
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 toggleFacetItem($(this));
             }
+        });
+
+        $(document).on('click', '#finder-facets-panel .js-annotation-type-expand', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleAnnotationTypeExpand($(this));
+        });
+
+        $(document).on('click', '#finder-facets-panel .js-ann-values-more', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const typeId = String($(this).data('type-id') || '');
+            const $group = $(`#finder-facets-panel .facet-annotation-group[data-annotation-type="${cssEscape(typeId)}"]`);
+            if (!$group.length) {
+                return;
+            }
+            loadAnnotationTypeValues($group, { limit: EXPANDED_LIMIT });
         });
 
         $(document).on('click', '#finder-facets-panel .js-facet-more', function (e) {

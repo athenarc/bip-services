@@ -57,6 +57,13 @@ class SearchForm extends Model {
 
     public $annotations = [];
 
+    /**
+     * Specific enrichment labels selected in the Finder sidebar.
+     * Each entry is "{annotation_type_id}|{enrichment_label}".
+     * @var array
+     */
+    public $annotation_values = [];
+
     /*
          * Constructor method to help with validation
          * Also set attributes
@@ -99,6 +106,33 @@ class SearchForm extends Model {
         $this->provided_by = self::ensureList($provided_by);
         $this->annotations = self::ensureList($annotations);
         $this->space_model = $space_model;
+    }
+
+    /**
+     * Normalize annotation_values[] entries to "typeId|label" strings.
+     * @param mixed $value
+     * @return array<int, string>
+     */
+    public static function normalizeAnnotationValues($value): array {
+        $out = [];
+        foreach (self::ensureList($value) as $raw) {
+            $raw = trim((string) $raw);
+            if ($raw === '') {
+                continue;
+            }
+            $parts = explode('|', $raw, 2);
+            if (count($parts) < 2) {
+                continue;
+            }
+            $typeId = (int) $parts[0];
+            $label = trim($parts[1]);
+            if ($typeId < 1 || $label === '') {
+                continue;
+            }
+            $out[] = $typeId . '|' . $label;
+        }
+
+        return array_values(array_unique($out));
     }
 
     /**
@@ -503,32 +537,39 @@ class SearchForm extends Model {
                 $query->createFilterQuery('spaces_filter')->setQuery($spaces_filter_str);
             }
 
-            // 2. Filter by space annotations (only if user has selected annotations)
+            // 2. Filter by annotation types and/or specific enrichment labels
+            // Format in Solr: <space_suffix>|<annotation_id>|<enrichment_label>|<enrichment_id>
+            $annotation_queries = [];
+            $space_suffix = $this->space_model->url_suffix;
+
             if (! empty($this->annotations)) {
                 $enabled_annotations = $this->space_model->annotations;
-
                 if (! empty($enabled_annotations)) {
-                    // Build annotation filter with specific enabled annotation names
-                    // Format in Solr: <space_suffix>|<annotation_id>|<enrichment_label>|<enrichment_id>
-                    // We match: annotations:<space_suffix>|<annotation_id>|*
-                    $annotation_queries = [];
-
-                    // Get selected annotation IDs
                     $selected_ids = array_map('intval', $this->annotations);
-
-                    // Filter to only selected annotation IDs
                     foreach ($enabled_annotations as $annotation) {
-                        if (in_array($annotation->id, $selected_ids)) {
-                            $annotation_queries[] = 'annotations:' . $this->space_model->url_suffix . '|' . $annotation->id . '|*';
+                        if (in_array((int) $annotation->id, $selected_ids, true)) {
+                            // Type-level: any enrichment of this type
+                            $annotation_queries[] = 'annotations:' . $space_suffix . '|' . $annotation->id . '|*';
                         }
                     }
-
-                    if (! empty($annotation_queries)) {
-                        // Combine with OR to match papers with any selected annotation
-                        $annotation_query = '(' . implode(' OR ', $annotation_queries) . ')';
-                        $query->createFilterQuery('annotations_filter')->setQuery($annotation_query);
-                    }
                 }
+            }
+
+            if (! empty($this->annotation_values)) {
+                $escaped_space = preg_quote($space_suffix, '/');
+                foreach (self::normalizeAnnotationValues($this->annotation_values) as $raw) {
+                    [$type_id, $label] = explode('|', $raw, 2);
+                    $annotation_queries[] = 'annotations:/' . $escaped_space . '\\|'
+                        . preg_quote((string) $type_id, '/') . '\\|'
+                        . preg_quote($label, '/') . '\\|.*/';
+                }
+            }
+
+            if (! empty($annotation_queries)) {
+                // OR across selected types and labels
+                $query->createFilterQuery('annotations_filter')->setQuery(
+                    '(' . implode(' OR ', $annotation_queries) . ')'
+                );
             }
         }
 
