@@ -74,17 +74,20 @@ if (empty($visibleExpansions)) {
                     $expandedKeywords = $buildExpandedKeywords($current_keywords, $expansionSynonyms);
                     ?>
                     <div class="synonyms-expansion<?= $index > 0 ? ' synonyms-expansion-spaced' : '' ?>">
-                        <p class="synonyms-message">
-                            Looking for a <?= $displayName ?>? Broaden your search with related terms:
-                        </p>
-                        <p class="synonyms-query">
-                            <?= $synonymsText ?>
-                        </p>
-                        <button type="button"
-                                class="btn btn-custom-color btn-sm expand-search-btn"
-                                data-expanded-keywords="<?= Html::encode($expandedKeywords) ?>">
-                            <i class="fa fa-play" aria-hidden="true"></i> Expand search
-                        </button>
+                        <div class="synonyms-expansion-main">
+                            <p class="synonyms-message">
+                                Looking for a <strong><?= $displayName ?></strong>?
+                                Broaden your search with related terms:
+                            </p>
+                            <p class="synonyms-query"><?= $synonymsText ?></p>
+                        </div>
+                        <div class="synonyms-expansion-action">
+                            <button type="button"
+                                    class="btn btn-custom-color btn-sm expand-search-btn"
+                                    data-expanded-keywords="<?= Html::encode($expandedKeywords) ?>">
+                                <i class="fa fa-play" aria-hidden="true"></i> Expand search
+                            </button>
+                        </div>
                     </div>
                 <?php endforeach; ?>
             </div>

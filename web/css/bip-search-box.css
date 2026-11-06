@@ -162,25 +162,75 @@
     margin-top: 15px;
 }
 
+.synonyms-panel .panel {
+    border-radius: var(--bip-radius-panel, 10px);
+    border-color: #e5e7eb;
+    box-shadow: none;
+}
+
+.synonyms-panel .panel-body {
+    padding: 14px 16px;
+}
+
 .synonyms-panel-body {
     text-align: left;
 }
 
+.synonyms-expansion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
 .synonyms-expansion-spaced {
-    margin-top: 15px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #eee;
+}
+
+.synonyms-expansion-main {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .synonyms-message {
-    margin: 0 0 8px;
+    margin: 0 0 6px;
+    color: #555;
+    line-height: 1.4;
+}
+
+.synonyms-message strong {
+    color: var(--main-color, #278f89);
+    font-weight: 600;
 }
 
 .synonyms-query {
-    margin: 0 0 12px;
+    margin: 0;
+    color: #333;
     font-style: italic;
-    color: #555;
+    line-height: 1.45;
     word-break: break-word;
+}
+
+.synonyms-expansion-action {
+    flex: 0 0 auto;
 }
 
 .synonyms-panel .expand-search-btn {
     border-radius: var(--bip-radius-panel, 10px);
+    white-space: nowrap;
+    padding: 6px 14px;
+}
+
+@media (max-width: 575px) {
+    .synonyms-expansion {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .synonyms-expansion-action {
+        align-self: flex-end;
+    }
 }
