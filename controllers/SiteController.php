@@ -354,6 +354,35 @@ class SiteController extends BaseController {
                 ];
             }
 
+            if ($field === 'annotations') {
+                if (! $space_model || empty($space_model->facetAnnotations)) {
+                    return [
+                        'success' => true,
+                        'field' => 'annotations',
+                        'options' => [],
+                        'has_more' => false,
+                    ];
+                }
+
+                $facet = $search_model->getAnnotationTypeFacetCounts();
+                $options = [];
+                foreach ($space_model->facetAnnotations as $annotation) {
+                    $key = (string) (int) $annotation->id;
+                    $options[] = [
+                        'value' => $key,
+                        'label' => (string) ($annotation->display_name_plural ?? $annotation->name),
+                        'count' => (int) ($facet['counts'][$key] ?? 0),
+                    ];
+                }
+
+                return [
+                    'success' => true,
+                    'field' => 'annotations',
+                    'options' => $options,
+                    'has_more' => false,
+                ];
+            }
+
             return [
                 'success' => false,
                 'error' => 'Unsupported facet field.',

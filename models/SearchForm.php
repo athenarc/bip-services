@@ -797,6 +797,59 @@ class SearchForm extends Model {
      * @param int|null $annotation_type_id Optional annotation type ID to filter by (null = all types)
      * @return array Associative array of annotation_name => count pairs
      */
+    /**
+     * Paper counts per enabled annotation type for the Finder sidebar.
+     *
+     * Uses Solr facet.query with the same wildcard as the sidebar filter
+     * (annotations:{space}|{typeId}|*) so counts match filter semantics.
+     * Excludes annotations_filter so multi-select stays usable.
+     *
+     * @return array{counts: array<string,int>, has_more: bool} keyed by annotation type id
+     */
+    public function getAnnotationTypeFacetCounts(): array {
+        $query = $this->prepareSearchQuery();
+        if (! $query) {
+            return ['counts' => [], 'has_more' => false];
+        }
+
+        if (! $this->space_model || empty($this->space_model->facetAnnotations)) {
+            return ['counts' => [], 'has_more' => false];
+        }
+
+        try {
+            $query->removeFilterQuery('annotations_filter');
+        } catch (\Throwable $e) {
+            // Filter may be absent when no annotation types are selected.
+        }
+
+        $query->setRows(0);
+        $facetSet = $query->getFacetSet();
+        $space_suffix = $this->space_model->url_suffix;
+        $facet_keys = [];
+
+        foreach ($this->space_model->facetAnnotations as $annotation) {
+            $type_id = (int) $annotation->id;
+            $key = 'ann_type_' . $type_id;
+            $facet_keys[$type_id] = $key;
+            $facetSet->createFacetQuery($key)->setQuery(
+                'annotations:' . $space_suffix . '|' . $type_id . '|*'
+            );
+        }
+
+        if (empty($facet_keys)) {
+            return ['counts' => [], 'has_more' => false];
+        }
+
+        $resultset = Yii::$app->solr->select($query);
+        $counts = [];
+        foreach ($facet_keys as $type_id => $key) {
+            $facet = $resultset->getFacetSet()->getFacet($key);
+            $counts[(string) $type_id] = $facet ? (int) $facet->getValue() : 0;
+        }
+
+        return ['counts' => $counts, 'has_more' => false];
+    }
+
     public function getAnnotationsFacet($limit = 5, $annotation_type_id = null) {
         // prepare the search query
         $query = $this->prepareSearchQuery();

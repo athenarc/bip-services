@@ -207,7 +207,7 @@ $renderCheckboxFacet = static function (string $name, string $title, string $ico
                 return array_key_exists($v, $annotation_options);
             })) > 0;
             ?>
-            <div class="facet-row facet-row-annotations">
+            <div class="facet-row facet-row-annotations" data-counts-facet="annotations">
                 <div class="facet-header">
                     <span class="facet-header-title">
                         <i class="fa-solid fa-tags main-icon" aria-hidden="true"></i>
@@ -249,6 +249,7 @@ $renderCheckboxFacet = static function (string $name, string $title, string $ico
                                             aria-label="Show top <?= Html::encode($label) ?>">
                                         <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
                                     </button>
+                                    <span class="facet-item-count" aria-hidden="true"></span>
                                 </span>
                             </div>
                         </div>
