@@ -62,17 +62,15 @@ foreach ($reading_lists as $reading_list) {
             </a>
         <?php endif; ?>
         <span class="reading-list-item-actions">
-            <?php if ($is_own_list): ?>
+            <?php // Fixed order: shared → saved-by → visibility → role/owner → invite → trash ?>
+            <?php if ($share_counts !== null): ?>
                 <?php
-                    $isListPublic = ! empty($reading_list->is_public);
-                    $lockSidebarIcon = $isListPublic ? 'fa-lock-open' : 'fa-lock';
-                    $lockSidebarTitle = $isListPublic ? 'Public list' : 'Private list';
-                ?>
-                <span class="light-grey-link reading-list-sidebar-visibility-icon"
-                      data-sidebar-list-id="<?= (int) $list_id ?>"
-                      title="<?= Html::encode($lockSidebarTitle) ?>"
-                      aria-label="<?= Html::encode($lockSidebarTitle) ?>">
-                    <i class="fa-solid <?= $lockSidebarIcon ?>" aria-hidden="true"></i>
+                    $share_hover = 'Shared with ' . $share_counts['accepted'] . ' user' . ($share_counts['accepted'] === 1 ? '' : 's')
+                        . ($share_counts['pending'] > 0 ? ' (' . $share_counts['pending'] . ' pending)' : ''); ?>
+                <span class="light-grey-link"
+                      title="<?= Html::encode($share_hover) ?>"
+                      aria-label="<?= Html::encode($share_hover) ?>">
+                    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
                 </span>
             <?php endif; ?>
             <?php if ($is_own_list && $save_count_by_others > 0): ?>
@@ -86,20 +84,18 @@ foreach ($reading_lists as $reading_list) {
                     <i class="fa-solid fa-users" aria-hidden="true"></i>
                 </span>
             <?php endif; ?>
-            <?php if ($share_counts !== null): ?>
+            <?php if ($is_own_list): ?>
                 <?php
-                    $share_hover = 'Shared with ' . $share_counts['accepted'] . ' user' . ($share_counts['accepted'] === 1 ? '' : 's')
-                        . ($share_counts['pending'] > 0 ? ' (' . $share_counts['pending'] . ' pending)' : ''); ?>
-                <span class="light-grey-link"
-                      title="<?= Html::encode($share_hover) ?>"
-                      aria-label="<?= Html::encode($share_hover) ?>">
-                    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+                    $isListPublic = ! empty($reading_list->is_public);
+                    $lockSidebarIcon = $isListPublic ? 'fa-lock-open' : 'fa-lock';
+                    $lockSidebarTitle = $isListPublic ? 'Public list' : 'Private list';
+                ?>
+                <span class="light-grey-link reading-list-sidebar-visibility-icon"
+                      data-sidebar-list-id="<?= (int) $list_id ?>"
+                      title="<?= Html::encode($lockSidebarTitle) ?>"
+                      aria-label="<?= Html::encode($lockSidebarTitle) ?>">
+                    <i class="fa-solid <?= $lockSidebarIcon ?>" aria-hidden="true"></i>
                 </span>
-            <?php endif; ?>
-            <?php if ($is_pending): ?>
-                <?= $this->render('_reading_list_invite_forms', [
-                    'reading_list_id' => (int) $list_id,
-                ]) ?>
             <?php endif; ?>
             <?php if ($member_role !== null && ! $is_orphan): ?>
                 <?php
@@ -124,6 +120,11 @@ foreach ($reading_lists as $reading_list) {
                       aria-label="<?= Html::encode($owner_hover) ?>">
                     <i class="fa-solid fa-user" aria-hidden="true"></i>
                 </span>
+            <?php endif; ?>
+            <?php if ($is_pending): ?>
+                <?= $this->render('_reading_list_invite_forms', [
+                    'reading_list_id' => (int) $list_id,
+                ]) ?>
             <?php endif; ?>
             <?php if ((! $is_own_list && $is_saved_list) || $is_orphan): ?>
                 <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-inline-form">

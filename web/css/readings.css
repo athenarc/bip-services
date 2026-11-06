@@ -421,8 +421,16 @@
 }
 
 .readings-title-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     min-width: 0;
     flex: 1 1 auto;
+}
+
+.readings-title-byline {
+    display: block;
+    margin-top: 2px;
 }
 
 .reading-list-header-actions {
@@ -437,11 +445,6 @@
     gap: 16px;
     margin-left: auto;
     flex-shrink: 0;
-}
-
-.readings-title-owner-icon {
-    margin-left: 6px;
-    vertical-align: baseline;
 }
 
 .readings-title-action {
@@ -550,14 +553,6 @@
 #readings .toc-item.empty-reading-lists:hover {
     color: inherit;
     background-color: transparent;
-}
-
-.reading-powered-by {
-    display: inline-block;
-    font-size: 13px;
-    font-weight: 400;
-    white-space: nowrap;
-    vertical-align: baseline;
 }
 
 .reading-list-sidebar-visibility-icon {

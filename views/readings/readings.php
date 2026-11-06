@@ -469,24 +469,21 @@ $renderFacetSection = static function (
                         <div class="reading-list-header-card">
                             <h1 class="readings-title-row">
                                 <span class="readings-title-main">
-                                    <?= Html::encode($current_reading_list->title) ?>
+                                    <span class="readings-title-text">
+                                        <?= Html::encode($current_reading_list->title) ?>
+                                        <?php if ($is_list_member && $viewer_role !== null): ?>
+                                            <?php $roleBadgeTitle = 'Your role in this shared list: ' . \app\models\ReadingListShare::roleLabel($viewer_role); ?>
+                                            <span class="light-grey-link reading-list-role-icon"
+                                                  title="<?= Html::encode($roleBadgeTitle) ?>"
+                                                  aria-label="<?= Html::encode($roleBadgeTitle) ?>">
+                                                <i class="fa-solid <?= \app\models\ReadingListShare::roleIcon($viewer_role) ?> fa-2xs" aria-hidden="true"></i>
+                                            </span>
+                                        <?php endif; ?>
+                                    </span>
                                     <?php if (! $edit_perm && $current_reading_list_owner_label !== null): ?>
-                                        <?php
-                                            $readings_title_owner_hover = 'List owner: ' . $current_reading_list_owner_label;
-                                        ?>
-                                        <span class="grey-link small readings-title-owner-icon"
-                                              title="<?= Html::encode($readings_title_owner_hover) ?>"
-                                              aria-label="<?= Html::encode($readings_title_owner_hover) ?>">
-                                            <i class="fa-solid fa-user fa-2xs" aria-hidden="true"></i>
-                                        </span>
-                                    <?php endif; ?>
-                                    <?php if ($is_list_member && $viewer_role !== null): ?>
-                                        <?php $roleBadgeTitle = 'Your role in this shared list: ' . \app\models\ReadingListShare::roleLabel($viewer_role); ?>
-                                        <span class="light-grey-link reading-list-role-icon"
-                                              title="<?= Html::encode($roleBadgeTitle) ?>"
-                                              aria-label="<?= Html::encode($roleBadgeTitle) ?>">
-                                            <i class="fa-solid <?= \app\models\ReadingListShare::roleIcon($viewer_role) ?> fa-2xs" aria-hidden="true"></i>
-                                        </span>
+                                        <small class="readings-title-action readings-title-byline grey-text">
+                                            by <?= Html::encode($current_reading_list_owner_label) ?>
+                                        </small>
                                     <?php endif; ?>
                                 </span>
                                 <div class="readings-title-right">
@@ -519,7 +516,6 @@ $renderFacetSection = static function (
                                             </form>
                                         </small>
                                     <?php endif; ?>
-                                    <small class="grey-text reading-powered-by">Powered-by <a href="<?= Url::to(['/library']) ?>" class="green-bip"><?= Html::img('@web/img/bip-minimal.png', ['alt' => 'BIP! Library', 'style' => 'height:14px; width:auto;']) ?></a></small>
                                 </div>
                                 <input id='current_reading_list_id' name='current_reading_list_id' value='<?= $current_reading_list->id ?>' type='hidden'/>
                             </h1>
