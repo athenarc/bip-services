@@ -270,7 +270,8 @@ if ($in_space) {
                                             'keywords' => $keywords,
                                             'threshold' => $threshold,
                                             'aiModelLabel' => $aiModelLabel,
-                                            'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                                            // Always show; toolbar disables + explains when login/AI unavailable.
+                                            'showSummarize' => true,
                                             'showExpandAnnotations' => $in_space && ! empty($space_model->getEnabledAnnotationMap()),
                                         ]) ?>
                                     </div>
@@ -294,7 +295,8 @@ if ($in_space) {
                                             'keywords' => $keywords,
                                             'threshold' => \app\models\AdminOptions::getValue('summarize_button_threshold') ?? 40,
                                             'aiModelLabel' => SummaryUsage::currentAiModelLabel(),
-                                            'showSummarize' => SummaryUsage::isAiAssistantEnabledForCurrentUser(),
+                                            // Always show; toolbar disables + explains when login/AI unavailable.
+                                            'showSummarize' => true,
                                             'showExpandAnnotations' => $in_space && ! empty($space_model->getEnabledAnnotationMap()),
                                         ]) ?>
                                     </div>
