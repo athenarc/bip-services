@@ -14,7 +14,8 @@
 
 /* Base TOC Panel styling (Modern rounded box) */
 :is(#indicators, #help, #readings) #toc-panel,
-#scholar-profile .scholar-sidebar-panel {
+#scholar-profile .scholar-sidebar-panel,
+#admin-templates .admin-sidebar-panel {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
@@ -24,7 +25,8 @@
 }
 
 :is(#indicators, #help, #readings) #toc-panel:hover,
-#scholar-profile .scholar-sidebar-panel:hover {
+#scholar-profile .scholar-sidebar-panel:hover,
+#admin-templates .admin-sidebar-panel:hover {
     border-color: #cbd5e1;
     box-shadow: 0 6px 22px -2px rgba(15, 23, 42, 0.08), 0 3px 8px -1px rgba(15, 23, 42, 0.04);
 }
@@ -261,13 +263,15 @@
 
     /* Readings desktop layout (sidebar placed on the left) */
     #readings .readings-layout-row,
-    #scholar-profile .scholar-layout-row {
+    #scholar-profile .scholar-layout-row,
+    #admin-templates .admin-layout-row {
         display: flex;
         align-items: flex-start;
     }
 
     #readings .readings-sidebar-col,
-    #scholar-profile .scholar-sidebar-col {
+    #scholar-profile .scholar-sidebar-col,
+    #admin-templates .admin-sidebar-col {
         order: 1;
         width: 280px;
         flex: 0 0 280px;
@@ -279,7 +283,8 @@
     }
 
     #readings .readings-main-col,
-    #scholar-profile .scholar-main-col {
+    #scholar-profile .scholar-main-col,
+    #admin-templates .admin-main-col {
         order: 2;
         flex: 1 1 0%;
         min-width: 0;
@@ -330,7 +335,8 @@
     }
 
     :is(#indicators, #help, #readings) #toc-panel,
-    #scholar-profile .scholar-sidebar-panel {
+    #scholar-profile .scholar-sidebar-panel,
+    #admin-templates .admin-sidebar-panel {
         border-radius: 10px;
         padding: 12px 14px;
         margin-bottom: 15px;
@@ -377,7 +383,8 @@
 
     /* Readings mobile layout (sidebar at top above content) */
     #readings .readings-layout-row,
-    #scholar-profile .scholar-layout-row {
+    #scholar-profile .scholar-layout-row,
+    #admin-templates .admin-layout-row {
         display: flex;
         flex-direction: column;
         margin-left: 0;
@@ -385,7 +392,8 @@
     }
 
     #readings .readings-sidebar-col,
-    #scholar-profile .scholar-sidebar-col {
+    #scholar-profile .scholar-sidebar-col,
+    #admin-templates .admin-sidebar-col {
         order: 1;
         display: block !important;
         position: static;
@@ -400,7 +408,8 @@
     }
 
     #readings .readings-main-col,
-    #scholar-profile .scholar-main-col {
+    #scholar-profile .scholar-main-col,
+    #admin-templates .admin-main-col {
         order: 2;
         float: none;
         width: 100%;

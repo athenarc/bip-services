@@ -1,8 +1,10 @@
 /*
  * BIP Library, Finder & Scholar: shared sidebar brand header + collapsible side panels
- * (Library "Bookmarks & lists" / "Filters", Finder "Filters", Scholar "Template" / "Sections").
+ * (Library "Bookmarks & lists" / "Filters", Finder "Filters", Scholar "Template" / "Sections",
+ * Admin › Profile Templates "Categories" / "Filters").
  * State classes live on <html> (set by js/library-sidebar-toggle.js):
- *   .lib-collapse-lists, .lib-collapse-filters, .lib-collapse-template, .lib-collapse-sections
+ *   .lib-collapse-lists, .lib-collapse-filters, .lib-collapse-template, .lib-collapse-sections,
+ *   .lib-collapse-categories
  */
 
 /* ---------- Shared sidebar brand (logo + service name + tagline) ---------- */
@@ -57,7 +59,7 @@
 }
 
 /* ---------- Toggle header (shared by Library, Finder and Scholar panels) ---------- */
-:is(#readings, #finder, #scholar-profile) .library-panel-header {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -70,7 +72,7 @@
     border-bottom: 1px dashed #e2e8f0;
 }
 
-:is(#readings, #finder, #scholar-profile) .library-panel-toggle {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-toggle {
     position: relative;
     display: flex;
     align-items: center;
@@ -92,16 +94,16 @@
     cursor: pointer;
 }
 
-:is(#readings, #finder, #scholar-profile) .library-panel-toggle:focus {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-toggle:focus {
     outline: none;
 }
 
-:is(#readings, #finder, #scholar-profile) .library-panel-toggle:focus-visible {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-toggle:focus-visible {
     outline: 2px solid var(--main-color, #278f89);
     outline-offset: 3px;
 }
 
-:is(#readings, #finder, #scholar-profile) .facets-panel-title {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .facets-panel-title {
     flex: 1 1 auto;
     min-width: 0;
     margin: 0;
@@ -109,13 +111,13 @@
     align-items: center;
 }
 
-:is(#readings, #finder, #scholar-profile) .library-panel-icon {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-icon {
     flex: 0 0 auto;
     font-size: 13px;
     color: var(--main-color, #278f89);
 }
 
-:is(#readings, #finder, #scholar-profile) .library-panel-title {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-title {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -124,7 +126,7 @@
 }
 
 /* Current list / "All bookmarks", only shown while the lists panel is collapsed */
-:is(#readings, #finder, #scholar-profile) .library-panel-context {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-context {
     display: none;
     flex: 1 1 0;
     min-width: 0;
@@ -136,7 +138,7 @@
     color: #64748b;
 }
 
-:is(#readings, #finder, #scholar-profile) .library-panel-badge {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-badge {
     flex: 0 0 auto;
     min-width: 18px;
     padding: 1px 6px;
@@ -150,7 +152,7 @@
     text-align: center;
 }
 
-:is(#readings, #finder, #scholar-profile) .library-panel-chevron {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-chevron {
     flex: 0 0 auto;
     margin-left: auto;
     font-size: 11px;
@@ -158,7 +160,7 @@
     transition: transform 0.25s ease, color 0.15s ease;
 }
 
-:is(#readings, #finder, #scholar-profile) .library-panel-toggle:hover .library-panel-chevron {
+:is(#readings, #finder, #scholar-profile, #admin-templates) .library-panel-toggle:hover .library-panel-chevron {
     color: var(--main-color, #278f89);
 }
 
@@ -166,14 +168,18 @@
 html.lib-collapse-lists #readings #toc-panel .sidebar-body,
 html.lib-collapse-filters #readings #readings-facets-panel .library-panel-body,
 html.lib-collapse-template #scholar-profile #scholar-template-panel .library-panel-body,
-html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-body {
+html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-body,
+html.lib-collapse-categories #admin-templates #admin-categories-panel .library-panel-body,
+html.lib-collapse-filters #admin-templates #admin-filters-panel .library-panel-body {
     display: none !important;
 }
 
 html.lib-collapse-lists #readings #toc-panel .library-panel-chevron,
 html.lib-collapse-filters #readings #readings-facets-panel .library-panel-chevron,
 html.lib-collapse-template #scholar-profile #scholar-template-panel .library-panel-chevron,
-html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-chevron {
+html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-chevron,
+html.lib-collapse-categories #admin-templates #admin-categories-panel .library-panel-chevron,
+html.lib-collapse-filters #admin-templates #admin-filters-panel .library-panel-chevron {
     transform: rotate(-90deg);
 }
 
@@ -185,7 +191,9 @@ html.lib-collapse-template #scholar-profile #scholar-template-panel .library-pan
 html.lib-collapse-lists #readings #toc-panel,
 html.lib-collapse-filters #readings #readings-facets-panel,
 html.lib-collapse-template #scholar-profile #scholar-template-panel,
-html.lib-collapse-sections #scholar-profile #scholar-sections-panel {
+html.lib-collapse-sections #scholar-profile #scholar-sections-panel,
+html.lib-collapse-categories #admin-templates #admin-categories-panel,
+html.lib-collapse-filters #admin-templates #admin-filters-panel {
     padding-top: 12px;
     padding-bottom: 12px;
 }
@@ -193,7 +201,9 @@ html.lib-collapse-sections #scholar-profile #scholar-sections-panel {
 html.lib-collapse-lists #readings #toc-panel .library-panel-header,
 html.lib-collapse-filters #readings #readings-facets-panel .library-panel-header,
 html.lib-collapse-template #scholar-profile #scholar-template-panel .library-panel-header,
-html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-header {
+html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-header,
+html.lib-collapse-categories #admin-templates #admin-categories-panel .library-panel-header,
+html.lib-collapse-filters #admin-templates #admin-filters-panel .library-panel-header {
     padding-bottom: 0;
     margin-bottom: 0;
     border-bottom: none;
@@ -202,7 +212,8 @@ html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-pan
 /* ---------- Mobile & tablet (< 992px): compact stack, panels side by side when collapsed ---------- */
 @media (max-width: 991px) {
     #readings .readings-layout-row .readings-sidebar-col,
-    #scholar-profile .scholar-layout-row .scholar-sidebar-col {
+    #scholar-profile .scholar-layout-row .scholar-sidebar-col,
+    #admin-templates .admin-layout-row .admin-sidebar-col {
         display: flex !important;
         flex-wrap: wrap;
         align-items: flex-start;
@@ -227,7 +238,8 @@ html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-pan
     }
 
     #readings .readings-layout-row .readings-sidebar-col .library-panel,
-    #scholar-profile .scholar-layout-row .scholar-sidebar-col .library-panel {
+    #scholar-profile .scholar-layout-row .scholar-sidebar-col .library-panel,
+    #admin-templates .admin-layout-row .admin-sidebar-col .library-panel {
         flex: 1 1 100%;
         min-width: 0;
         margin: 0;
@@ -236,39 +248,44 @@ html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-pan
     html.lib-collapse-lists #readings .readings-layout-row .readings-sidebar-col #toc-panel,
     html.lib-collapse-filters #readings .readings-layout-row .readings-sidebar-col #readings-facets-panel,
     html.lib-collapse-template #scholar-profile .scholar-layout-row .scholar-sidebar-col #scholar-template-panel,
-    html.lib-collapse-sections #scholar-profile .scholar-layout-row .scholar-sidebar-col #scholar-sections-panel {
+    html.lib-collapse-sections #scholar-profile .scholar-layout-row .scholar-sidebar-col #scholar-sections-panel,
+    html.lib-collapse-categories #admin-templates .admin-layout-row .admin-sidebar-col #admin-categories-panel,
+    html.lib-collapse-filters #admin-templates .admin-layout-row .admin-sidebar-col #admin-filters-panel {
         flex: 1 1 calc(50% - 4px);
     }
 
-    :is(#readings, #scholar-profile) .library-panel-toggle {
+    :is(#readings, #scholar-profile, #admin-templates) .library-panel-toggle {
         padding: 4px 0;
     }
 }
 
 /* Not enough room for the list name next to the title on small phones */
 @media (max-width: 575px) {
-    :is(#readings, #scholar-profile) .library-panel-context {
+    :is(#readings, #scholar-profile, #admin-templates) .library-panel-context {
         display: none !important;
     }
 }
 
 /* ---------- Equal height for the collapsed bars ---------- */
-:is(#readings, #scholar-profile) .library-panel-header,
-:is(#readings, #scholar-profile) .library-panel-toggle {
+:is(#readings, #scholar-profile, #admin-templates) .library-panel-header,
+:is(#readings, #scholar-profile, #admin-templates) .library-panel-toggle {
     min-height: 24px;
 }
 
 @media (max-width: 991px) {
     /* Collapsed bars sharing a row get the same height regardless of their content */
     #readings .readings-layout-row .readings-sidebar-col,
-    #scholar-profile .scholar-layout-row .scholar-sidebar-col {
+    #scholar-profile .scholar-layout-row .scholar-sidebar-col,
+    #admin-templates .admin-layout-row .admin-sidebar-col {
         align-items: stretch;
     }
 
     html.lib-collapse-lists #readings #toc-panel,
     html.lib-collapse-filters #readings #readings-facets-panel,
     html.lib-collapse-template #scholar-profile #scholar-template-panel,
-    html.lib-collapse-sections #scholar-profile #scholar-sections-panel {
+    html.lib-collapse-sections #scholar-profile #scholar-sections-panel,
+    html.lib-collapse-categories #admin-templates #admin-categories-panel,
+    html.lib-collapse-filters #admin-templates #admin-filters-panel {
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -280,7 +297,9 @@ html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-pan
     html.lib-collapse-lists #readings .readings-layout-row .readings-sidebar-col #toc-panel,
     html.lib-collapse-filters #readings .readings-layout-row .readings-sidebar-col #readings-facets-panel,
     html.lib-collapse-template #scholar-profile .scholar-layout-row .scholar-sidebar-col #scholar-template-panel,
-    html.lib-collapse-sections #scholar-profile .scholar-layout-row .scholar-sidebar-col #scholar-sections-panel {
+    html.lib-collapse-sections #scholar-profile .scholar-layout-row .scholar-sidebar-col #scholar-sections-panel,
+    html.lib-collapse-categories #admin-templates .admin-layout-row .admin-sidebar-col #admin-categories-panel,
+    html.lib-collapse-filters #admin-templates .admin-layout-row .admin-sidebar-col #admin-filters-panel {
         box-sizing: border-box !important;
         height: 52px !important;
         min-height: 52px !important;
@@ -296,7 +315,9 @@ html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-pan
     html.lib-collapse-lists #readings #toc-panel .library-panel-header,
     html.lib-collapse-filters #readings #readings-facets-panel .library-panel-header,
     html.lib-collapse-template #scholar-profile #scholar-template-panel .library-panel-header,
-    html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-header {
+    html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-header,
+    html.lib-collapse-categories #admin-templates #admin-categories-panel .library-panel-header,
+    html.lib-collapse-filters #admin-templates #admin-filters-panel .library-panel-header {
         flex: 1 1 auto;
         min-width: 0;
         margin: 0 !important;
@@ -313,7 +334,9 @@ html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-pan
     html.lib-collapse-lists #readings #toc-panel .library-panel-toggle,
     html.lib-collapse-filters #readings #readings-facets-panel .library-panel-toggle,
     html.lib-collapse-template #scholar-profile #scholar-template-panel .library-panel-toggle,
-    html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-toggle {
+    html.lib-collapse-sections #scholar-profile #scholar-sections-panel .library-panel-toggle,
+    html.lib-collapse-categories #admin-templates #admin-categories-panel .library-panel-toggle,
+    html.lib-collapse-filters #admin-templates #admin-filters-panel .library-panel-toggle {
         min-height: 0;
         padding: 0;
     }

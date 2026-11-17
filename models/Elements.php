@@ -40,6 +40,24 @@ class Elements extends \yii\db\ActiveRecord {
     }
 
     /**
+     * Element types with their label, icon and a one-line description (admin type picker & lists).
+     *
+     * @return array<string, array{label: string, icon: string, description: string}>
+     */
+    public static function typeLabels(): array {
+        return [
+            'Section Divider' => ['label' => 'Section divider', 'icon' => 'fa-heading', 'description' => 'A heading that starts a new section of the profile.'],
+            'Contributions List' => ['label' => 'Contributions list', 'icon' => 'fa-list-ol', 'description' => "The researcher's works, with sorting, filters and paging."],
+            'Facets' => ['label' => 'Facets', 'icon' => 'fa-filter', 'description' => 'Topic, role, availability and type filters for a contributions list.'],
+            'Indicators' => ['label' => 'Indicators', 'icon' => 'fa-chart-simple', 'description' => 'Impact, productivity, open science and career stage indicators.'],
+            'Narrative' => ['label' => 'Narrative', 'icon' => 'fa-align-left', 'description' => 'A free-text section the researcher writes.'],
+            'Bulleted List' => ['label' => 'Bulleted list', 'icon' => 'fa-list-ul', 'description' => 'A list of short items the researcher fills in.'],
+            'Dropdown' => ['label' => 'Dropdown', 'icon' => 'fa-square-caret-down', 'description' => 'A single choice from options you define.'],
+            'Table' => ['label' => 'Table', 'icon' => 'fa-table', 'description' => 'Rows the researcher fills in, under headers you define.'],
+        ];
+    }
+
+    /**
      * Gets query for [[Template]].
      *
      * @return \yii\db\ActiveQuery

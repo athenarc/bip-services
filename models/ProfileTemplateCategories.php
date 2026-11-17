@@ -8,7 +8,8 @@ namespace app\models;
  * @property int $id
  * @property string $name
  * @property string|null $description
- * @property bool $hide
+ * @property bool $visible
+ * @property int $order Manual sort order (lower first)
  */
 class ProfileTemplateCategories extends \yii\db\ActiveRecord {
     public static function tableName() {
@@ -20,7 +21,8 @@ class ProfileTemplateCategories extends \yii\db\ActiveRecord {
             [['name'], 'required'],
             [['description'], 'string'],
             [['name'], 'string', 'max' => 255],
-            [['visible'], 'boolean']
+            [['visible'], 'boolean'],
+            [['order'], 'integer'],
         ];
     }
 
@@ -29,17 +31,38 @@ class ProfileTemplateCategories extends \yii\db\ActiveRecord {
             'id' => 'ID',
             'name' => 'Name',
             'description' => 'Description',
-            'visible' => 'Visible'
+            'visible' => 'Visible',
+            'order' => 'Order',
         ];
+    }
+
+    public function beforeSave($insert) {
+        if (! parent::beforeSave($insert)) {
+            return false;
+        }
+
+        // New categories go to the end of the list.
+        if ($insert && empty($this->order)) {
+            $this->order = (int) static::find()->max('`order`') + 1;
+        }
+
+        return true;
     }
 
     public function getTemplates() {
         return $this->hasMany(Templates::class, ['profile_template_category_id' => 'id']);
     }
 
-    /** @return array<string, int> */
-    public static function adminListOrder(): array {
-        return ['id' => SORT_ASC];
+    /**
+     * Sort order shared by categories and templates: manual order, then creation order.
+     * Pass the table name/alias when the query joins other tables (avoids ambiguous columns).
+     *
+     * @return array<string, int>
+     */
+    public static function adminListOrder(?string $table = null): array {
+        $prefix = $table !== null ? $table . '.' : '';
+
+        return [$prefix . 'order' => SORT_ASC, $prefix . 'id' => SORT_ASC];
     }
 
     public static function getTemplateDropdownData(): array {

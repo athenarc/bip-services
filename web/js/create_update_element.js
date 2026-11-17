@@ -75,28 +75,37 @@ $(document).ready(() => {
     // Initialize hidden inputs on page load
     initializeOrderInputs();
 
-    // Make the semantics groups sortable
-    $('#semantics-container').sortable({
-        handle: '.semantics-heading',
-        cursor: 'move',
-        update: function (event, ui) {
-            let order = $(this).sortable('toArray', { attribute: 'id' }).map(id => id.replace('semantics-', '').replace(/-/g, ' '));
-            order = order.splice(3, 6);
-            $('#semantics-order').val(JSON.stringify(order));
-            logFullIndicatorOrder();
-        },
-    });
+    // Drag to reorder indicator groups and the indicators inside each group.
+    // Saved together with the element (the hidden inputs above are submitted with the form).
+    const Sortable = /** @type {any} */ (window).Sortable;
+    const isReadOnly = $('#element-form fieldset[disabled]').length > 0;
+    const semanticsContainer = document.getElementById('semantics-container');
 
-    // Make the indicator items sortable
-    $('#semantics-container .indicator-container').sortable({
-        handle: '.indicator-heading',
-        axis: 'y',
-        containment: 'parent',
-        cursor: 'move',
-        update: function (event, ui) {
-            logFullIndicatorOrder();
-        },
-    });
+    if (semanticsContainer && typeof Sortable !== 'undefined' && !isReadOnly) {
+        Sortable.create(semanticsContainer, {
+            handle: '.semantics-drag-handle',
+            draggable: '.semantics-group',
+            animation: 150,
+            ghostClass: 'admin-sortable-ghost',
+            onEnd: function () {
+                const order = $('#semantics-container .semantics-group .semantics-heading h4')
+                    .map(function () { return $(this).text().trim(); })
+                    .get();
+                $('#semantics-order').val(JSON.stringify(order));
+                logFullIndicatorOrder();
+            },
+        });
+
+        semanticsContainer.querySelectorAll('.indicator-container').forEach(container => {
+            Sortable.create(container, {
+                handle: '.indicator-drag-handle',
+                draggable: '.indicator-item',
+                animation: 150,
+                ghostClass: 'admin-sortable-ghost',
+                onEnd: function () { logFullIndicatorOrder(); },
+            });
+        });
+    }
 
     // Collapse/Expand functionality
     $('.toggle-indicators').click(function () {

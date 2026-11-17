@@ -8,7 +8,6 @@ use Yii;
  * Centralizes admin panel authorization by role and action.
  */
 class AdminAccess {
-    public const TEMPLATE_RETURN_PROFILES = 'profiles';
     private const SUPERADMIN_ONLY_ACTIONS = [
         'users',
         'update-user-role',
@@ -25,7 +24,7 @@ class AdminAccess {
         'create-element',
         'update-element',
         'delete-element',
-        'update-order',
+        'reorder-elements',
         'request-template-approval',
     ];
 
@@ -102,28 +101,17 @@ class AdminAccess {
         return AdminStats::hasAdminAccess();
     }
 
-    public static function normalizeTemplateReturn(?string $return): ?string {
-        return $return === self::TEMPLATE_RETURN_PROFILES ? self::TEMPLATE_RETURN_PROFILES : null;
-    }
-
     /**
-     * @return array route params for the template list the user came from
+     * Route of the template list a template belongs to: its category on the landing page
+     * (admins) or "My templates" (template editors).
+     * @return array
      */
-    public static function getTemplateBackUrl(Templates $template, ?string $return = null): array {
-        if (self::normalizeTemplateReturn($return) === self::TEMPLATE_RETURN_PROFILES) {
+    public static function getTemplateBackUrl(Templates $template): array {
+        if (self::isTemplateEditorOnly()) {
             return ['profiles'];
         }
 
-        return ['view-template-category', 'id' => $template->profile_template_category_id];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public static function templateReturnParams(?string $return): array {
-        $return = self::normalizeTemplateReturn($return);
-
-        return $return !== null ? ['return' => $return] : [];
+        return ['profiles', 'category' => $template->profile_template_category_id];
     }
 
     private static function isTemplateAccessibleToCurrentUser(Templates $template): bool {

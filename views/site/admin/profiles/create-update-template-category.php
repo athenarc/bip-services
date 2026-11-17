@@ -1,59 +1,51 @@
 <?php
 
+/**
+ * New category form (existing categories are edited from the landing page,
+ * this page is only shown again for them when saving fails validation).
+ *
+ * @var yii\web\View $this
+ * @var app\models\ProfileTemplateCategories $templateCategoryModel
+ * @var string $section
+ */
+
 use yii\helpers\Html;
-use yii\helpers\Url;
 use yii\web\View;
 use yii\widgets\ActiveForm;
 
-/* @var yii\web\View $this */
-/* @var app\models\ProfileTemplateCategories $model */
-/* @var yii\widgets\ActiveForm $form */
+$this->title = 'BIP! Services - Admin - ' . ($templateCategoryModel->isNewRecord ? 'New category' : $templateCategoryModel->name);
 
-$this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
-$this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::className()]]);
+$this->registerCssFile('@web/css/admin-scholar.css', ['depends' => [\app\assets\AppAsset::class]]);
+$this->registerJsFile('@web/js/third-party/tinymce_8.5.1/tinymce.min.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::class]]);
+$this->registerJsFile('@web/js/tinymceAdminPanel.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::class]]);
 
-$back_url = ($templateCategoryModel->isNewRecord) ? ['profiles'] : ['view-template-category', 'id' => $templateCategoryModel->id];
-
+$backUrl = $templateCategoryModel->isNewRecord ? ['profiles'] : ['profiles', 'category' => $templateCategoryModel->id];
 ?>
 
-<div class="profile-template-categories-create-update">
+<?= $this->render('../_admin_nav_tabs', ['section' => $section]) ?>
 
-    <?= $this->render('../_admin_nav_tabs', ['section' => $section]) ?>
-
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb breadcrumb-admin">
-            <li class="breadcrumb-item"><?= Html::a('Template categories', Url::to(['admin/profiles'])) ?></li>
-            <?php if ($templateCategoryModel->isNewRecord): ?>
-                <li class="breadcrumb-item active">new</li>
-            <?php else: ?>
-                <li class="breadcrumb-item"><?= Html::encode($templateCategoryModel->name) ?></li>
-                <li class="breadcrumb-item active">update</li>
-            <?php endif; ?>
-        </ol>
-    </nav>
-    
-    <div class="profile-template-categories-form">
-
-        <?php $form = ActiveForm::begin(); ?>
-
-        <div style="margin-bottom:10px;">
-            <?= Html::a('<i class="fa-solid fa-arrow-left"></i> Back', $back_url, ['class' => 'btn btn-default']) ?>
-            <?= Html::resetButton('<i class="fa-solid fa-rotate-left"></i> Reset', ['class' => 'btn btn-default pull-right']) ?>
+<div class="admin-category-form">
+    <div class="admin-page-header">
+        <div>
+            <ol class="admin-breadcrumb">
+                <li><?= Html::a('Profile templates', ['profiles']) ?></li>
+                <?php if (! $templateCategoryModel->isNewRecord): ?>
+                    <li><?= Html::a(Html::encode($templateCategoryModel->getOldAttribute('name')), $backUrl) ?></li>
+                <?php endif; ?>
+            </ol>
+            <h2 class="admin-page-title"><?= $templateCategoryModel->isNewRecord ? 'New category' : 'Category settings' ?></h2>
         </div>
-
-        <?= $form->field($templateCategoryModel, 'name')->textInput(['maxlength' => true]) ?>
-
-        <?= $form->field($templateCategoryModel, 'description')->textarea(['rows' => 6, 'class' => 'rich_text_area_admin']) ?>
-
-        <?= $form->field($templateCategoryModel, 'visible')->checkbox() ?>
-
-        <div class="form-group">
-            <?= Html::submitButton('<i class="fa-solid fa-floppy-disk"></i> Save', ['class' => 'btn btn-success']) ?>
-            <?= Html::a('<i class="fa-solid fa-xmark"></i> Cancel', $back_url, ['class' => 'btn btn-danger']) ?>
-        </div>
-
-        <?php ActiveForm::end(); ?>
-
     </div>
 
+    <div class="admin-section-card">
+        <?php $form = ActiveForm::begin(); ?>
+            <?= $form->field($templateCategoryModel, 'name')->textInput(['maxlength' => true, 'autofocus' => $templateCategoryModel->isNewRecord]) ?>
+            <?= $form->field($templateCategoryModel, 'description')->textarea(['rows' => 6, 'class' => 'rich_text_area_admin']) ?>
+            <?= $form->field($templateCategoryModel, 'visible')->checkbox()->hint('Hidden categories, and their templates, are not offered to researchers.') ?>
+            <div class="admin-save-bar">
+                <?= Html::a('Cancel', $backUrl, ['class' => 'btn btn-default btn-sm']) ?>
+                <?= Html::submitButton('<i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> ' . ($templateCategoryModel->isNewRecord ? 'Create category' : 'Save category'), ['class' => 'btn btn-success btn-sm']) ?>
+            </div>
+        <?php ActiveForm::end(); ?>
+    </div>
 </div>

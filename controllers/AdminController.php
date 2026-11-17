@@ -25,7 +25,6 @@ use app\models\Facets;
 use app\models\Indicators;
 use app\models\IndicatorsSearch;
 use app\models\ProfileTemplateCategories;
-use app\models\ProfileTemplateCategoriesSearch;
 use app\models\ProfileTemplateFeedback;
 use app\models\Researcher;
 use app\models\Scholar;
@@ -33,7 +32,6 @@ use app\models\Spaces;
 use app\models\SpacesAnnotations;
 use app\models\SpacesSynonymsExpansion;
 use app\models\Templates;
-use app\models\TemplatesSearch;
 use app\models\User;
 use app\models\UserSearch;
 use Yii;
@@ -81,6 +79,9 @@ class AdminController extends BaseController {
                     'update-template-feedback-status' => ['POST'],
                     'save-spaces' => ['POST'],
                     'flush-all' => ['POST'],
+                    'reorder-elements' => ['POST'],
+                    'reorder-templates' => ['POST'],
+                    'reorder-categories' => ['POST'],
                 ],
             ],
         ];
@@ -367,33 +368,145 @@ class AdminController extends BaseController {
         ]);
     }
 
+    /**
+     * Profile Templates landing page: categories sidebar + filterable template cards.
+     * Selecting a category also shows its settings form (admins) and lets admins reorder its templates.
+     */
     public function actionProfiles() {
         $section = 'profiles';
+        $isEditorOnly = AdminAccess::isTemplateEditorOnly();
+        $canManageCategories = AdminAccess::canManageTemplateCategories();
+        $languages = Yii::$app->params['languages'] ?? [];
 
-        $searchTemplateCategoryModel = new ProfileTemplateCategoriesSearch();
-        $templateCategoryDataProvider = $searchTemplateCategoryModel->search($this->request->queryParams);
-
-        $profilesData = [
-            'profilesDataProvider' => $templateCategoryDataProvider,
-            'templatesDataProvider' => null,
-            'myTemplatesDataProvider' => null,
+        $filters = [
+            'category' => (int) $this->request->get('category') ?: null,
+            'status' => $this->request->get('status'),
+            'owner' => $isEditorOnly ? null : ((int) $this->request->get('owner') ?: null),
+            'language' => $this->request->get('language'),
+            'q' => trim((string) $this->request->get('q', '')),
         ];
 
-        if (AdminAccess::isTemplateEditorOnly()) {
-            $profilesData['myTemplatesDataProvider'] = $this->createProfilesTemplatesDataProvider(
-                'MyTemplatesSearch',
-                [AdminAccess::class, 'applyMyTemplatesFilter']
-            );
-        } else {
-            $profilesData['templatesDataProvider'] = $this->createProfilesTemplatesDataProvider(
-                'TemplatesSearch',
-                [AdminAccess::class, 'applyMyTemplatesFilter']
-            );
+        if (! array_key_exists((string) $filters['status'], Templates::listingStatusLabels())) {
+            $filters['status'] = null;
         }
+
+        if (! array_key_exists((string) $filters['language'], $languages)) {
+            $filters['language'] = null;
+        }
+
+        $categories = ProfileTemplateCategories::find()
+            ->orderBy(ProfileTemplateCategories::adminListOrder())
+            ->all();
+        $currentCategory = null;
+
+        foreach ($categories as $category) {
+            if ((int) $category->id === $filters['category']) {
+                $currentCategory = $category;
+            }
+        }
+
+        if ($currentCategory === null) {
+            $filters['category'] = null;
+        }
+
+        // Template counts per category (only the templates this user may see)
+        $countsQuery = Templates::find()
+            ->select(['COUNT(*)', 'profile_template_category_id'])
+            ->groupBy('profile_template_category_id')
+            ->indexBy('profile_template_category_id');
+        AdminAccess::applyMyTemplatesFilter($countsQuery);
+        $categoryCounts = array_map('intval', $countsQuery->column());
+
+        $categoryTable = ProfileTemplateCategories::tableName();
+        $templatesQuery = Templates::find()
+            ->joinWith('profileTemplateCategory')
+            ->with('owner')
+            ->orderBy(array_merge(
+                ProfileTemplateCategories::adminListOrder($categoryTable),
+                ProfileTemplateCategories::adminListOrder(Templates::tableName())
+            ));
+        AdminAccess::applyMyTemplatesFilter($templatesQuery);
+
+        $ownerFilterQuery = clone $templatesQuery;
+
+        if ($filters['category'] !== null) {
+            $templatesQuery->andWhere([Templates::tableName() . '.profile_template_category_id' => $filters['category']]);
+        }
+
+        if ($filters['status'] !== null) {
+            Templates::applyListingStatusFilter($templatesQuery, $filters['status'], Templates::tableName());
+        }
+
+        if ($filters['owner'] !== null) {
+            $templatesQuery->andWhere([Templates::tableName() . '.owner_user_id' => $filters['owner']]);
+        }
+
+        if ($filters['language'] !== null) {
+            $templatesQuery->andWhere([Templates::tableName() . '.language' => $filters['language']]);
+        }
+
+        if ($filters['q'] !== '') {
+            $templatesQuery->andWhere([
+                'or',
+                ['like', Templates::tableName() . '.name', $filters['q']],
+                ['like', Templates::tableName() . '.url_name', $filters['q']],
+            ]);
+        }
+
+        $templates = $templatesQuery->all();
+
+        $elementCounts = [];
+
+        if (! empty($templates)) {
+            $elementCounts = array_map('intval', Elements::find()
+                ->select(['COUNT(*)', 'template_id'])
+                ->where(['template_id' => ArrayHelper::getColumn($templates, 'id')])
+                ->groupBy('template_id')
+                ->indexBy('template_id')
+                ->column());
+        }
+
+        $owners = [];
+
+        if (! $isEditorOnly) {
+            $ownerIds = array_filter(array_unique($ownerFilterQuery->select(Templates::tableName() . '.owner_user_id')->column()));
+
+            if (! empty($ownerIds)) {
+                $owners = ArrayHelper::map(
+                    User::find()->where(['id' => $ownerIds])->orderBy(['username' => SORT_ASC])->all(),
+                    'id',
+                    'username'
+                );
+            }
+        }
+
+        $researcher = Researcher::findOne(['user_id' => Yii::$app->user->id]);
+        $previewOrcid = ($researcher !== null && (string) $researcher->orcid !== '')
+            ? $researcher->orcid
+            : Yii::$app->params['defaultTemplatePreviewOrcid'];
+
+        $hasNonCategoryFilters = $filters['status'] !== null || $filters['owner'] !== null ||
+            $filters['language'] !== null || $filters['q'] !== '';
 
         return $this->render('admin/main', [
             'section' => $section,
-            'profiles_data' => $profilesData,
+            'profiles_data' => [
+                'categories' => $categories,
+                'categoryCounts' => $categoryCounts,
+                'currentCategory' => $currentCategory,
+                'templates' => $templates,
+                'elementCounts' => $elementCounts,
+                'filters' => $filters,
+                'owners' => $owners,
+                'languages' => $languages,
+                'isEditorOnly' => $isEditorOnly,
+                'canManageCategories' => $canManageCategories,
+                'canReorderTemplates' => $canManageCategories && $currentCategory !== null && ! $hasNonCategoryFilters,
+                'pendingCount' => AdminAccess::canReviewTemplateApproval()
+                    ? (int) Templates::findPendingApprovalQuery()->count()
+                    : 0,
+                'previewOrcid' => $previewOrcid,
+            ],
         ]);
     }
 
@@ -488,32 +601,14 @@ class AdminController extends BaseController {
     }
 
     /**
-     * Displays a single ProfileTemplateCategories model.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
+     * Legacy route: a category is now shown on the landing page, filtered by that category.
      */
     public function actionViewTemplateCategory($id) {
-        $section = 'profiles';
-
-        $searchTemplatesModel = new TemplatesSearch();
-        $templateDataProvider = $searchTemplatesModel->search($this->request->queryParams);
-        $templateDataProvider->query->andWhere(['profile_template_category_id' => $id]);
-        AdminAccess::applyMyTemplatesFilter($templateDataProvider->query);
-        $templateDataProvider->query->with('owner');
-        $templateDataProvider->sort->defaultOrder = ProfileTemplateCategories::adminListOrder();
-
-        return $this->render('admin/profiles/view-template-category', [
-            'section' => $section,
-            'templateCategoryModel' => $this->findTemplateCategoryModel($id),
-            'templateDataProvider' => $templateDataProvider,
-            'canManageTemplateCategories' => AdminAccess::canManageTemplateCategories(),
-        ]);
+        return $this->redirect(['profiles', 'category' => (int) $id]);
     }
 
     /**
-     * Creates a new ProfileTemplateCategories model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
+     * Creates a new ProfileTemplateCategories model, then shows it on the landing page.
      * @return string|\yii\web\Response
      */
     public function actionCreateTemplateCategory() {
@@ -523,7 +618,9 @@ class AdminController extends BaseController {
 
         if ($this->request->isPost) {
             if ($templateCategoryModel->load($this->request->post()) && $templateCategoryModel->save()) {
-                return $this->redirect(['view-template-category', 'id' => $templateCategoryModel->id]);
+                Yii::$app->session->setFlash('success', 'Category created.');
+
+                return $this->redirect(['profiles', 'category' => $templateCategoryModel->id]);
             }
         } else {
             $templateCategoryModel->loadDefaultValues();
@@ -536,8 +633,8 @@ class AdminController extends BaseController {
     }
 
     /**
-     * Updates an existing ProfileTemplateCategories model.
-     * If update is successful, the browser will be redirected to the 'view' page.
+     * Updates a ProfileTemplateCategories model (posted from the landing page's category settings).
+     * Shows the standalone form again only when validation fails.
      * @param int $id ID
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
@@ -548,7 +645,9 @@ class AdminController extends BaseController {
         $templateCategoryModel = $this->findTemplateCategoryModel($id);
 
         if ($this->request->isPost && $templateCategoryModel->load($this->request->post()) && $templateCategoryModel->save()) {
-            return $this->redirect(['view-template-category', 'id' => $templateCategoryModel->id]);
+            Yii::$app->session->setFlash('success', 'Category saved.');
+
+            return $this->redirect(['profiles', 'category' => $templateCategoryModel->id]);
         }
 
         return $this->render('admin/profiles/create-update-template-category', [
@@ -558,64 +657,31 @@ class AdminController extends BaseController {
     }
 
     /**
-     * Deletes an existing ProfileTemplateCategories model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
+     * Deletes an empty ProfileTemplateCategories model.
      * @param int $id ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
     public function actionDeleteTemplateCategory($id) {
-        $this->findTemplateCategoryModel($id)->delete();
+        $categoryModel = $this->findTemplateCategoryModel($id);
+
+        if ($categoryModel->getTemplates()->exists()) {
+            Yii::$app->session->setFlash('danger', 'This category still has templates. Move or delete them first.');
+
+            return $this->redirect(['profiles', 'category' => $categoryModel->id]);
+        }
+
+        $categoryModel->delete();
+        Yii::$app->session->setFlash('success', 'Category deleted.');
 
         return $this->redirect(['profiles']);
     }
 
     /**
-     * Displays a single Templates model.
-     * @param int $id ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
+     * Legacy route: templates are viewed and edited in the template editor.
      */
     public function actionViewTemplate($id) {
-        $section = 'profiles';
-
-        $searchElementsModel = new ElementsSearch();
-        $elementsDataProvider = $searchElementsModel->search($this->request->queryParams);
-        $elementsDataProvider->query->andFilterWhere(['template_id' => $id]);
-        $elementsDataProvider->pagination = false;
-        $elementsTotalUsers = ElementsSearch::findElementsUsers($id);
-
-        $user_id = Yii::$app->user->id;
-        $researcher = Researcher::findOne(['user_id' => $user_id]);
-        $templateModel = $this->findTemplateModel($id);
-        $templateReturn = AdminAccess::normalizeTemplateReturn($this->request->get('return'));
-        $templateFeedback = ProfileTemplateFeedback::find()
-            ->where(['template_id' => $templateModel->id])
-            ->orderBy(['created_at' => SORT_DESC])
-            ->all();
-
-        $previewOrcid = ($researcher !== null && $researcher->orcid !== null && $researcher->orcid !== '')
-            ? $researcher->orcid
-            : Yii::$app->params['defaultTemplatePreviewOrcid'];
-
-        $templateUrl = Yii::$app->urlManager->createAbsoluteUrl([
-            'scholar/profile/' . $previewOrcid . '/' . $templateModel->url_name,
-        ]);
-
-        return $this->render('admin/profiles/view-template', [
-            'section' => $section,
-            'templateModel' => $templateModel,
-            'elementsDataProvider' => $elementsDataProvider,
-            'elementsTotalUsers' => $elementsTotalUsers,
-            'templateUrl' => $templateUrl,
-            'templateFeedback' => $templateFeedback,
-            'canManageTemplateFeedback' => AdminAccess::canManageTemplateFeedback(),
-            'canEditTemplate' => AdminAccess::canEditTemplate($templateModel),
-            'canApproveTemplate' => AdminAccess::canReviewTemplateApproval(),
-            'canRequestTemplateApproval' => AdminAccess::canRequestTemplateApproval($templateModel),
-            'backUrl' => AdminAccess::getTemplateBackUrl($templateModel, $templateReturn),
-            'templateReturn' => $templateReturn,
-        ]);
+        return $this->redirect(['update-template', 'id' => (int) $id]);
     }
 
     public function actionRequestTemplateApproval($id) {
@@ -686,7 +752,7 @@ class AdminController extends BaseController {
         if (! in_array($status, [ProfileTemplateFeedback::STATUS_RESOLVED, ProfileTemplateFeedback::STATUS_DENIED], true)) {
             Yii::$app->session->setFlash('danger', 'Invalid feedback status.');
 
-            return $this->redirectToViewTemplate($template_id);
+            return $this->redirectToViewTemplate((int) $template_id, 'feedback');
         }
 
         $feedback->status = $status;
@@ -697,7 +763,7 @@ class AdminController extends BaseController {
 
         Yii::$app->session->setFlash('success', 'Feedback status updated.');
 
-        return $this->redirectToViewTemplate($template_id);
+        return $this->redirectToViewTemplate((int) $template_id, 'feedback');
     }
 
     public function actionDeleteTemplateFeedback($id, $template_id) {
@@ -711,22 +777,19 @@ class AdminController extends BaseController {
         if ($feedback->status === ProfileTemplateFeedback::STATUS_PENDING) {
             Yii::$app->session->setFlash('danger', 'Only answered feedback can be removed.');
 
-            return $this->redirectToViewTemplate($template_id);
+            return $this->redirectToViewTemplate((int) $template_id, 'feedback');
         }
 
         $feedback->delete();
 
-        return $this->redirectToViewTemplate($template_id);
+        return $this->redirectToViewTemplate((int) $template_id, 'feedback');
     }
 
     /**
-     * Creates a new Templates model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
+     * Creates a new Templates model, then continues in the template editor.
      * @return string|\yii\web\Response
      */
     public function actionCreateTemplate($profile_template_category_id = null) {
-        $section = 'profiles';
-
         $templateModel = new Templates();
 
         if ($this->request->isPost) {
@@ -741,170 +804,88 @@ class AdminController extends BaseController {
                         $templateModel->save(false);
                     }
 
-                    $templateReturn = AdminAccess::normalizeTemplateReturn($this->request->get('return'));
+                    Yii::$app->session->setFlash('success', 'Template created. You can now add its elements.');
 
-                    return $this->redirect(array_merge(
-                        ['update-template', 'id' => $templateModel->id],
-                        AdminAccess::templateReturnParams($templateReturn)
-                    ));
+                    return $this->redirect(['update-template', 'id' => $templateModel->id, '#' => 'elements']);
                 }
             }
         } else {
             $templateModel->loadDefaultValues();
+
+            if ($profile_template_category_id !== null) {
+                $templateModel->profile_template_category_id = (int) $profile_template_category_id;
+            }
         }
 
-        $templateReturn = AdminAccess::normalizeTemplateReturn($this->request->get('return'));
-
-        return $this->render('admin/profiles/create-update-template', [
-            'section' => $section,
-            'profile_template_category_id' => $profile_template_category_id,
-            'templateModel' => $templateModel,
-            'templateCategories' => ProfileTemplateCategories::find()
-                ->orderBy(ProfileTemplateCategories::adminListOrder())
-                ->all(),
-            'templateReturn' => $templateReturn,
-            'backUrl' => AdminAccess::isTemplateEditorOnly()
-                ? ['profiles']
-                : ($profile_template_category_id
-                    ? ['view-template-category', 'id' => $profile_template_category_id]
-                    : ['profiles']),
-        ]);
+        return $this->renderTemplateEditor($templateModel, true);
     }
 
     /**
-     * Updates an existing Templates model.
-     * If update is successful, the browser will be redirected to the 'view' page.
+     * Template editor: settings, elements (ordered) and feedback on one page.
+     * Users who may only view the template get it read-only.
      * @param int $id ID
      * @return string|\yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
     public function actionUpdateTemplate($id) {
-        $section = 'profiles';
+        $templateModel = $this->findTemplateModel($id);
+        $canEdit = AdminAccess::canEditTemplate($templateModel);
 
-        $searchElementsModel = new ElementsSearch();
-        $elementsDataProvider = $searchElementsModel->search($this->request->queryParams);
-        $elementsDataProvider->query->andFilterWhere(['template_id' => $id]);
-        $elementsDataProvider->pagination = false;
+        if ($this->request->isPost) {
+            if (! $canEdit) {
+                throw new NotFoundHttpException('The requested page does not exist.');
+            }
 
-        $templateModel = $this->findEditableTemplateModel($id);
-        $templateReturn = AdminAccess::normalizeTemplateReturn($this->request->get('return'));
+            if ($templateModel->load($this->request->post()) && $templateModel->save()) {
+                Yii::$app->session->setFlash('success', 'Template settings saved.');
 
-        if ($this->request->isPost && $templateModel->load($this->request->post()) && $templateModel->save()) {
-            return $this->redirect(array_merge(
-                ['view-template', 'id' => $templateModel->id],
-                AdminAccess::templateReturnParams($templateReturn)
-            ));
+                return $this->redirect(['update-template', 'id' => $templateModel->id]);
+            }
         }
 
-        return $this->render('admin/profiles/create-update-template', [
-            'section' => $section,
-            'elementsDataProvider' => $elementsDataProvider,
-            'templateModel' => $templateModel,
-            'templateCategories' => ProfileTemplateCategories::find()
-                ->orderBy(ProfileTemplateCategories::adminListOrder())
-                ->all(),
-            'canEditTemplate' => AdminAccess::canEditTemplate($templateModel),
-            'backUrl' => AdminAccess::getTemplateBackUrl($templateModel, $templateReturn),
-            'templateReturn' => $templateReturn,
-        ]);
+        return $this->renderTemplateEditor($templateModel, $canEdit);
     }
 
     /**
-     * Deletes an existing Templates model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
+     * Deletes a Templates model, then returns to its list.
      * @param int $id ID
      * @return \yii\web\Response
      * @throws NotFoundHttpException if the model cannot be found
      */
     public function actionDeleteTemplate($id) {
         $templateModel = $this->findEditableTemplateModel($id);
-        $templateReturn = AdminAccess::normalizeTemplateReturn($this->request->get('return'));
-        $categoryId = $templateModel->profile_template_category_id;
         $templateModel->delete();
+        Yii::$app->session->setFlash('success', 'Template deleted.');
 
-        if ($templateReturn === AdminAccess::TEMPLATE_RETURN_PROFILES) {
-            return $this->redirect(['profiles']);
-        }
-
-        return $this->redirect(['view-template-category', 'id' => $categoryId]);
+        return $this->redirect(AdminAccess::getTemplateBackUrl($templateModel));
     }
 
     /**
-     * Displays a single Elements model.
-     * @param int $id ID
-     * @param int $template_id Template ID
-     * @return string
-     * @throws NotFoundHttpException if the model cannot be found
+     * Legacy route: elements are viewed (read-only) and edited in the element editor.
      */
     public function actionViewElement($id, $template_id) {
-        $section = 'profiles';
-
-        $templateModel = $this->findTemplateModel($template_id);
-        $elementModel = $this->findElementModel($id, $template_id);
-        $elementNarrativesModel = $elementModel->elementNarratives;
-        $elementDividersModel = $elementModel->elementDividers;
-        $elementContributionsModel = $elementModel->elementContributions;
-        $elementDropdownModel = $elementModel->elementDropdown;
-        $elementIndicatorsModel = $elementModel->elementIndicators;
-        $elementFacetsModel = $elementModel->elementFacets;
-        $elementBulletedListModel = $elementModel->elementBulletedList;
-        $elementTableModel = $elementModel->elementTable;
-
-        $all_indicators = Indicators::find()->orderBy(['level' => SORT_ASC, 'semantics' => SORT_ASC])->all();
-
-        if ($elementIndicatorsModel) {
-            foreach ($elementIndicatorsModel as $element_indicator) {
-                $selected_indicators[] = [
-                    'id' => $element_indicator->indicator->id,
-                    'status' => $element_indicator->status
-                ];
-            }
-        } else {
-            $selected_indicators = [];
-        }
-
-        if ($elementFacetsModel) {
-            foreach ($elementFacetsModel as $element_facet) {
-                $selected_facets[] = [
-                    'type' => $element_facet->facet->type,
-                    'selected' => $element_facet->facet->selected,
-                    'visualize_opt' => $element_facet->facet->visualize_opt,
-                    'numbers_opt' => $element_facet->facet->numbers_opt,
-                    'border_opt' => $element_facet->facet->border_opt,
-                ];
-            }
-        } else {
-            $selected_facets = [];
-        }
-
-        return $this->render('admin/profiles/view-element', [
-            'section' => $section,
-            'templateModel' => $templateModel,
-            'canEditTemplate' => AdminAccess::canEditTemplate($templateModel),
-            'elementModel' => $elementModel,
-            'all_indicators' => $all_indicators,
-            'elementNarrativesModel' => $elementNarrativesModel,
-            'elementDividerModel' => $elementDividersModel,
-            'elementContributionsModel' => $elementContributionsModel,
-            'elementDropdownModel' => $elementDropdownModel,
-            'elementBulletedListModel' => $elementBulletedListModel,
-            'elementTableModel' => $elementTableModel,
-            'selected_indicators' => $selected_indicators,
-            'selected_facets' => $selected_facets,
-        ]);
+        return $this->redirect(['update-element', 'id' => (int) $id, 'template_id' => (int) $template_id]);
     }
 
     /**
-     * Creates a new Elements model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
+     * Creates a new Elements model. Without a valid `type`, shows the element type picker.
+     * On success returns to the template's Elements tab (or the picker, for "Save & add another").
      * @return string|\yii\web\Response
      */
-    public function actionCreateElement($template_id) {
+    public function actionCreateElement($template_id, $type = null) {
         $section = 'profiles';
 
         $templateModel = $this->findEditableTemplateModel($template_id);
 
         $elementModel = new Elements();
+
+        // No (valid) type chosen yet: show the element type picker.
+        if (! $this->request->isPost && ! array_key_exists((string) $type, Elements::typeLabels())) {
+            return $this->render('admin/profiles/element-type-picker', [
+                'section' => $section,
+                'templateModel' => $templateModel,
+            ]);
+        }
         $indicatorList = Indicators::find()->orderBy(['level' => SORT_ASC, 'semantics' => SORT_ASC])->all();
 
         $elementIndicatorsFormModel = new ElementIndicatorsForm();
@@ -1174,7 +1155,7 @@ class AdminController extends BaseController {
 
                 // update elementModel->order and redirect only if validation passed
                 if ($validationPassed && $elementModel->save()) {
-                    return $this->redirect(['update-template', 'id' => $elementModel->template_id]);
+                    return $this->redirectAfterElementSave((int) $elementModel->template_id, 'Element added.');
                 } elseif (! $validationPassed) {
                     // Delete the element if validation failed
                     $elementModel->delete();
@@ -1182,6 +1163,7 @@ class AdminController extends BaseController {
             }
         } else {
             $elementModel->loadDefaultValues();
+            $elementModel->type = $type;
             // load the default values from table schema, instead of default null initialization
             $elementContributionsModel->loadDefaultValues();
             $elementBulletedListModel->loadDefaultValues();
@@ -1207,12 +1189,13 @@ class AdminController extends BaseController {
             'elementModel' => $elementModel,
             'semanticsOrder' => $semanticsOrder,
             'indicatorOrder' => $indicatorOrder,
+            'readOnly' => false,
         ]);
     }
 
     /**
-     * Updates an existing Elements model.
-     * If update is successful, the browser will be redirected to the 'view' page.
+     * Element editor for an existing element; read-only for users who may only view the template.
+     * On success returns to the template's Elements tab.
      * @param int $id ID
      * @param int $template_id Template ID
      * @return string|\yii\web\Response
@@ -1222,7 +1205,13 @@ class AdminController extends BaseController {
         $section = 'profiles';
 
         $templateModel = $this->findTemplateModel($template_id);
-        $elementModel = $this->findEditableElementModel($id, $template_id);
+        $elementModel = $this->findElementModel($id, $template_id);
+        $readOnly = ! AdminAccess::canEditTemplate($templateModel);
+
+        if ($readOnly && $this->request->isPost) {
+            throw new NotFoundHttpException('The requested page does not exist.');
+        }
+
         $elementFacetsModel = $elementModel->elementFacets;
         $elementIndicatorsModel = $elementModel->elementIndicators;
         $elementNarrativesModel = $elementModel->elementNarratives;
@@ -1562,7 +1551,7 @@ class AdminController extends BaseController {
 
             // Only redirect if validation passed
             if ($validationPassed) {
-                return $this->redirect(['update-template', 'id' => $template_id]);
+                return $this->redirectAfterElementSave((int) $template_id, 'Element saved.');
             }
         }
 
@@ -1590,12 +1579,12 @@ class AdminController extends BaseController {
             'existing_facets' => $existing_facets,
             'semanticsOrder' => $semanticsOrder,
             'indicatorOrder' => $indicatorOrder,
+            'readOnly' => $readOnly,
         ]);
     }
 
     /**
-     * Deletes an existing Elements model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
+     * Deletes an Elements model, then returns to the template's Elements tab.
      * @param int $id ID
      * @param int $template_id Template ID
      * @return \yii\web\Response
@@ -1624,35 +1613,46 @@ class AdminController extends BaseController {
 
         // Relevant Element options (e.g., Contributions etc.) will be automatically deleted if the corresponding table has a foreign key with ON DELETE CASCADE set.
         $elementModel->delete();
+        Yii::$app->session->setFlash('success', 'Element deleted.');
 
-        return $this->redirect(['update-template', 'id' => $template_id]);
+        return $this->redirectToViewTemplate((int) $template_id, 'elements');
     }
 
-    public function actionUpdateOrder() {
-        if (Yii::$app->request->isAjax) {
-            $order = Yii::$app->request->post('order');
+    /**
+     * Saves the order of a template's elements (AJAX, saved on drop).
+     */
+    public function actionReorderElements($template_id) {
+        $templateModel = $this->findTemplateModel($template_id);
 
-            foreach ($order as $index => $id) {
-                $model = Elements::findOne($id);
-
-                if ($model === null) {
-                    continue;
-                }
-
-                $template = Templates::findOne($model->template_id);
-
-                if ($template === null || ! AdminAccess::canEditTemplate($template)) {
-                    throw new NotFoundHttpException('The requested page does not exist.');
-                }
-
-                $model->order = $index + 1;
-                $model->save(false);
-            }
-
-            return json_encode(['success' => true]);
+        if (! AdminAccess::canEditTemplate($templateModel)) {
+            return $this->asJson(['success' => false, 'message' => 'You cannot reorder the elements of this template.']);
         }
 
-        return json_encode(['success' => false]);
+        return $this->saveOrder(Elements::class, ['template_id' => $templateModel->id]);
+    }
+
+    /**
+     * Saves the order of the templates in a category (AJAX, saved on drop; admins only).
+     */
+    public function actionReorderTemplates($category_id) {
+        if (! AdminAccess::canManageTemplateCategories()) {
+            return $this->asJson(['success' => false, 'message' => 'You cannot reorder templates.']);
+        }
+
+        $categoryModel = $this->findTemplateCategoryModel($category_id);
+
+        return $this->saveOrder(Templates::class, ['profile_template_category_id' => $categoryModel->id]);
+    }
+
+    /**
+     * Saves the order of the template categories (AJAX, saved on drop; admins only).
+     */
+    public function actionReorderCategories() {
+        if (! AdminAccess::canManageTemplateCategories()) {
+            return $this->asJson(['success' => false, 'message' => 'You cannot reorder categories.']);
+        }
+
+        return $this->saveOrder(ProfileTemplateCategories::class, []);
     }
 
     protected function findIndicatorModel($id) {
@@ -1776,29 +1776,120 @@ class AdminController extends BaseController {
      * @throws NotFoundHttpException if the model cannot be found
      */
     /**
-     * @return array|string
+     * Redirects to the template editor, optionally opening one of its tabs (settings|elements|feedback).
+     * @return \yii\web\Response
      */
-    private function redirectToViewTemplate(int $templateId) {
-        return $this->redirect(array_merge(
-            ['view-template', 'id' => $templateId],
-            AdminAccess::templateReturnParams(AdminAccess::normalizeTemplateReturn($this->request->get('return')))
-        ));
+    private function redirectToViewTemplate(int $templateId, ?string $tab = null) {
+        $route = ['update-template', 'id' => $templateId];
+
+        if ($tab !== null) {
+            $route['#'] = $tab;
+        }
+
+        return $this->redirect($route);
     }
 
     /**
-     * @param callable(\yii\db\ActiveQuery): void $applyFilter
+     * Stores a new order posted as `ids[]`. The ids must be exactly the rows matching $scope,
+     * so a stale or tampered list never reorders only part of a list or rows outside it.
+     *
+     * @param class-string<\yii\db\ActiveRecord> $modelClass
+     * @param array<string, mixed> $scope
      */
-    private function createProfilesTemplatesDataProvider(string $formName, callable $applyFilter): \yii\data\ActiveDataProvider {
-        $searchTemplatesModel = new TemplatesSearch(['searchFormName' => $formName]);
-        $templatesDataProvider = $searchTemplatesModel->search($this->request->queryParams);
-        $applyFilter($templatesDataProvider->query);
-        $templatesDataProvider->query->with(['profileTemplateCategory', 'owner']);
-        $templatesDataProvider->sort->sortParam = $formName . '-sort';
-        $templatesDataProvider->sort->defaultOrder = array_merge(
-            ['profile_template_category_id' => SORT_ASC],
-            ProfileTemplateCategories::adminListOrder()
-        );
+    private function saveOrder(string $modelClass, array $scope): \yii\web\Response {
+        $postedIds = array_map('intval', (array) $this->request->post('ids', []));
+        $existingIds = array_map('intval', $modelClass::find()->select('id')->where($scope)->column());
 
-        return $templatesDataProvider;
+        $sortedPosted = $postedIds;
+        $sortedExisting = $existingIds;
+        sort($sortedPosted);
+        sort($sortedExisting);
+
+        if ($sortedPosted !== $sortedExisting || count($postedIds) !== count(array_unique($postedIds))) {
+            return $this->asJson([
+                'success' => false,
+                'message' => 'The list changed in the meantime. Reload the page and try again.',
+            ]);
+        }
+
+        $transaction = Yii::$app->db->beginTransaction();
+
+        try {
+            foreach ($postedIds as $index => $id) {
+                $modelClass::updateAll(['order' => $index + 1], ['id' => $id]);
+            }
+            $transaction->commit();
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            Yii::error($e->getMessage(), __METHOD__);
+
+            return $this->asJson(['success' => false, 'message' => 'The order could not be saved.']);
+        }
+
+        return $this->asJson(['success' => true, 'message' => 'Order saved.']);
+    }
+
+    /**
+     * After saving an element: back to the template's Elements tab, or to the type picker
+     * when the user chose "Save & add another".
+     * @return \yii\web\Response
+     */
+    private function redirectAfterElementSave(int $templateId, string $message) {
+        Yii::$app->session->setFlash('success', $message);
+
+        if ($this->request->post('after') === 'add-another') {
+            return $this->redirect(['create-element', 'template_id' => $templateId]);
+        }
+
+        return $this->redirectToViewTemplate($templateId, 'elements');
+    }
+
+    /**
+     * Renders the template editor (create & update) with everything its tabs need.
+     */
+    private function renderTemplateEditor(Templates $templateModel, bool $canEdit): string {
+        $elements = [];
+        $elementUsers = [];
+        $templateFeedback = [];
+        $templateUrl = null;
+
+        if (! $templateModel->isNewRecord) {
+            $elements = $templateModel->elements;
+
+            foreach (ElementsSearch::findElementsUsers($templateModel->id) as $row) {
+                $elementUsers[(int) $row['element_id']] = (int) $row['total_users'];
+            }
+
+            $templateFeedback = ProfileTemplateFeedback::find()
+                ->where(['template_id' => $templateModel->id])
+                ->with(['reporter', 'resolver'])
+                ->orderBy(['created_at' => SORT_DESC])
+                ->all();
+
+            $researcher = Researcher::findOne(['user_id' => Yii::$app->user->id]);
+            $previewOrcid = ($researcher !== null && $researcher->orcid !== null && $researcher->orcid !== '')
+                ? $researcher->orcid
+                : Yii::$app->params['defaultTemplatePreviewOrcid'];
+            $templateUrl = Yii::$app->urlManager->createAbsoluteUrl([
+                'scholar/profile/' . $previewOrcid . '/' . $templateModel->url_name,
+            ]);
+        }
+
+        return $this->render('admin/profiles/template-editor', [
+            'section' => 'profiles',
+            'templateModel' => $templateModel,
+            'templateCategories' => ProfileTemplateCategories::find()
+                ->orderBy(ProfileTemplateCategories::adminListOrder())
+                ->all(),
+            'elements' => $elements,
+            'elementUsers' => $elementUsers,
+            'templateFeedback' => $templateFeedback,
+            'templateUrl' => $templateUrl,
+            'canEditTemplate' => $canEdit,
+            'canManageTemplateFeedback' => AdminAccess::canManageTemplateFeedback(),
+            'canApproveTemplate' => AdminAccess::canReviewTemplateApproval(),
+            'canRequestTemplateApproval' => ! $templateModel->isNewRecord && AdminAccess::canRequestTemplateApproval($templateModel),
+            'backUrl' => AdminAccess::getTemplateBackUrl($templateModel),
+        ]);
     }
 }
