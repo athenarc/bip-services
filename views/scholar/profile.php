@@ -6,7 +6,6 @@ use app\components\DropdownElement;
 use app\components\FacetsItem;
 use app\components\IndicatorsItem;
 use app\components\NarrativeElement;
-use app\components\ScholarNavbar;
 use app\components\SectionDivider;
 use app\components\TableElement;
 use yii\bootstrap\Button;
@@ -51,7 +50,6 @@ $this->registerCssFile('@web/css/tags.css');
 $this->registerCssFile('@web/css/reading-status.css');
 $this->registerCssFile('@web/css/scholar-profile.css');
 $this->registerCssFile('@web/css/missing-works.css');
-$this->registerCssFile('@web/css/profile-toc.css');
 
 $this->title = 'BIP! Services - Scholar';
 
@@ -104,13 +102,19 @@ use yii\widgets\Pjax;
     
     <?php $this->title = 'BIP! Scholar - ' . $researcher->name; ?>
 
-    <!-- Second Navbar -->
-    <?= ScholarNavbar::widget([
-        'template' => $template,
-        'templateDropdownData' => $templateDropdownData,
-        'researcher' => $researcher,
-        'edit_perm' => $edit_perm,
-    ]) ?>
+    <?php
+        $this->registerCssFile('@web/css/fixed-sidebar.css', ['depends' => [\app\assets\AppAsset::class]]);
+        $this->registerCssFile('@web/css/library-sidebar-toggle.css', ['depends' => [\app\assets\AppAsset::class]]);
+        $this->registerCssFile('@web/css/search-strategy-export.css', ['depends' => [\app\assets\AppAsset::class]]);
+        $this->registerCssFile('@web/css/scholar-profile-sidebar.css', ['depends' => [\app\assets\AppAsset::class]]);
+        // Collapsible side panels. Loaded in <head> so the saved state is applied before first paint.
+        $this->registerJsFile('@web/js/library-sidebar-toggle.js', [
+            'position' => View::POS_HEAD,
+            'data-panels' => 'template,sections',
+            'data-storage-key' => 'bipScholarSidebarState',
+        ]);
+    ?>
+    <?= $this->render('_template_info_modal', ['template' => $template]) ?>
 
     <?php
         // Avoid errors from trying to render the full view.
@@ -119,7 +123,7 @@ use yii\widgets\Pjax;
         // if (!$is_cv_narrative_pjax):
         if (true): ?>
 
-        <div class="container-fluid">
+        <div id="scholar-profile" class="container-fluid">
         <?php ActiveForm::begin([
             'id' => 'scholar-form',
             'options' => ['style' => 'display: inline-block;'],
@@ -142,36 +146,30 @@ use yii\widgets\Pjax;
 
         <?php ActiveForm::end(); ?>
 
-            <div class="row">
-                <div class="col-xs-12">
-                    <h1>
-                        <div class="row">
-                            <div class="col-xs-12 col-sm-7">
-                                <div class="d-flex" style="align-items: center; flex-wrap: wrap;">
-                                    
-                                    
-                                    <span class="mr-5">
-                                        <?= $researcher->name ?>
-                                    </span>
-                                    
-                                    <span>
-                                        <small>
-                                            <a class="grey-link" href="<?= 'https://orcid.org/' . $researcher->orcid ?>" target="_blank">
-                                                <i class="fa-brands fa-orcid" title="Show profile on ORCiD"></i>
-                                            </a>
-                                        </small>
-                                    </span>
-                                </div>
-                            </div>
-                            
-                            <div class="col-xs-12 col-sm-5 text-right">
-                                 <!-- show spinner when pdf link is clicked -->
-                                 <small id="loading-spinner" style="display: none;">
-                                    <i class="fa fa-spinner fa-spin" aria-hidden="true"></i> Exporting PDF
-                                </small>
-                            </div>
-                        </div>
+            <div class="row scholar-layout-row">
+                <div class="col-md-3 scholar-sidebar-col sidebar">
+                    <?= $this->render('_profile_sidebar', [
+                        'template' => $template,
+                        'templateDropdownData' => $templateDropdownData,
+                        'researcher' => $researcher,
+                    ]) ?>
+                </div>
+
+                <div class="col-md-9 scholar-main-col">
+                <div class="scholar-profile-heading">
+                    <h1 class="scholar-profile-title">
+                        <span class="scholar-profile-name"><?= Html::encode($researcher->name) ?></span>
+                        <small>
+                            <a class="grey-link" href="<?= 'https://orcid.org/' . Html::encode($researcher->orcid) ?>" target="_blank" rel="noopener">
+                                <i class="fa-brands fa-orcid" title="Show profile on ORCiD"></i>
+                            </a>
+                        </small>
                     </h1>
+                    <?= $this->render('_profile_toolbar', [
+                        'template' => $template,
+                        'researcher' => $researcher,
+                        'edit_perm' => $edit_perm,
+                    ]) ?>
                 </div>
                 <?php /*
                 <div style="margin-bottom: 15px;">
@@ -216,15 +214,11 @@ use yii\widgets\Pjax;
                     </ul>
                 </div>
                 */ ?>
-            </div>
 
             <?php
                 echo Html::hiddenInput('template_id', $template->id, ['id' => 'template_id']);
                 $indicatorIndex = 0;
                 $listIds = array_keys($contributions_indicators);
-                echo '<div id="scholar-profile">';
-                echo '<div id="profile-toc-wrap">';
-                echo '<div class="sidebar"><div class="sidebar-body"><ul id="profile-toc"></ul></div></div>';
                 echo '<div class="main-content" id="profile-content">';
 
                 foreach ($template_elements as $index => $element) {
@@ -858,8 +852,8 @@ use yii\widgets\Pjax;
                     ]);
                 }
                 echo '</div>'; // end main-content
-                echo '</div>'; // end profile-toc-wrap
-                echo '</div>'; // end scholar-profile
+                echo '</div>'; // end scholar-main-col
+                echo '</div>'; // end scholar-layout-row
             ?>
         </div>
 

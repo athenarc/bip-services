@@ -245,13 +245,7 @@ $renderFacetSection = static function (
     <div class="row readings-layout-row">
         <?php if ($canShowReadingListsSidebar || ! empty($result['facets'])): ?>
             <div class="col-md-3 readings-sidebar-col sidebar">
-                <div class="finder-sidebar-brand">
-                    <?= $this->render('/site/_logo-flame') ?>
-                    <p class="finder-sidebar-quote grey-text">
-                        <span class="finder-sidebar-quote-emphasis main-green">Library</span>
-                        <span class="finder-sidebar-quote-lead">Amplifying valuable<br>research</span>
-                    </p>
-                </div>
+                <?= $this->render('/site/_sidebar_brand', ['service' => 'Library']) ?>
                 <?php if ($canShowReadingListsSidebar): ?>
                     <div id="toc-panel" class="library-panel">
                         <div class="library-panel-header">

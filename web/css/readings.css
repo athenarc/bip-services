@@ -478,36 +478,6 @@
     box-shadow: none;
 }
 
-.reading-list-visibility-btn.is-public,
-.reading-list-visibility-btn.is-public i {
-    color: var(--main-color, #439d44);
-}
-
-.reading-list-visibility-btn.is-public.export-search-strategy-btn {
-    border-color: var(--main-color, #439d44);
-}
-
-.reading-list-visibility-btn.is-public:hover,
-.reading-list-visibility-btn.is-public:focus {
-    color: var(--main-color, #439d44);
-    border-color: var(--main-color, #439d44);
-}
-
-.reading-list-visibility-btn.is-private,
-.reading-list-visibility-btn.is-private i {
-    color: #c9a227;
-}
-
-.reading-list-visibility-btn.is-private.export-search-strategy-btn {
-    border-color: #c9a227;
-}
-
-.reading-list-visibility-btn.is-private:hover,
-.reading-list-visibility-btn.is-private:focus {
-    color: #b8921f;
-    border-color: #b8921f;
-}
-
 #bibtex-modal .modal-body {
     max-height: 65vh;
     overflow-y: auto;
@@ -545,102 +515,6 @@
 .reading-list-toolbar-form {
     display: inline-flex;
     margin: 0;
-}
-
-.reading-list-more-wrap {
-    position: relative;
-    z-index: 30;
-}
-
-.reading-list-more-menu {
-    z-index: 1050;
-    min-width: 200px;
-    margin-top: 6px;
-    padding: 6px 0;
-    border-radius: 10px;
-}
-
-.reading-list-more-menu > li > a,
-.reading-list-more-form > button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 8px 14px;
-    border: 0;
-    background: none;
-    font-size: 13px;
-    line-height: 1.2;
-    text-align: left;
-    color: #555;
-    cursor: pointer;
-}
-
-.reading-list-more-form {
-    margin: 0;
-}
-
-.reading-list-more-menu > li > a > i,
-.reading-list-more-form > button > i {
-    width: 1em;
-    text-align: center;
-    color: #777;
-}
-
-.reading-list-more-menu > li > a:hover,
-.reading-list-more-menu > li > a:focus,
-.reading-list-more-form > button:hover,
-.reading-list-more-form > button:focus {
-    background-color: #f5f5f5;
-    color: var(--main-color, #278f89);
-}
-
-.reading-list-more-menu > li > a:hover > i,
-.reading-list-more-menu > li > a:focus > i,
-.reading-list-more-form > button:hover > i,
-.reading-list-more-form > button:focus > i {
-    color: var(--main-color, #278f89);
-}
-
-.reading-list-more-menu > li.disabled > a,
-.reading-list-more-menu > li.disabled > a:hover,
-.reading-list-more-menu > li.disabled > a:focus {
-    color: #999;
-    background-color: transparent;
-    cursor: not-allowed;
-}
-
-.reading-list-more-menu > li.disabled > a > i {
-    color: #bbb;
-}
-
-.reading-list-more-menu > .dropdown-header {
-    padding: 6px 14px 4px;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: #94a3b8;
-}
-
-.reading-list-more-menu > .divider {
-    margin: 6px 0;
-}
-
-.reading-list-more-menu > li > a.reading-list-more-danger,
-.reading-list-more-menu > li > a.reading-list-more-danger > i {
-    color: #c0392b;
-}
-
-.reading-list-more-menu > li > a.reading-list-more-danger:hover,
-.reading-list-more-menu > li > a.reading-list-more-danger:focus {
-    background-color: #fdecea;
-    color: #a93226;
-}
-
-.reading-list-more-menu > li > a.reading-list-more-danger:hover > i,
-.reading-list-more-menu > li > a.reading-list-more-danger:focus > i {
-    color: #a93226;
 }
 
 /* Toolbar role chip: same look as expand buttons, always expanded (not hover-expand).

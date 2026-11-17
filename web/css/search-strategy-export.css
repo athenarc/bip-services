@@ -228,3 +228,131 @@
         justify-content: center;
     }
 }
+
+/* ---------- Toolbar visibility toggle (Library list + Scholar profile) ---------- */
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-public,
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-public i {
+    color: var(--main-color, #439d44);
+}
+
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-public.export-search-strategy-btn {
+    border-color: var(--main-color, #439d44);
+}
+
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-public:hover,
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-public:focus {
+    color: var(--main-color, #439d44);
+    border-color: var(--main-color, #439d44);
+}
+
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-private,
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-private i {
+    color: #c9a227;
+}
+
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-private.export-search-strategy-btn {
+    border-color: #c9a227;
+}
+
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-private:hover,
+:is(.reading-list-visibility-btn, .bip-toolbar-visibility-btn).is-private:focus {
+    color: #b8921f;
+    border-color: #b8921f;
+}
+
+/* ---------- Toolbar "More" dropdown (Library list + Scholar profile) ---------- */
+:is(.reading-list-more-wrap, .bip-toolbar-more-wrap) {
+    position: relative;
+    z-index: 30;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) {
+    z-index: 1050;
+    min-width: 200px;
+    margin-top: 6px;
+    padding: 6px 0;
+    border-radius: 10px;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a,
+.reading-list-more-form > button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 14px;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    line-height: 1.2;
+    text-align: left;
+    color: #555;
+    cursor: pointer;
+}
+
+.reading-list-more-form {
+    margin: 0;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a > i,
+.reading-list-more-form > button > i {
+    width: 1em;
+    text-align: center;
+    color: #777;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a:hover,
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a:focus,
+.reading-list-more-form > button:hover,
+.reading-list-more-form > button:focus {
+    background-color: #f5f5f5;
+    color: var(--main-color, #278f89);
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a:hover > i,
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a:focus > i,
+.reading-list-more-form > button:hover > i,
+.reading-list-more-form > button:focus > i {
+    color: var(--main-color, #278f89);
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li.disabled > a,
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li.disabled > a:hover,
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li.disabled > a:focus {
+    color: #999;
+    background-color: transparent;
+    cursor: not-allowed;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li.disabled > a > i {
+    color: #bbb;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > .dropdown-header {
+    padding: 6px 14px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: #94a3b8;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > .divider {
+    margin: 6px 0;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a.reading-list-more-danger,
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a.reading-list-more-danger > i {
+    color: #c0392b;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a.reading-list-more-danger:hover,
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a.reading-list-more-danger:focus {
+    background-color: #fdecea;
+    color: #a93226;
+}
+
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a.reading-list-more-danger:hover > i,
+:is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a.reading-list-more-danger:focus > i {
+    color: #a93226;
+}
