@@ -18,7 +18,7 @@ if (Yii::$app->user->isGuest) {
     $icon = 'fa-user-plus';
 } else {
     $label = 'My profile';
-    $icon = 'fa-user';
+    $icon = 'fa-user-graduate';
 }
 ?>
 <a href="<?= Url::to(['scholar/profile']) ?>" class="btn btn-default <?= Html::encode($class ?? '') ?>">

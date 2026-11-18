@@ -44,7 +44,6 @@ $pagerOptions = [
                 <?= $this->render('/site/_sidebar_brand', [
                     'service' => 'Scholar',
                     'extraClass' => 'finder-vt-brand',
-                    'url' => ['scholar/index'],
                 ]) ?>
 
                 <div class="finder-sidebar-filters sidebar">

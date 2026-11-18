@@ -423,3 +423,15 @@ html.lib-collapse-filters #finder #finder-facets-panel .library-panel-header {
         display: none !important;
     }
 }
+
+/* Sidebar brand as a link to the service home page (views/site/_sidebar_brand.php) */
+a.finder-sidebar-brand-link,
+a.finder-sidebar-brand-link:hover,
+a.finder-sidebar-brand-link:focus {
+    text-decoration: none;
+}
+
+a.finder-sidebar-brand-link:hover .finder-sidebar-quote-emphasis,
+a.finder-sidebar-brand-link:focus-visible .finder-sidebar-quote-emphasis {
+    text-decoration: underline;
+}

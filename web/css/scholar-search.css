@@ -44,13 +44,6 @@
     color: #fff;
 }
 
-/* The logo links back to the Scholar landing page */
-.scholar-search-page .finder-sidebar-brand-link,
-.scholar-search-page .finder-sidebar-brand-link:hover,
-.scholar-search-page .finder-sidebar-brand-link:focus {
-    text-decoration: none;
-}
-
 /* Results header: the ordering select keeps a compact width */
 .scholar-search-page .finder-ordering-select {
     width: auto;

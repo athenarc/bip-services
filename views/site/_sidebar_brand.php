@@ -8,7 +8,7 @@
  * @var string|null $logoHtml Optional custom logo markup; defaults to the BIP! flame logo.
  * @var string|null $label Optional plain label replacing service name + tagline (e.g. a space name).
  * @var string $extraClass Optional extra CSS classes for the wrapper.
- * @var array|string|null $url Optional link for the logo and name (e.g. the service's home page).
+ * @var array|string|null $url Optional link for the logo and name; Scholar defaults to its home page.
  */
 
 use yii\helpers\Html;
@@ -17,7 +17,8 @@ $service = $service ?? '';
 $logoHtml = $logoHtml ?? null;
 $label = $label ?? null;
 $extraClass = $extraClass ?? '';
-$url = $url ?? null;
+// Scholar's logo and name always lead to the Scholar home page.
+$url = $url ?? ($service === 'Scholar' ? ['scholar/index'] : null);
 $tag = $url !== null ? 'a' : 'div';
 $linkAttrs = $url !== null ? ' href="' . Html::encode(\yii\helpers\Url::to($url)) . '" title="' . Html::encode(($service ?: 'BIP!') . ' home') . '"' : '';
 ?>
