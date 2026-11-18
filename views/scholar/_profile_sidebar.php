@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Scholar profile sidebar: brand header, template selector and section index.
+ * Scholar profile sidebar: brand header, template selector with the template's details
+ * (category, language, expandable description) and section index.
  * Reuses the Library sidebar components (brand partial, collapsible .library-panel,
  * js/library-sidebar-toggle.js). Styles: css/scholar-profile-sidebar.css.
  *
@@ -15,6 +16,17 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 $isPrototype = $template->isHidden();
+
+// Template details, shown under the selector.
+$templateCategory = $template->profileTemplateCategory->name ?? null;
+$templateLanguage = ! empty($template->language)
+    ? (Yii::$app->params['languages'][$template->language] ?? $template->language)
+    : null;
+$templateDescription = trim(strip_tags((string) $template->description)) !== ''
+    ? Yii::$app->formatter->asHtml($template->description)
+    : null;
+
+$this->registerJsFile('@web/js/scholar-template-info.js', ['depends' => [\yii\web\JqueryAsset::class]]);
 ?>
 <?= $this->render('/site/_sidebar_brand', ['service' => 'Scholar']) ?>
 
@@ -72,6 +84,40 @@ $isPrototype = $template->isHidden();
                         <?php endforeach; ?>
                     <?php endforeach; ?>
                 </ul>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($templateCategory || $templateLanguage || $templateDescription): ?>
+            <div class="scholar-template-info">
+                <?php if ($templateCategory || $templateLanguage): ?>
+                    <div class="scholar-template-meta">
+                        <?php if ($templateCategory): ?>
+                            <span class="scholar-template-chip" title="Template category">
+                                <i class="fa-solid fa-folder" aria-hidden="true"></i>
+                                <span class="sr-only">Category:</span>
+                                <?= Html::encode($templateCategory) ?>
+                            </span>
+                        <?php endif; ?>
+                        <?php if ($templateLanguage): ?>
+                            <span class="scholar-template-chip" title="Template language">
+                                <i class="fa-solid fa-language" aria-hidden="true"></i>
+                                <span class="sr-only">Language:</span>
+                                <?= Html::encode($templateLanguage) ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($templateDescription): ?>
+                    <div class="scholar-template-desc is-clamped" id="scholar-template-desc">
+                        <?= $templateDescription ?>
+                    </div>
+                    <button type="button"
+                            class="scholar-template-desc-toggle"
+                            aria-controls="scholar-template-desc"
+                            aria-expanded="false"
+                            hidden>Show more</button>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>

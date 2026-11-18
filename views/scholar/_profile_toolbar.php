@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Scholar profile action toolbar (Library-style icon buttons that expand on hover).
+ * Scholar profile action toolbar (Library-style icon buttons that expand on hover):
+ * ORCiD link, visibility, report, template feedback and the More menu.
  * Styles: css/search-strategy-export.css (.bip-toolbar-*), JS hooks keep their ids:
  *   #profile-visibility-toggle (js/profile_visibility.js)
  *   #pdf-download-link, #loading-spinner (js/scholarPdfExport.js)
@@ -24,6 +25,18 @@ $visibilityLabel = $isPublic ? 'Make private' : 'Make public';
 $btnClass = 'btn btn-default export-search-strategy-btn finder-toolbar-expand-btn';
 ?>
 <div class="bip-toolbar-actions scholar-profile-toolbar">
+    <span class="bip-toolbar-btn-wrap">
+        <a class="<?= $btnClass ?> scholar-orcid-btn"
+           href="https://orcid.org/<?= Html::encode($researcher->orcid) ?>"
+           target="_blank"
+           rel="noopener"
+           title="Show this profile on ORCiD"
+           aria-label="Show this profile on ORCiD (opens in a new tab)">
+            <i class="fa-brands fa-orcid" aria-hidden="true"></i>
+            <span class="finder-toolbar-btn-label">ORCiD</span>
+        </a>
+    </span>
+
     <?php if ($edit_perm): ?>
         <span class="bip-toolbar-btn-wrap">
             <button type="button"
@@ -64,18 +77,6 @@ $btnClass = 'btn btn-default export-search-strategy-btn finder-toolbar-expand-bt
             </button>
         </span>
     <?php endif; ?>
-
-    <span class="bip-toolbar-btn-wrap">
-        <button type="button"
-                class="<?= $btnClass ?>"
-                data-toggle="modal"
-                data-target="#templateInfoModal"
-                title="View template details"
-                aria-label="View template details">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-            <span class="finder-toolbar-btn-label">Template info</span>
-        </button>
-    </span>
 
     <span class="bip-toolbar-btn-wrap dropdown bip-toolbar-more-wrap">
         <button type="button"

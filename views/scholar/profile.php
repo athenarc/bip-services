@@ -114,7 +114,6 @@ use yii\widgets\Pjax;
             'data-storage-key' => 'bipScholarSidebarState',
         ]);
     ?>
-    <?= $this->render('_template_info_modal', ['template' => $template]) ?>
 
     <?php
         // Avoid errors from trying to render the full view.
@@ -159,11 +158,6 @@ use yii\widgets\Pjax;
                 <div class="scholar-profile-heading">
                     <h1 class="scholar-profile-title">
                         <span class="scholar-profile-name"><?= Html::encode($researcher->name) ?></span>
-                        <small>
-                            <a class="grey-link" href="<?= 'https://orcid.org/' . Html::encode($researcher->orcid) ?>" target="_blank" rel="noopener">
-                                <i class="fa-brands fa-orcid" title="Show profile on ORCiD"></i>
-                            </a>
-                        </small>
                     </h1>
                     <?= $this->render('_profile_toolbar', [
                         'template' => $template,

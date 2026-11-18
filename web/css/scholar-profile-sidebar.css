@@ -146,3 +146,87 @@
         justify-content: flex-start;
     }
 }
+
+/* ---------- Template panel: template details (category, language, description) ---------- */
+#scholar-profile .scholar-template-info {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: #666;
+}
+
+#scholar-profile .scholar-template-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+#scholar-profile .scholar-template-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #f3f5f7;
+    color: #555;
+    font-size: 11.5px;
+    line-height: 1.6;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#scholar-profile .scholar-template-chip i {
+    color: #999;
+    font-size: 10.5px;
+}
+
+#scholar-profile .scholar-template-desc {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+#scholar-profile .scholar-template-desc > :first-child {
+    margin-top: 0;
+}
+
+#scholar-profile .scholar-template-desc > :last-child {
+    margin-bottom: 0;
+}
+
+#scholar-profile .scholar-template-desc p {
+    margin: 0 0 6px;
+}
+
+/* Clamped: first 3 lines only */
+#scholar-profile .scholar-template-desc.is-clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+
+#scholar-profile .scholar-template-desc-toggle {
+    margin-top: 3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--main-color, #439d44);
+    font-size: 12px;
+}
+
+#scholar-profile .scholar-template-desc-toggle:hover,
+#scholar-profile .scholar-template-desc-toggle:focus-visible {
+    text-decoration: underline;
+}
+
+#scholar-profile .scholar-template-desc-toggle[hidden] {
+    display: none;
+}
+
+/* ORCiD toolbar button: the iD icon keeps the ORCiD green */
+#scholar-profile .scholar-orcid-btn i {
+    color: #a6ce39;
+}
