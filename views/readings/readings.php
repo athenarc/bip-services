@@ -50,6 +50,7 @@ $this->registerJs('window.bipScholarFacetConfig = ' . json_encode(['softwareRole
 $this->registerCssFile('@web/css/tags.css');
 $this->registerCssFile('@web/css/reading-status.css');
 $this->registerCssFile('@web/css/readings.css');
+$this->registerCssFile('@web/css/sidebar-facets.css');
 $this->registerCssFile('@web/css/scholar-profile.css');
 $this->registerCssFile('@web/css/on-off-switch.css');
 $this->registerCssFile('@web/css/fixed-sidebar.css');

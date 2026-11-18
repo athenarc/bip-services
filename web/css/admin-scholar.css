@@ -651,6 +651,42 @@ fieldset.admin-readonly {
     font-size: 10px;
 }
 
+/* ---------- Facets element: placement (profile body / sidebar) ---------- */
+.admin-placement-sketch {
+    display: flex;
+    gap: 4px;
+    height: 26px;
+}
+
+.admin-placement-sketch span {
+    border-radius: 4px;
+    background: #eef2f6;
+    border: 1px solid #e2e8f0;
+}
+
+.admin-placement-sketch .is-side {
+    width: 18px;
+}
+
+.admin-placement-sketch .is-body {
+    width: 62px;
+}
+
+.admin-placement-sketch .is-active {
+    background: #e7f2e7;
+    border-color: #b9dcb9;
+}
+
+/* Body-only styling options are hidden (still submitted, so they are kept) in the sidebar placement */
+#element-type-Facets .admin-facets-sidebar-only,
+#element-type-Facets:has(.admin-placement-radio[value="sidebar"]:checked) .admin-facets-body-only {
+    display: none;
+}
+
+#element-type-Facets:has(.admin-placement-radio[value="sidebar"]:checked) .admin-facets-sidebar-only {
+    display: block;
+}
+
 /* Background colour swatches (colours: css/profile-backgrounds.css) */
 .admin-swatch-choices {
     display: flex;

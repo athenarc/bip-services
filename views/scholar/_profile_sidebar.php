@@ -2,7 +2,8 @@
 
 /**
  * Scholar profile sidebar: brand header, template selector with the template's details
- * (category, language, expandable description) and section index.
+ * (category, language, expandable description), section index and the Facets elements
+ * placed in the sidebar.
  * Reuses the Library sidebar components (brand partial, collapsible .library-panel,
  * js/library-sidebar-toggle.js). Styles: css/scholar-profile-sidebar.css.
  *
@@ -10,6 +11,7 @@
  * @var app\models\Templates $template Current template
  * @var array $templateDropdownData Template categories (each with ->name and ->templates)
  * @var app\models\Researcher $researcher
+ * @var string[] $sidebarFacetPanels HTML of the Facets elements placed in the sidebar
  */
 
 use yii\helpers\Html;
@@ -140,3 +142,8 @@ $this->registerJsFile('@web/js/scholar-template-info.js', ['depends' => [\yii\we
         <ul id="profile-toc"></ul>
     </div>
 </div>
+
+<?php // Facets elements placed in the sidebar (built by profile.php, in template order). ?>
+<?php foreach ($sidebarFacetPanels ?? [] as $panelHtml): ?>
+    <?= $panelHtml ?>
+<?php endforeach; ?>

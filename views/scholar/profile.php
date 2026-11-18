@@ -107,10 +107,24 @@ use yii\widgets\Pjax;
         $this->registerCssFile('@web/css/library-sidebar-toggle.css', ['depends' => [\app\assets\AppAsset::class]]);
         $this->registerCssFile('@web/css/search-strategy-export.css', ['depends' => [\app\assets\AppAsset::class]]);
         $this->registerCssFile('@web/css/scholar-profile-sidebar.css', ['depends' => [\app\assets\AppAsset::class]]);
+        // Facets elements placed in the sidebar: one collapsible panel each, below Sections.
+        $sidebarFacetIds = [];
+
+        foreach ($template_elements ?? [] as $te) {
+            if (($te['type'] ?? null) === 'Facets' && ($te['config']['_placement'] ?? 'main') === 'sidebar') {
+                $sidebarFacetIds[] = (int) $te['element_id'];
+            }
+        }
+
+        if (! empty($sidebarFacetIds)) {
+            $this->registerCssFile('@web/css/sidebar-facets.css', ['depends' => [\app\assets\AppAsset::class]]);
+            $this->registerCss($this->render('_sidebar_facets_collapse_css', ['elementIds' => $sidebarFacetIds]));
+        }
+
         // Collapsible side panels. Loaded in <head> so the saved state is applied before first paint.
         $this->registerJsFile('@web/js/library-sidebar-toggle.js', [
             'position' => View::POS_HEAD,
-            'data-panels' => 'template,sections',
+            'data-panels' => implode(',', array_merge(['template', 'sections'], array_map(fn ($id) => 'facets-' . $id, $sidebarFacetIds))),
             'data-storage-key' => 'bipScholarSidebarState',
         ]);
     ?>
@@ -145,12 +159,71 @@ use yii\widgets\Pjax;
 
         <?php ActiveForm::end(); ?>
 
+            <?php
+            // Sidebar Facets panels, in template order. Built from a copy of the linked list's
+            // data: the body loop below still applies its per-position changes to the lists.
+            $sidebarFacetPanels = [];
+
+            foreach ($template_elements as $te) {
+                if (($te['type'] ?? null) !== 'Facets' || ($te['config']['_placement'] ?? 'main') !== 'sidebar') {
+                    continue;
+                }
+                $sideLinkedId = null;
+
+                foreach ($te['config'] as $section) {
+                    if (is_array($section) && isset($section['linked_contribution_element_id'])) {
+                        $sideLinkedId = $section['linked_contribution_element_id'];
+                        break;
+                    }
+                }
+                $sideResult = $contributions_lists[$sideLinkedId] ?? null;
+
+                if ($sideResult !== null) {
+                    $sideUserDefined = false;
+
+                    foreach ($template_elements as $te2) {
+                        if (($te2['type'] ?? null) === 'Contributions List' && ($te2['element_id'] ?? null) == $sideLinkedId) {
+                            $sideUserDefined = ! empty($te2['config']['user_defined']) && (int) $te2['config']['user_defined'] === 1;
+                            break;
+                        }
+                    }
+                    $sideHasSelection = (! empty($sideResult['selected_papers']) && count($sideResult['selected_papers']) > 0)
+                        || (! empty($sideResult['selected_papers_num']) && $sideResult['selected_papers_num'] > 0);
+
+                    if ($sideUserDefined && ! $sideHasSelection) {
+                        $sideResult['facets'] = [
+                            'topics' => ['counts' => [], 'options' => []],
+                            'roles' => ['counts' => [], 'options' => []],
+                            'accesses' => ['counts' => [], 'options' => []],
+                            'types' => ['counts' => [], 'options' => []],
+                        ];
+                    }
+                }
+
+                $sidebarFacetPanels[] = FacetsItem::widget([
+                    'sidebar' => true,
+                    'panel_title' => $te['name'] ?? 'Filters',
+                    'panel_key' => 'facets-' . (int) $te['element_id'],
+                    'edit_perm' => $edit_perm,
+                    'result' => $sideResult ?? [],
+                    'formId' => 'scholar-form',
+                    'current_cv_narrative' => null,
+                    'researcher' => $researcher,
+                    'element_config' => $te['config'],
+                    'selected_per_list' => $selected_per_list,
+                    'facets_linked_to_lists' => $facets_linked_to_lists,
+                    'facet_element_id' => $te['element_id'],
+                ]);
+            }
+            ?>
+
             <div class="row scholar-layout-row">
                 <div class="col-md-3 scholar-sidebar-col sidebar">
                     <?= $this->render('_profile_sidebar', [
                         'template' => $template,
                         'templateDropdownData' => $templateDropdownData,
                         'researcher' => $researcher,
+                        'sidebarFacetPanels' => $sidebarFacetPanels,
                     ]) ?>
                 </div>
 
@@ -229,8 +302,12 @@ use yii\widgets\Pjax;
                                 }
                             }
 
+                            $inSidebar = ($element['config']['_placement'] ?? 'main') === 'sidebar';
+
                             if (! isset($contributions_lists[$linked_id])) {
-                                echo "<div class='text-danger'>Missing result for linked list ID: ${linked_id}</div>";
+                                if (! $inSidebar) {
+                                    echo "<div class='text-danger'>Missing result for linked list ID: ${linked_id}</div>";
+                                }
                                 break;
                             }
 
@@ -260,6 +337,11 @@ use yii\widgets\Pjax;
                                 ];
                                 $contributions_lists[$linked_id]['papers'] = [];
                                 $contributions_lists[$linked_id]['papers_num'] = 0;
+                            }
+
+                            // Shown as a panel in the sidebar (built above), not in the body.
+                            if ($inSidebar) {
+                                break;
                             }
 
                             // Build margin style from config _margins

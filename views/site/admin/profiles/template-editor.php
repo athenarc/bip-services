@@ -166,6 +166,9 @@ $this->registerJsFile('@web/js/admin-template-editor.js', ['position' => View::P
                             $type = $typeLabels[$element->type] ?? ['label' => $element->type, 'icon' => 'fa-cube'];
                             $users = $elementUsers[(int) $element->id] ?? null;
                             $elementUrl = ['update-element', 'id' => $element->id, 'template_id' => $templateModel->id];
+                            $firstFacetRow = $element->type === 'Facets' ? ($element->elementFacets[0] ?? null) : null;
+                            $inSidebar = $firstFacetRow !== null && $firstFacetRow->hasAttribute('placement')
+                                && $firstFacetRow->placement === \app\models\ElementFacets::PLACEMENT_SIDEBAR;
                             ?>
                             <li class="admin-card" data-id="<?= (int) $element->id ?>">
                                 <?php if ($canEditTemplate): ?>
@@ -181,6 +184,9 @@ $this->registerJsFile('@web/js/admin-template-editor.js', ['position' => View::P
                                     <h3 class="admin-card-title"><?= Html::a(Html::encode($element->name), $elementUrl) ?></h3>
                                     <div class="admin-card-meta">
                                         <span><?= Html::encode($type['label']) ?></span>
+                                        <?php if ($inSidebar): ?>
+                                            <span class="admin-chip" title="Shown as a filters panel in the profile sidebar"><i class="fa-solid fa-table-columns" aria-hidden="true"></i> Sidebar</span>
+                                        <?php endif; ?>
                                         <?php if ($users !== null): ?>
                                             <span title="Profiles that filled in this element"><i class="fa-solid fa-users" aria-hidden="true"></i><?= $users === 1 ? '1 profile' : $users . ' profiles' ?></span>
                                         <?php endif; ?>

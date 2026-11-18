@@ -1,0 +1,248 @@
+/*
+ * Filters side panel: Library "Filters" (#readings-facets-panel) and the Scholar
+ * profile's sidebar Facets elements (.scholar-facets-panel, components/views/facets_sidebar.php).
+ * Moved from css/readings.css; :is() keeps the id specificity of the original rules.
+ */
+:is(#readings-facets-panel, .scholar-facets-panel) {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+    padding: 16px 14px;
+    margin-top: 16px;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    text-align: left !important;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel):hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 22px -2px rgba(15, 23, 42, 0.08), 0 3px 8px -1px rgba(15, 23, 42, 0.04);
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facets-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facets-panel-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.2px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facets-panel-title .main-icon {
+    font-size: 13px;
+    color: var(--main-color, #278f89);
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facets-clear-all-btn {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 2px 8px;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facets-clear-all-btn:hover {
+    color: #ef4444;
+    background: #fee2e2;
+    border-color: #fecaca;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-row {
+    margin-bottom: 0;
+    padding-top: 14px;
+    margin-top: 14px;
+    border-top: 1px dashed #e2e8f0;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-row:first-of-type {
+    padding-top: 0;
+    margin-top: 0;
+    border-top: none;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 0 2px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-header-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1e293b;
+    letter-spacing: 0.2px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-header-title i.main-icon {
+    font-size: 13px;
+    color: #64748b;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-header-title .viz-btn {
+    font-size: 13px;
+    color: var(--main-color, #278f89);
+    cursor: pointer;
+    margin-left: 4px;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-header-title .viz-btn:hover {
+    transform: scale(1.15);
+    color: #1a6460;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-clear-btn {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #64748b;
+    background: #f1f5f9;
+    border: none;
+    border-radius: 999px;
+    padding: 2px 7px;
+    line-height: 1.3;
+    transition: all 0.15s ease;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-clear-btn:hover {
+    color: #ef4444;
+    background: #fee2e2;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .empty-facet-msg {
+    padding: 4px 6px;
+    font-size: 12.5px;
+    color: #94a3b8;
+}
+
+/* Facet item card row (Mockup inspired) */
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    text-align: left;
+    width: 100%;
+    box-shadow: none;
+    transition: background-color 0.15s ease;
+    user-select: none;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item:hover {
+    background-color: #f8fafc;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item.is-checked {
+    background-color: rgba(39, 143, 137, 0.06);
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-checkbox-col {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    padding-top: 1px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-checkbox {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--main-color, #278f89);
+    border-radius: 3px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #1e293b;
+    line-height: 1.35;
+    word-break: break-word;
+    transition: color 0.15s ease;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item:hover .facet-item-label {
+    color: var(--main-color, #278f89);
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item.is-checked .facet-item-label {
+    color: var(--main-color, #278f89);
+    font-weight: 600;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item-count {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1e293b;
+    flex-shrink: 0;
+    margin-left: auto;
+    line-height: 1.35;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-item-hidden {
+    display: none !important;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-toggle-row {
+    padding: 6px 6px 2px;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-see-more-link {
+    padding: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--main-color, #278f89);
+    text-decoration: none;
+    border: none;
+    background: none;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-see-more-link:hover,
+:is(#readings-facets-panel, .scholar-facets-panel) .facet-see-more-link:focus {
+    color: #1a6460;
+    text-decoration: underline;
+}

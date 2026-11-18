@@ -12,11 +12,18 @@ namespace app\models;
  * @property string|null $margin_bottom
  * @property string|null $margin_left
  * @property string $background 'none' or a pastel colour (see Elements::BACKGROUNDS)
+ * @property string $placement 'main' (profile body) or 'sidebar' (see PLACEMENTS)
  *
  * @property Elements $element
  * @property Facets $facet
  */
 class ElementFacets extends \yii\db\ActiveRecord {
+    public const PLACEMENT_MAIN = 'main';
+
+    public const PLACEMENT_SIDEBAR = 'sidebar';
+
+    public const PLACEMENTS = [self::PLACEMENT_MAIN, self::PLACEMENT_SIDEBAR];
+
     public static function tableName() {
         return 'element_facets';
     }
@@ -35,6 +42,11 @@ class ElementFacets extends \yii\db\ActiveRecord {
         if (static::getTableSchema()->getColumn('background') !== null) {
             $rules[] = ['background', 'default', 'value' => Elements::BACKGROUND_NONE];
             $rules[] = ['background', 'in', 'range' => array_keys(Elements::BACKGROUNDS)];
+        }
+
+        if (static::getTableSchema()->getColumn('placement') !== null) {
+            $rules[] = ['placement', 'default', 'value' => self::PLACEMENT_MAIN];
+            $rules[] = ['placement', 'in', 'range' => self::PLACEMENTS];
         }
 
         return $rules;
@@ -74,8 +86,13 @@ class ElementFacets extends \yii\db\ActiveRecord {
             ->all();
 
         $background = Elements::BACKGROUND_NONE;
+        $placement = self::PLACEMENT_MAIN;
 
         foreach ($facets_config as $f_config) {
+            if ($f_config->hasAttribute('placement') && in_array($f_config->placement, self::PLACEMENTS, true)) {
+                $placement = $f_config->placement;
+            }
+
             // hasAttribute(): tolerate a database where the background migration has not run yet.
             if ($f_config->hasAttribute('background')) {
                 $background = Elements::normaliseBackground($f_config->background);
@@ -102,6 +119,7 @@ class ElementFacets extends \yii\db\ActiveRecord {
 
         // Meta entry (a string, so loops over the facet sections skip it).
         $config['_background'] = $background;
+        $config['_placement'] = $placement;
 
         return $config;
     }

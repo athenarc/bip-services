@@ -1137,6 +1137,9 @@ class AdminController extends BaseController {
                                 if ($elementFacets->hasAttribute('background')) {
                                     $elementFacets->background = $elementFacetsFormModel->background;
                                 }
+                                if ($elementFacets->hasAttribute('placement')) {
+                                    $elementFacets->placement = $elementFacetsFormModel->placement;
+                                }
 
                                 // Store margins on the first ElementFacets record only
                                 if ($firstFacet && $elementFacetsForMargins->load($this->request->post())) {
@@ -1242,6 +1245,11 @@ class AdminController extends BaseController {
 
         if (! empty($elementFacetsModel) && $elementFacetsModel[0]->hasAttribute('background')) {
             $elementFacetsFormModel->background = Elements::normaliseBackground($elementFacetsModel[0]->background);
+        }
+
+        if (! empty($elementFacetsModel) && $elementFacetsModel[0]->hasAttribute('placement')
+            && in_array($elementFacetsModel[0]->placement, ElementFacets::PLACEMENTS, true)) {
+            $elementFacetsFormModel->placement = $elementFacetsModel[0]->placement;
         }
 
         // For indicators margins: use first ElementIndicators record that has margins, if exists
@@ -1555,6 +1563,9 @@ class AdminController extends BaseController {
                                 $elementFacets->linked_contribution_element_id = $elementFacetsFormModel->linked_contribution_element_id ?? null;
                                 if ($elementFacets->hasAttribute('background')) {
                                     $elementFacets->background = $elementFacetsFormModel->background;
+                                }
+                                if ($elementFacets->hasAttribute('placement')) {
+                                    $elementFacets->placement = $elementFacetsFormModel->placement;
                                 }
 
                                 // Store margins on the first ElementFacets record only

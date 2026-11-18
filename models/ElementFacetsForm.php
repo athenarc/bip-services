@@ -16,6 +16,9 @@ class ElementFacetsForm extends Model {
 
     public $background = Elements::BACKGROUND_NONE;
 
+    /** 'main' (profile body) or 'sidebar'. */
+    public $placement = ElementFacets::PLACEMENT_MAIN;
+
     public function rules() {
         return [
             ['selectedFacets', 'safe'],
@@ -28,6 +31,8 @@ class ElementFacetsForm extends Model {
             ['linked_contribution_element_id', 'integer'],
             ['background', 'default', 'value' => Elements::BACKGROUND_NONE],
             ['background', 'in', 'range' => array_keys(Elements::BACKGROUNDS)],
+            ['placement', 'default', 'value' => ElementFacets::PLACEMENT_MAIN],
+            ['placement', 'in', 'range' => ElementFacets::PLACEMENTS],
             // [['type'], 'string'],
             // [['selected', 'visualize_opt, numbers_opt, border_opt'], 'boolean'],
             // [['selected', 'visualize_opt, numbers_opt, border_opt'], 'default', 'value'=> false],
@@ -35,6 +40,6 @@ class ElementFacetsForm extends Model {
     }
 
     public function attributeLabels() {
-        return ['background' => 'Background colour'];
+        return ['background' => 'Background colour', 'placement' => 'Placement'];
     }
 }

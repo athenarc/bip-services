@@ -50,6 +50,14 @@ class FacetsItem extends Widget {
     /** This Facets element's id (for unique container ids when multiple facets link to the same list). */
     public $facet_element_id;
 
+    /** Render as a filters panel in the profile sidebar (facets_sidebar.php) instead of the body box. */
+    public $sidebar = false;
+
+    /** Sidebar panel: title (the element's name) and collapse key. */
+    public $panel_title;
+
+    public $panel_key;
+
     /** Background colour of the element's box (key of Elements::BACKGROUNDS); defaults to the element config; ignored for print. */
     public $background;
 
@@ -97,6 +105,13 @@ class FacetsItem extends Widget {
 
         if ($this->for_print) {
             return $this->render('pdf/facets_item', $data);
+        }
+
+        if ($this->sidebar) {
+            return $this->render('facets_sidebar', $data + [
+                'panel_title' => (string) ($this->panel_title ?: 'Filters'),
+                'panel_key' => (string) ($this->panel_key ?: 'facets-' . (int) $this->facet_element_id),
+            ]);
         }
 
         return $this->render('facets_item', $data);
