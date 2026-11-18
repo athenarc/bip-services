@@ -13,6 +13,7 @@
 
 use kartik\date\DatePicker;
 use yii\bootstrap\Modal;
+use yii\helpers\Html;
 
 ?>
 <?php
@@ -48,12 +49,12 @@ use yii\bootstrap\Modal;
                     </thead>
                     <tbody>
                         <?php foreach ($rag_data as $rag_row) {  ?>
-                            <tr id = "rag_<?= $rag_row['id'] ?>" >
+                            <tr id="<?= Html::encode('rag_' . $rag_row['id']) ?>">
                                 <td class = "col-xs-5" >
-                                    <?= $rag_row['description']?>
+                                    <?= Html::encode($rag_row['description']) ?>
                                 </td>
                                 <td class = "col-xs-5" >
-                                    <?= $rag_row['start_date']?> to <?= $rag_row['end_date']?>
+                                    <?= Html::encode($rag_row['start_date']) ?> to <?= Html::encode($rag_row['end_date']) ?>
                                 </td>
                                 <?php if ($edit_perm): ?>
                                     <td class = "col-xs-1 text-right" >

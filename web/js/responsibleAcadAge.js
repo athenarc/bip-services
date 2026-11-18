@@ -56,13 +56,23 @@ $(document).ready(() => {
                     } else if (!new_rag_data.id) {
                         alert('Invalid date');
                     } else {
-                        const newRag = $(`<tr id = rag_${new_rag_data.id}>`
-                    + `<td class = "col-xs-5" >${new_rag_data.description}</td>`
-                    + `<td class = "col-xs-5" >${new_rag_data.from_date} to ${new_rag_data.to_date}</td>`
-                    + '<td class = "col-xs-1 text-right" >'
-                    + '<button type="button" class="rag-delete btn btn-xs">'
-                    + '<i role="button" class="fa-solid fa-xmark"></i></button></td>'
-                    + '</tr>');
+                        const newRag = $('<tr></tr>').attr('id', `rag_${new_rag_data.id}`);
+                        newRag.append($('<td></td>').addClass('col-xs-5').text(new_rag_data.description));
+                        newRag.append(
+                            $('<td></td>')
+                                .addClass('col-xs-5')
+                                .text(`${new_rag_data.from_date} to ${new_rag_data.to_date}`)
+                        );
+                        newRag.append(
+                            $('<td></td>')
+                                .addClass('col-xs-1 text-right')
+                                .append(
+                                    $('<button></button>')
+                                        .attr('type', 'button')
+                                        .addClass('rag-delete btn btn-xs')
+                                        .append($('<i></i>').attr('role', 'button').addClass('fa-solid fa-xmark'))
+                                )
+                        );
 
                         // append current item
                         $('#academic-age-datepicker-modal').find('tbody').append(newRag);
