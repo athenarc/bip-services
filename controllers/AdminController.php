@@ -953,6 +953,12 @@ class AdminController extends BaseController {
                                     $elementIndicators->semantics_order = isset($semanticsOrderIndex[$semantics]) ? $semanticsOrderIndex[$semantics] + 1 : null;
                                     $elementIndicators->indicator_order = isset($indicatorOrderIndex[$indicatorId]) ? $indicatorOrderIndex[$indicatorId] + 1 : null;
                                     $elementIndicators->linked_contribution_element_id = $elementIndicatorsFormModel->linked_contribution_element_id ?? null;
+                                    if ($elementIndicators->hasAttribute('display_mode')) {
+                                        $elementIndicators->display_mode = $elementIndicatorsFormModel->display_mode;
+                                    }
+                                    if ($elementIndicators->hasAttribute('background')) {
+                                        $elementIndicators->background = $elementIndicatorsFormModel->background;
+                                    }
 
                                     // Store margins on the first ElementIndicators record only
                                     if ($firstIndicator) {
@@ -1128,6 +1134,9 @@ class AdminController extends BaseController {
                                 $elementFacets->element_id = $elementModel->id;
                                 $elementFacets->facet_id = $newFacet->id;
                                 $elementFacets->linked_contribution_element_id = $elementFacetsFormModel->linked_contribution_element_id ?? null;
+                                if ($elementFacets->hasAttribute('background')) {
+                                    $elementFacets->background = $elementFacetsFormModel->background;
+                                }
 
                                 // Store margins on the first ElementFacets record only
                                 if ($firstFacet && $elementFacetsForMargins->load($this->request->post())) {
@@ -1231,6 +1240,10 @@ class AdminController extends BaseController {
         // For margins: use first ElementFacets record if exists
         $elementFacetsForMargins = ($elementFacetsModel && count($elementFacetsModel) > 0) ? $elementFacetsModel[0] : new ElementFacets();
 
+        if (! empty($elementFacetsModel) && $elementFacetsModel[0]->hasAttribute('background')) {
+            $elementFacetsFormModel->background = Elements::normaliseBackground($elementFacetsModel[0]->background);
+        }
+
         // For indicators margins: use first ElementIndicators record that has margins, if exists
         $elementIndicatorsForMargins = new ElementIndicators();
 
@@ -1276,6 +1289,16 @@ class AdminController extends BaseController {
             }
         }
 
+        if (! empty($elementIndicatorsModel)) {
+            $firstRow = $elementIndicatorsModel[0];
+            $elementIndicatorsFormModel->display_mode = ($firstRow->hasAttribute('display_mode') && in_array($firstRow->display_mode, ElementIndicators::DISPLAY_MODES, true))
+                ? $firstRow->display_mode
+                : ElementIndicators::DISPLAY_VERBOSE;
+            $elementIndicatorsFormModel->background = $firstRow->hasAttribute('background')
+                ? Elements::normaliseBackground($firstRow->background)
+                : Elements::BACKGROUND_NONE;
+        }
+
         if ($this->request->isPost) {
             if ($elementModel->load($this->request->post()) && $elementModel->save()) {
                 $validationPassed = true;
@@ -1319,6 +1342,12 @@ class AdminController extends BaseController {
                                     $elementIndicators->semantics_order = isset($semanticsOrderIndex[$semantics]) ? $semanticsOrderIndex[$semantics] + 1 : null;
                                     $elementIndicators->indicator_order = isset($indicatorOrderIndex[$indicatorId]) ? $indicatorOrderIndex[$indicatorId] + 1 : null;
                                     $elementIndicators->linked_contribution_element_id = $elementIndicatorsFormModel->linked_contribution_element_id ?? null;
+                                    if ($elementIndicators->hasAttribute('display_mode')) {
+                                        $elementIndicators->display_mode = $elementIndicatorsFormModel->display_mode;
+                                    }
+                                    if ($elementIndicators->hasAttribute('background')) {
+                                        $elementIndicators->background = $elementIndicatorsFormModel->background;
+                                    }
 
                                     // Store margins on the first ElementIndicators record only
                                     if ($firstIndicator) {
@@ -1524,6 +1553,9 @@ class AdminController extends BaseController {
                                 $elementFacets->element_id = $elementModel->id;
                                 $elementFacets->facet_id = $newFacet->id;
                                 $elementFacets->linked_contribution_element_id = $elementFacetsFormModel->linked_contribution_element_id ?? null;
+                                if ($elementFacets->hasAttribute('background')) {
+                                    $elementFacets->background = $elementFacetsFormModel->background;
+                                }
 
                                 // Store margins on the first ElementFacets record only
                                 if ($firstFacet && $elementFacetsForMargins->load($this->request->post())) {

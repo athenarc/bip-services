@@ -568,6 +568,159 @@ fieldset.admin-readonly {
     font-size: 13px;
 }
 
+/* ---------- Indicators element: display style ---------- */
+.admin-display-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+}
+
+.admin-display-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    font-weight: normal;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-display-choice:hover {
+    border-color: #cbd5e1;
+}
+
+.admin-display-choice:has(.admin-display-radio:checked) {
+    border-color: var(--main-color, #439d44);
+    box-shadow: 0 0 0 1px var(--main-color, #439d44);
+}
+
+.admin-display-choice .admin-display-radio {
+    margin-top: 3px;
+}
+
+.admin-display-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.admin-display-text {
+    color: #64748b;
+    font-size: 12.5px;
+}
+
+.admin-display-sketch-boxes {
+    display: flex;
+    gap: 4px;
+}
+
+.admin-display-sketch-boxes span {
+    width: 34px;
+    height: 22px;
+    border-radius: 4px;
+    background: #e7f2e7;
+    border: 1px solid #cfe3cf;
+}
+
+.admin-display-sketch-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.admin-display-sketch-chips span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 9px;
+    background: #f5f5f5;
+    color: #333;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.admin-display-sketch-chips i {
+    color: #777;
+    font-size: 10px;
+}
+
+/* Background colour swatches (colours: css/profile-backgrounds.css) */
+.admin-swatch-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-swatch-choice {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 12px 6px 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: #fff;
+    font-weight: normal;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-swatch-choice:hover {
+    border-color: #cbd5e1;
+}
+
+.admin-swatch-choice:has(.admin-swatch-radio:checked) {
+    border-color: var(--main-color, #439d44);
+    box-shadow: 0 0 0 1px var(--main-color, #439d44);
+}
+
+.admin-swatch-choice:has(.admin-swatch-radio:focus-visible) {
+    outline: 2px solid var(--main-color, #439d44);
+    outline-offset: 2px;
+}
+
+/* Visually hidden, still focusable with the keyboard */
+.admin-swatch-radio {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.admin-swatch {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--profile-bg-border, #cbd5e1);
+    background: var(--profile-bg, #fff);
+}
+
+/* "No colour": white with a diagonal stroke */
+.admin-swatch.profile-bg-none {
+    background: linear-gradient(135deg, #fff 45%, #e11d48 45%, #e11d48 55%, #fff 55%);
+}
+
+.admin-swatch-label {
+    font-size: 12.5px;
+}
+
+/* Help text for the "Hidden" status follows the chosen display style */
+.admin-hidden-status-help [data-display-mode="compact"],
+#element-type-Indicators:has(.admin-display-radio[value="compact"]:checked) .admin-hidden-status-help [data-display-mode="verbose"] {
+    display: none;
+}
+
+#element-type-Indicators:has(.admin-display-radio[value="compact"]:checked) .admin-hidden-status-help [data-display-mode="compact"] {
+    display: inline;
+}
+
 @media (max-width: 767px) {
     .admin-card {
         flex-wrap: wrap;

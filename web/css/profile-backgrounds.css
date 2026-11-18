@@ -1,0 +1,27 @@
+/*
+ * Background colours of profile element boxes (Indicators, Facets), chosen per element
+ * in the admin (Elements::BACKGROUNDS, Elements::backgroundClass()).
+ * Also used by the colour swatches of the admin element editor.
+ */
+.profile-bg-grey   { --profile-bg: #f4f5f7; --profile-bg-border: #e4e7eb; }
+.profile-bg-green  { --profile-bg: #eff7ef; --profile-bg-border: #d5e9d5; }
+.profile-bg-blue   { --profile-bg: #eef4fb; --profile-bg-border: #d5e3f2; }
+.profile-bg-yellow { --profile-bg: #fdf8e4; --profile-bg-border: #f1e6bb; }
+
+/* Boxed elements (.well.profile: Facets, verbose Indicators) */
+.well.profile.profile-bg {
+    background-color: var(--profile-bg);
+    border-color: var(--profile-bg-border);
+}
+
+/* "No colour" for Facets: no box at all, aligned with the surrounding content */
+.well.profile.profile-bg-none {
+    min-height: 0;
+    margin-bottom: 10px;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}

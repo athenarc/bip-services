@@ -13,6 +13,10 @@ class ElementIndicatorsForm extends Model {
 
     public $linked_contribution_element_id;
 
+    public $display_mode = ElementIndicators::DISPLAY_VERBOSE;
+
+    public $background = ElementIndicators::BACKGROUND_NONE;
+
     public function rules() {
         return [
             ['selectedIndicators', 'safe'],
@@ -24,8 +28,15 @@ class ElementIndicatorsForm extends Model {
                     return $('#elements-type').val() === 'Indicators';
                 }"
             ],
-            ['linked_contribution_element_id', 'integer']
+            ['linked_contribution_element_id', 'integer'],
+            ['display_mode', 'default', 'value' => ElementIndicators::DISPLAY_VERBOSE],
+            ['display_mode', 'in', 'range' => ElementIndicators::DISPLAY_MODES],
+            ['background', 'default', 'value' => ElementIndicators::BACKGROUND_NONE],
+            ['background', 'in', 'range' => array_keys(ElementIndicators::BACKGROUNDS)],
         ];
     }
 
+    public function attributeLabels() {
+        return ['display_mode' => 'Display style', 'background' => 'Background colour'];
+    }
 }

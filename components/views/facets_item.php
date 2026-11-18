@@ -1,14 +1,22 @@
 <?php
 
+/**
+ * @var string $background_class '' or the classes of the element's background colour
+ */
+
 use yii\bootstrap\Modal;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
+
+// "No colour": a plain box, without background or border (profile-bg-none).
+$this->registerCssFile('@web/css/profile-backgrounds.css');
+$boxClass = $background_class !== '' ? $background_class : 'profile-bg-none';
 ?>
 
 <div class="row">
     <div class="col-xs-12">
-        <div class="well profile">
+        <div class="well profile <?= $boxClass ?>">
             <?php
                 // Try to extract the first defined list_id from any facet type
                 $linked_id = null;

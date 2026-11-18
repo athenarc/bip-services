@@ -34,6 +34,12 @@ use app\models\Elements;
             $dropdownOptions,
             ['prompt' => 'Select a Contributions List to link']
         )->label('Linked Contribution List') ?>
+
+        <?= $this->render('_element_background_field', [
+            'form' => $form,
+            'model' => $elementFacetsFormModel,
+            'hint' => 'A light background for the whole facets box.',
+        ]) ?>
     
 
     <?php $facetTypes = ['Topics', 'Roles', 'Availability', 'Work type']; ?>

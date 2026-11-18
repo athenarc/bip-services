@@ -11,6 +11,7 @@ namespace app\models;
  * @property string|null $margin_right
  * @property string|null $margin_bottom
  * @property string|null $margin_left
+ * @property string $background 'none' or a pastel colour (see Elements::BACKGROUNDS)
  *
  * @property Elements $element
  * @property Facets $facet
@@ -21,7 +22,7 @@ class ElementFacets extends \yii\db\ActiveRecord {
     }
 
     public function rules() {
-        return [
+        $rules = [
             [['facet_id', 'element_id'], 'required'],
             [['facet_id', 'element_id'], 'integer'],
             [['facet_id', 'element_id'], 'unique', 'targetAttribute' => ['facet_id', 'element_id']],
@@ -29,6 +30,14 @@ class ElementFacets extends \yii\db\ActiveRecord {
             [['facet_id'], 'exist', 'skipOnError' => true, 'targetClass' => Facets::class, 'targetAttribute' => ['facet_id' => 'id']],
             [['margin_top', 'margin_right', 'margin_bottom', 'margin_left'], 'string', 'max' => 50],
         ];
+
+        // Only once the background migration has run.
+        if (static::getTableSchema()->getColumn('background') !== null) {
+            $rules[] = ['background', 'default', 'value' => Elements::BACKGROUND_NONE];
+            $rules[] = ['background', 'in', 'range' => array_keys(Elements::BACKGROUNDS)];
+        }
+
+        return $rules;
     }
 
     public function attributeLabels() {
@@ -64,7 +73,14 @@ class ElementFacets extends \yii\db\ActiveRecord {
             ->with('facet')
             ->all();
 
+        $background = Elements::BACKGROUND_NONE;
+
         foreach ($facets_config as $f_config) {
+            // hasAttribute(): tolerate a database where the background migration has not run yet.
+            if ($f_config->hasAttribute('background')) {
+                $background = Elements::normaliseBackground($f_config->background);
+            }
+
             $type = $f_config->facet->type;
             $facet_data = $f_config->facet->toArray();
             $facet_data['linked_contribution_element_id'] = $f_config->linked_contribution_element_id;
@@ -83,6 +99,9 @@ class ElementFacets extends \yii\db\ActiveRecord {
             }
             $config[$type] = $facet_data;
         }
+
+        // Meta entry (a string, so loops over the facet sections skip it).
+        $config['_background'] = $background;
 
         return $config;
     }

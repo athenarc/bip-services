@@ -35,7 +35,52 @@ use yii\helpers\Html;
         $dropdownOptions,
         ['prompt' => 'Select a Contributions List to link']
     )->label('Linked Contribution List') ?>
-    
+
+    <?php
+        $displayChoices = [
+            'verbose' => [
+                'title' => 'Verbose',
+                'text' => 'One coloured box per category, with large numbers.',
+                'sketch' => '<span class="admin-display-sketch-boxes"><span></span><span></span><span></span><span></span></span>',
+            ],
+            'compact' => [
+                'title' => 'Compact',
+                'text' => 'Icon + number per indicator; name on hover, details on click.',
+                'sketch' => '<span class="admin-display-sketch-chips"><span><i class="fa-solid fa-fire"></i> 12</span><span><i class="fa-solid fa-quote-left"></i> 1,234</span><span><i class="fa-solid fa-ellipsis"></i></span></span>',
+            ],
+        ];
+    ?>
+    <?= $form->field($elementIndicatorsFormModel, 'display_mode')->radioList(
+        array_combine(array_keys($displayChoices), array_column($displayChoices, 'title')),
+        [
+            'class' => 'admin-display-choices',
+            'item' => function ($index, $label, $name, $checked, $value) use ($displayChoices) {
+                $choice = $displayChoices[$value];
+
+                return '<label class="admin-display-choice">'
+                    . Html::radio($name, $checked, ['value' => $value, 'class' => 'admin-display-radio'])
+                    . '<span class="admin-display-body">'
+                    . '<strong>' . Html::encode($choice['title']) . '</strong>'
+                    . '<span class="admin-display-sketch" aria-hidden="true">' . $choice['sketch'] . '</span>'
+                    . '<span class="admin-display-text">' . Html::encode($choice['text']) . '</span>'
+                    . '</span></label>';
+            },
+        ]
+    ) ?>
+
+    <?= $this->render('_element_background_field', [
+        'form' => $form,
+        'model' => $elementIndicatorsFormModel,
+        'hint' => 'A light background for the whole element, in either display style.',
+    ]) ?>
+
+    <p class="help-block admin-hidden-status-help">
+        <strong>Enabled</strong> indicators are always shown, <strong>Disabled</strong> ones never.
+        <strong>Hidden</strong> ones are
+        <span data-display-mode="verbose">shown under <em>Show more</em> in their category.</span>
+        <span data-display-mode="compact">grouped under a <i class="fa-solid fa-ellipsis" aria-hidden="true"></i> button at the end of their category.</span>
+    </p>
+
     <div style="margin-top:10px; display: flex; align-items: center; gap: 10px;">
         <button type="button" class="toggle-all-indicators">Collapse All</button>
         <select class="global-status-combobox">
