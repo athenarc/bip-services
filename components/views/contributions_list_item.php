@@ -31,32 +31,41 @@ if ($canShowSummaryButton) {
 
 ?>
 
-<div class="row" style="display: flex; align-items: center;">
-    <div class="<?= $canShowSummaryButton ? 'col-md-8 col-xs-12' : 'col-md-12 col-xs-12' ?>">
-        <?php if (! empty($element_config['show_header'])): ?>
-        <<?= $headingType ?> style="display: inline-block;">
-            List of works
-        </<?= $headingType ?>>
-        <?php endif;?>
-    </div>
-    <?php if (! empty($canShowSummaryButton)): ?>
-        <div class="col-md-4 col-xs-12 text-right" style="margin-top: 5px;">
-            <button
-                class="btn btn-default btn-sm summarizeBtn"
-                data-list-id="<?= $list_id ?>"
-                data-paper-ids='<?= $paperIdsForSummary ?>'
-                data-keywords=""
-                data-threshold="<?= $threshold ?>"
-                data-summary-mode="modal"
-                data-profile-user-id="<?= (int) ($profile_owner_user_id ?? 0) ?>"
-                data-profile-name="<?= Html::encode((string) ($profile_owner_name ?? '')) ?>"
-                data-ai-model-label="<?= Html::encode($aiModelLabel) ?>"
-            >
-                <i class="fa-solid fa-wand-magic-sparkles"></i> Summarize top contributions
-            </button>
+<?php if (! empty($element_config['show_header']) || ! empty($canShowSummaryButton)): ?>
+    <div class="row works-list-title-row" style="display: flex; align-items: center;">
+        <div class="<?= ! empty($canShowSummaryButton) ? 'col-md-8 col-xs-12' : 'col-xs-12' ?>">
+            <?php if (! empty($element_config['show_header'])): ?>
+                <<?= $headingType ?> style="display: inline-block;">
+                    List of works
+                </<?= $headingType ?>>
+            <?php endif; ?>
         </div>
-    <?php endif; ?>
-</div>
+        <?php if (! empty($canShowSummaryButton)): ?>
+            <div class="col-md-4 col-xs-12 text-right works-list-title-actions">
+                <div class="bip-toolbar-actions">
+                    <span class="finder-toolbar-btn-wrap bip-toolbar-btn-wrap">
+                        <button
+                            type="button"
+                            class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn summarizeBtn"
+                            aria-label="Summarize top contributions"
+                            data-list-id="<?= Html::encode($list_id) ?>"
+                            data-paper-ids='<?= $paperIdsForSummary ?>'
+                            data-keywords=""
+                            data-threshold="<?= (int) $threshold ?>"
+                            data-summary-mode="modal"
+                            data-profile-user-id="<?= (int) ($profile_owner_user_id ?? 0) ?>"
+                            data-profile-name="<?= Html::encode((string) ($profile_owner_name ?? '')) ?>"
+                            data-ai-model-label="<?= Html::encode($aiModelLabel) ?>"
+                        >
+                            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                            <span class="finder-toolbar-btn-label">Summarize top contributions</span>
+                        </button>
+                    </span>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
 
 <div class='row'>
     <div id="loading_results" class="col-md-offset-4 col-md-4 text-center">
@@ -81,6 +90,7 @@ if ($canShowSummaryButton) {
     <?php
     // Header: result count | pager | sort. Layout: css/works-list-header.css (adapts to
     // the width the list gets, so the pager never breaks into two lines).
+    // Sort chrome matches Finder (css/bip-search-box.css); Summarize sits by the title.
     $this->registerCssFile('@web/css/works-list-header.css');
 
     $showCount = ! $hideMeta && ($works_num ?? 0) > 0;
@@ -133,16 +143,16 @@ if ($canShowSummaryButton) {
 
             <?php if ($rightShown): ?>
                 <div class="works-list-header-sort">
-                    <label for="sort-dropdown-<?= Html::encode($list_id) ?>" title="Sort by">
-                        <i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i>
-                        <span class="sr-only">Sort by</span>
-                    </label>
-                    <?= Html::dropDownList('sort_' . $list_id, $sort_field, $orderings, [
-                        'id' => 'sort-dropdown-' . $list_id,
-                        'class' => 'sort-dropdown',
-                        'form' => $formId,
-                        'onchange' => 'submit_scholar_form();',
-                    ]) ?>
+                    <div class="finder-ordering-control">
+                        <i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true" title="Order by"></i>
+                        <?= Html::dropDownList('sort_' . $list_id, $sort_field, $orderings, [
+                            'id' => 'sort-dropdown-' . $list_id,
+                            'class' => 'form-control finder-ordering-select',
+                            'form' => $formId,
+                            'aria-label' => 'Order results by',
+                            'onchange' => 'submit_scholar_form();',
+                        ]) ?>
+                    </div>
                 </div>
             <?php endif; ?>
         </div>

@@ -52,15 +52,34 @@
     justify-self: end;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     white-space: nowrap;
 }
 
-.works-list-header-sort label {
-    margin: 0;
-    font-weight: normal;
-    color: #555;
-    cursor: pointer;
+.works-list-header-sort .finder-ordering-control {
+    flex-shrink: 0;
+}
+
+/* Summarize next to "List of works" — longer label than Finder's default */
+.works-list-title-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 2px;
+}
+
+.works-list-title-actions .bip-toolbar-btn-wrap:hover .finder-toolbar-expand-btn,
+.works-list-title-actions .bip-toolbar-btn-wrap:focus-within .finder-toolbar-expand-btn,
+.works-list-title-actions .finder-toolbar-expand-btn:hover,
+.works-list-title-actions .finder-toolbar-expand-btn:focus {
+    max-width: 280px;
+}
+
+.works-list-title-actions .bip-toolbar-btn-wrap:hover .finder-toolbar-btn-label,
+.works-list-title-actions .bip-toolbar-btn-wrap:focus-within .finder-toolbar-btn-label,
+.works-list-title-actions .finder-toolbar-expand-btn:hover .finder-toolbar-btn-label,
+.works-list-title-actions .finder-toolbar-expand-btn:focus .finder-toolbar-btn-label {
+    max-width: 230px;
 }
 
 /* Not enough room for one line: pager on its own line, below count and sort */
