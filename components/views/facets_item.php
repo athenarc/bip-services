@@ -6,12 +6,19 @@
 
 use yii\bootstrap\Modal;
 use yii\helpers\Html;
+use yii\helpers\Json;
 use yii\helpers\Url;
 
 
 // "No colour": a plain box, without background or border (profile-bg-none).
 $this->registerCssFile('@web/css/profile-backgrounds.css');
+$this->registerCssFile('@web/css/radar-chart-modal.css');
 $boxClass = $background_class !== '' ? $background_class : 'profile-bg-none';
+
+// Ids of the chart modals: unique per Facets element (a profile may have several).
+$chartSuffix = ! empty($facet_element_id) ? '-' . (int) $facet_element_id : '';
+$topicsModalId = 'topics-stats-modal' . $chartSuffix;
+$rolesModalId = 'credit-stats-modal' . $chartSuffix;
 ?>
 
 <div class="row">
@@ -90,11 +97,12 @@ $boxClass = $background_class !== '' ? $background_class : 'profile-bg-none';
                                         Topics <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                                     </span>
                                     <?php if ($element_config['Topics']['visualize_opt'] === 1): ?>
-                                        <i id="viz-topics" 
+                                        <i id="viz-topics<?= $chartSuffix ?>" 
                                         class="fa-solid fa-chart-pie main-green" 
+                                        role="button"
                                         title="Show topics chart" 
                                         data-toggle="modal" 
-                                        data-target="#topics-stats-modal"></i>
+                                        data-target="#<?= $topicsModalId ?>"></i>
                                     <?php endif; ?>
                                 </strong>
                                 <?= (! empty($selected_topics))
@@ -154,11 +162,12 @@ $boxClass = $background_class !== '' ? $background_class : 'profile-bg-none';
                                         Contribution roles <i class="fa fa-question-circle light-grey-link" aria-hidden="true"></i>
                                     </span>
                                     <?php if ($element_config['Roles']['visualize_opt'] === 1): ?>
-                                        <i id="viz-roles" 
+                                        <i id="viz-roles<?= $chartSuffix ?>" 
                                         class="fa-solid fa-chart-pie main-green" 
+                                        role="button"
                                         title="Show contribution roles chart" 
                                         data-toggle="modal" 
-                                        data-target="#credit-stats-modal"></i>
+                                        data-target="#<?= $rolesModalId ?>"></i>
                                     <?php endif; ?>
                                 </strong>
                                 <?= (! empty($selected_roles))
@@ -326,62 +335,62 @@ $boxClass = $background_class !== '' ? $background_class : 'profile-bg-none';
 
     </div>
 
-    <?php if (isset($element_config['Topics']) && $element_config['Topics']['visualize_opt'] === 1): ?>
+    <?php
+    // Radar chart modals (Topics, Roles): the chart is drawn when the modal has opened
+    // (js/chartjs_radar.js, render_radar_chart_in_modal), so it animates in.
+    $radarCharts = [];
 
+    if (isset($element_config['Topics']) && $element_config['Topics']['visualize_opt'] === 1) {
+        $radarCharts[] = [
+            'modal' => $topicsModalId,
+            'title' => 'Topics Radar Chart',
+            'counts' => $result['facets']['topics']['counts'] ?? [],
+            'labels' => $result['facets']['topics']['options'] ?? [],
+            'split' => 'words',
+        ];
+    }
+
+    if (isset($element_config['Roles']) && $element_config['Roles']['visualize_opt'] === 1) {
+        $radarCharts[] = [
+            'modal' => $rolesModalId,
+            'title' => 'Contribution Roles Radar Chart',
+            'counts' => $result['facets']['roles']['counts'] ?? [],
+            'labels' => $result['facets']['roles']['options'] ?? [],
+            'split' => 'roles',
+        ];
+    }
+    ?>
+    <?php foreach ($radarCharts as $chart): ?>
         <?php
-            Modal::begin(['options' => ['class' => 'modal fade', 'id' => 'topics-stats-modal'],
-                            'header' => '<h4>Topics Radar Chart</h4>',
-                            'size' => 'modal-md',
-                        ]);
+            $canvasId = 'chart-' . $chart['modal'];
+            $counts = array_map('floatval', array_slice(array_values((array) $chart['counts']), 0, 10));
+            $labels = array_map('strval', array_slice(array_values((array) $chart['labels']), 0, 10));
+
+            Modal::begin([
+                'options' => ['class' => 'modal fade radar-chart-modal', 'id' => $chart['modal']],
+                'header' => '<h4>' . Html::encode($chart['title']) . '</h4>',
+                'size' => 'modal-md',
+            ]);
         ?>
             <div>
                 <div class="radar-container">
-                    <canvas id="chart-topics"></canvas>
+                    <canvas id="<?= Html::encode($canvasId) ?>"></canvas>
                 </div>
                 <script>
-                    var topic_counts = <?= '["' . implode('", "', $result['facets']['topics']['counts']) . '"]'?>;
-                    var topic_labels = <?= '["' . implode('", "', $result['facets']['topics']['options']) . '"]'?>;
-
-                    topic_labels = topic_labels.map(item => item.split(' '));
-
-                    render_radar_chart('chart-topics', topic_counts.slice(0, 10), topic_labels.slice(0, 10));
+                    (function () {
+                        var labels = <?= Json::htmlEncode($labels) ?>.map(function (item) {
+                            <?php if ($chart['split'] === 'roles'): ?>
+                            return item.split(/\b(?=\w{1,2}|\w+\-|\w+\b)/);
+                            <?php else: ?>
+                            return item.split(' ');
+                            <?php endif; ?>
+                        });
+                        render_radar_chart_in_modal(<?= Json::htmlEncode($chart['modal']) ?>, <?= Json::htmlEncode($canvasId) ?>, <?= Json::htmlEncode($counts) ?>, labels);
+                    })();
                 </script>
             </div>
-        <?php
-            Modal::end();
-        ?>
-
-    <?php endif; ?>
-
-
-    <?php if (isset($element_config['Roles']) && $element_config['Roles']['visualize_opt'] === 1): ?>
-
-        <?php
-            Modal::begin(['options' => ['class' => 'modal fade', 'id' => 'credit-stats-modal'],
-                        'header' => '<h4>Contribution Roles Radar Chart</h4>',
-                        'size' => 'modal-md',
-                    ]);
-        ?>
-            <div>
-                <div class="radar-container">
-                    <canvas id="chart-credit"></canvas>
-                </div>
-                <script>
-                    var roles_counts = <?= '["' . implode('", "', $result['facets']['roles']['counts']) . '"]'?>;
-                    var roles_labels = <?= '["' . implode('", "', $result['facets']['roles']['options']) . '"]'?>;
-
-                    roles_labels = roles_labels.map(item => {
-                        return item.split(/\b(?=\w{1,2}|\w+\-|\w+\b)/);
-                    });
-
-                    render_radar_chart('chart-credit', roles_counts.slice(0, 10), roles_labels.slice(0, 10));
-                </script>
-            </div>
-        <?php
-            Modal::end();
-        ?>
-
-    <?php endif; ?>
+        <?php Modal::end(); ?>
+    <?php endforeach; ?>
 
 </div>
 
