@@ -31,15 +31,21 @@ function toggleProfileVisibility(isPublic, callback) {
 }
 
 function updateLockIcon(isPublic) {
-    const newClass = isPublic ? 'fa-lock-open' : 'fa-lock';
-    const colorClass = isPublic ? 'light-grey-link' : 'text-warning';
-    const newTitle = isPublic ? 'This profile is publicly visible (Switch to Private Profile).' : 'This profile is only visible to you (Switch to Public Profile).';
+    const newTitle = isPublic
+        ? 'This profile is publicly visible (Click to make private)'
+        : 'This profile is only visible to you (Click to make public)';
 
-    $('#profile-visibility-toggle')
-        .removeClass('fa-lock fa-lock-open light-grey-link text-warning')
-        .addClass(newClass)
-        .addClass(colorClass)
-        .attr('title', newTitle);
+    // Toolbar button on the Scholar profile (see views/scholar/_profile_toolbar.php)
+    const $btn = $('#profile-visibility-toggle');
+    $btn
+        .toggleClass('is-public', isPublic)
+        .toggleClass('is-private', !isPublic)
+        .attr('title', newTitle)
+        .attr('aria-label', newTitle);
+    $btn.find('i').first()
+        .removeClass('fa-lock fa-lock-open')
+        .addClass(isPublic ? 'fa-lock-open' : 'fa-lock');
+    $btn.find('.finder-toolbar-btn-label').text(isPublic ? 'Make private' : 'Make public');
 
     $('#profile-visibility-text').text(isPublic ? 'Public' : 'Private');
 
@@ -53,7 +59,8 @@ $(document).ready(() => {
     });
 
     $('#profile-visibility-toggle').click(function () {
-        const isPublic = $(this).hasClass('fa-lock');
+        // Currently private => the click makes it public
+        const isPublic = $(this).hasClass('is-private');
         toggleProfileVisibility(isPublic, () => {
             updateLockIcon(isPublic);
         });

@@ -15,17 +15,29 @@ namespace app\models;
  * @property string|null $margin_right
  * @property string|null $margin_bottom
  * @property string|null $margin_left
+ * @property string $display_mode 'verbose' or 'compact' (see DISPLAY_MODES)
+ * @property string $background 'none' or a pastel colour (see BACKGROUNDS)
  *
  * @property Elements $element
  * @property Indicators $indicator
  */
 class ElementIndicators extends \yii\db\ActiveRecord {
+    public const DISPLAY_VERBOSE = 'verbose';
+
+    public const DISPLAY_COMPACT = 'compact';
+
+    public const DISPLAY_MODES = [self::DISPLAY_VERBOSE, self::DISPLAY_COMPACT];
+
+    public const BACKGROUND_NONE = Elements::BACKGROUND_NONE;
+
+    public const BACKGROUNDS = Elements::BACKGROUNDS;
+
     public static function tableName() {
         return 'element_indicators';
     }
 
     public function rules() {
-        return [
+        $rules = [
             [['indicator_id', 'element_id'], 'required'],
             [['indicator_id', 'element_id', 'semantics_order', 'indicator_order'], 'integer'],
             [['status'], 'string'],
@@ -34,6 +46,19 @@ class ElementIndicators extends \yii\db\ActiveRecord {
             [['element_id'], 'exist', 'skipOnError' => true, 'targetClass' => Elements::class, 'targetAttribute' => ['element_id' => 'id']],
             [['indicator_id'], 'exist', 'skipOnError' => true, 'targetClass' => Indicators::class, 'targetAttribute' => ['indicator_id' => 'id']],
         ];
+
+        // Only once the display_mode migration has run.
+        if (static::getTableSchema()->getColumn('display_mode') !== null) {
+            $rules[] = ['display_mode', 'default', 'value' => self::DISPLAY_VERBOSE];
+            $rules[] = ['display_mode', 'in', 'range' => self::DISPLAY_MODES];
+        }
+
+        if (static::getTableSchema()->getColumn('background') !== null) {
+            $rules[] = ['background', 'default', 'value' => self::BACKGROUND_NONE];
+            $rules[] = ['background', 'in', 'range' => array_keys(self::BACKGROUNDS)];
+        }
+
+        return $rules;
     }
 
     public function attributeLabels() {
@@ -84,8 +109,19 @@ class ElementIndicators extends \yii\db\ActiveRecord {
             ->all();
 
         $margins = null;
+        $displayMode = self::DISPLAY_VERBOSE;
+        $background = self::BACKGROUND_NONE;
 
         foreach ($indicators_config as $i_config) {
+            // hasAttribute(): tolerate a database where the display_mode migration has not run yet.
+            if ($i_config->hasAttribute('display_mode') && in_array($i_config->display_mode, self::DISPLAY_MODES, true)) {
+                $displayMode = $i_config->display_mode;
+            }
+
+            if ($i_config->hasAttribute('background') && isset(self::BACKGROUNDS[$i_config->background])) {
+                $background = $i_config->background;
+            }
+
             $config[] = [
                 'indicator' => [
                     'name' => $i_config->indicator->name,
@@ -117,6 +153,10 @@ class ElementIndicators extends \yii\db\ActiveRecord {
         if ($margins !== null) {
             $config['_margins'] = $margins;
         }
+
+        // Meta entries start with '_' and have no 'indicator' key; consumers skip them.
+        $config['_display_mode'] = $displayMode;
+        $config['_background'] = $background;
 
         return $config;
     }

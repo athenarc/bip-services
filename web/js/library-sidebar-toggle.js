@@ -1,45 +1,56 @@
 /**
- * BIP Library: collapsible side panels ("Bookmarks & lists" and "Filters").
+ * BIP sidebars: collapsible side panels (Library "Bookmarks & lists" / "Filters",
+ * Finder "Filters", Scholar "Template" / "Sections").
  *
  * The state is kept as CSS classes on <html> (so it can be applied in <head>,
  * before the first paint) and persisted in localStorage, separately for
  * desktop (>= 992px) and mobile/tablet (< 992px) layouts:
- *   - lib-collapse-lists   : the lists panel is collapsed
- *   - lib-collapse-filters : the filters panel is collapsed
+ *   - lib-collapse-<panel> : the <panel> panel is collapsed
  *
  * Defaults: expanded on desktop, collapsed on mobile/tablet.
  *
- * Which panels exist is passed through data attributes of the <script> tag:
+ * Configuration through data attributes of the <script> tag:
+ *   data-panels="a,b"       panels present on the page (toggled by [data-library-panel="a"])
+ *   data-storage-key="..."  localStorage key (default: bipLibrarySidebarState)
+ * Legacy attributes (Library/Finder), used when data-panels is absent:
  *   data-lists="1|0"  data-filters="1|0"
  */
 (function () {
     'use strict';
 
     var script = document.currentScript;
-    var cfg = {
-        lists: !!script && script.getAttribute('data-lists') === '1',
-        filters: !!script && script.getAttribute('data-filters') === '1'
-    };
 
-    var STORAGE_KEY = 'bipLibrarySidebarState';
+    function attr(name) {
+        return script ? script.getAttribute(name) : null;
+    }
+
+    var panels = [];
+    var panelsAttr = attr('data-panels');
+    if (panelsAttr !== null) {
+        panels = panelsAttr.split(',').map(function (p) { return p.trim(); }).filter(Boolean);
+    } else {
+        if (attr('data-lists') === '1') { panels.push('lists'); }
+        if (attr('data-filters') === '1') { panels.push('filters'); }
+    }
+
+    var cfg = {};
+    panels.forEach(function (p) { cfg[p] = true; });
+
+    var STORAGE_KEY = attr('data-storage-key') || 'bipLibrarySidebarState';
     var root = document.documentElement;
     var desktopQuery = window.matchMedia('(min-width: 992px)');
 
-    var defaults = {
-        desktop: { lists: false, filters: false },
-        mobile: { lists: true, filters: true }
-    };
-
     function loadState() {
-        var state = {
-            desktop: { lists: defaults.desktop.lists, filters: defaults.desktop.filters },
-            mobile: { lists: defaults.mobile.lists, filters: defaults.mobile.filters }
-        };
+        var state = { desktop: {}, mobile: {} };
+        panels.forEach(function (p) {
+            state.desktop[p] = false;
+            state.mobile[p] = true;
+        });
         try {
             var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
             if (saved && typeof saved === 'object') {
                 ['desktop', 'mobile'].forEach(function (mode) {
-                    ['lists', 'filters'].forEach(function (panel) {
+                    panels.forEach(function (panel) {
                         if (saved[mode] && typeof saved[mode][panel] === 'boolean') {
                             state[mode][panel] = saved[mode][panel];
                         }
@@ -50,13 +61,20 @@
         return state;
     }
 
+    var state = loadState();
+
     function saveState() {
         try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            // Merge into what is stored, so panels absent from this page keep their saved state.
+            var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || 'null');
+            if (!saved || typeof saved !== 'object') { saved = {}; }
+            ['desktop', 'mobile'].forEach(function (mode) {
+                if (!saved[mode] || typeof saved[mode] !== 'object') { saved[mode] = {}; }
+                panels.forEach(function (p) { saved[mode][p] = state[mode][p]; });
+            });
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
         } catch (e) { /* ignore (private mode, quota, ...) */ }
     }
-
-    var state = loadState();
 
     function currentMode() {
         return desktopQuery.matches ? 'desktop' : 'mobile';
@@ -67,11 +85,9 @@
     }
 
     function apply() {
-        var listsCollapsed = isCollapsed('lists');
-        var filtersCollapsed = isCollapsed('filters');
-
-        root.classList.toggle('lib-collapse-lists', listsCollapsed);
-        root.classList.toggle('lib-collapse-filters', filtersCollapsed);
+        panels.forEach(function (panel) {
+            root.classList.toggle('lib-collapse-' + panel, isCollapsed(panel));
+        });
 
         document.querySelectorAll('[data-library-panel]').forEach(function (btn) {
             var panel = btn.getAttribute('data-library-panel') || '';

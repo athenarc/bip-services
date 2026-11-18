@@ -98,7 +98,7 @@ class ScholarController extends BaseController {
 
     /*
      * Ajax action for updating Responsible academic age (rag)
-     * alias: Fair academic age
+     * alias: Gap-adjusted academic age (formerly 'Fair academic age')
      */
     public function actionAddRag() {
         $user_id = Yii::$app->user->id;
@@ -115,6 +115,10 @@ class ScholarController extends BaseController {
         $to_date = Yii::$app->request->post('to_date');
         $description = Yii::$app->request->post('description');
 
+        if (! in_array($description, ResponsibleAcadAge::DESCRIPTIONS, true)) {
+            throw new \yii\web\BadRequestHttpException('Invalid description');
+        }
+
         $rag_response = ResponsibleAcadAge::updateRag($orcid, $from_date, $to_date, $description);
         $found_date_period = $rag_response['found'];
         $new_rag_data = $rag_response['saved_row'];
@@ -129,7 +133,7 @@ class ScholarController extends BaseController {
 
     /*
      * Ajax action for removing Responsible academic age (rag)
-     * alias: Fair academic age
+     * alias: Gap-adjusted academic age (formerly 'Fair academic age')
      */
     public function actionRemoveRag() {
         $user_id = Yii::$app->user->id;
@@ -149,7 +153,7 @@ class ScholarController extends BaseController {
 
     /*
      * Ajax action for updating Responsible academic age html value(rag)
-     * alias: Fair academic age
+     * alias: Gap-adjusted academic age (formerly 'Fair academic age')
      */
     public function actionUpdateRag() {
         $user_id = Yii::$app->user->id;

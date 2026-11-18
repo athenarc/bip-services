@@ -55,7 +55,8 @@ function applyFacetRowPreview($row) {
 
     const $buttons = $container.find('.facet-item');
     const $toggle = $row.find('.js-facet-see-more').first();
-    const previewLimit = $('#readings').length ? 6 : FACET_PREVIEW_LIMIT;
+    // Side panels (Library filters, Scholar sidebar facets) show fewer items.
+    const previewLimit = ($('#readings').length || $row.closest('.scholar-facets-panel').length) ? 6 : FACET_PREVIEW_LIMIT;
     if ($buttons.length <= previewLimit) {
         $buttons.removeClass(FACET_ITEM_HIDDEN_CLASS);
         if ($toggle.length) {
@@ -233,6 +234,25 @@ function clearFacet(listId, facetName) {
         $('#fct_field').val('');
     }
 
+    submit_scholar_form();
+}
+
+/**
+ * Scholar profile sidebar facets panel: "Clear all" for the panel's facets of one list.
+ * @param {number|string} listId linked contributions list
+ * @param {string[]} facetNames e.g. ['topics', 'roles', 'accesses', 'types']
+ */
+function clearAllListFacets(listId, facetNames) {
+    (facetNames || []).forEach((facetName) => {
+        $(`.facet-item[data-list-id="${listId}"][data-facet="${facetName}"]`)
+            .find('input[type="hidden"]').prop('disabled', true)
+            .end()
+            .removeClass('btn-success is-checked')
+            .addClass('btn-default')
+            .attr('aria-pressed', 'false')
+            .find('.facet-checkbox').prop('checked', false);
+    });
+    ensurePerListFacetField(listId, '');
     submit_scholar_form();
 }
 
@@ -523,7 +543,7 @@ $(document).ready(() => {
         submit_scholar_form();
     });
 
-    $(document).on('keydown', '#readings-facets-panel .facet-item', function (e) {
+    $(document).on('keydown', '#readings-facets-panel .facet-item, .scholar-facets-panel .facet-item', function (e) {
         if (e.key === ' ' || e.key === 'Enter') {
             e.preventDefault();
             $(this).trigger('click');

@@ -9,6 +9,7 @@ namespace app\components;
 /*
  * Includes
  */
+use app\models\Elements;
 use app\models\Indicators;
 use yii\base\Widget;
 
@@ -70,6 +71,49 @@ class IndicatorsItem extends Widget {
 
     public $element_config;
 
+    /** 'verbose' (coloured boxes per category) or 'compact' (icon + number chips); ignored for print. */
+    public $display_mode;
+
+    /** Background colour of the element's box (key of Elements::BACKGROUNDS); ignored for print. */
+    public $background;
+
+    /**
+     * Font Awesome 6 icons for the compact view, by indicator name.
+     */
+    public const ICONS = [
+        'Popular Works' => 'fa-fire',
+        'Influential Works' => 'fa-building-columns',
+        'Citations' => 'fa-quote-left',
+        'Aggregated Impulse' => 'fa-rocket',
+        'Aggregated Popularity' => 'fa-arrow-trend-up',
+        'Aggregated Influence' => 'fa-landmark',
+        'h-index' => 'fa-h',
+        'i10-index' => 'fa-i',
+        'Number of Publications' => 'fa-file-lines',
+        'Number of Datasets' => 'fa-database',
+        'Number of Software' => 'fa-code',
+        'Number of Other Works' => 'fa-shapes',
+        'Open Access Share' => 'fa-lock-open',
+        'Open Access Works' => 'fa-lock-open',
+        'Open Access Popular Works' => 'fa-lock-open',
+        'Open Access Influential Works' => 'fa-lock-open',
+        'Academic Age' => 'fa-hourglass-half',
+        'Fair Academic Age' => 'fa-hourglass-half', // former name of Gap-adjusted Academic Age
+        'Gap-adjusted Academic Age' => 'fa-hourglass-half',
+    ];
+
+    /**
+     * Small badge drawn on the corner of the compact icon, to tell similar indicators apart:
+     * a Font Awesome icon ('fa-…') or a short text.
+     */
+    public const ICON_BADGES = [
+        'Open Access Popular Works' => 'fa-fire',
+        'Open Access Influential Works' => 'fa-building-columns',
+        'i10-index' => '10',
+        'Fair Academic Age' => 'fa-scale-balanced', // former name of Gap-adjusted Academic Age
+        'Gap-adjusted Academic Age' => 'fa-scale-balanced',
+    ];
+
     /*
      * Widget initialisation a.k.a. setting widget properties
      */
@@ -90,6 +134,17 @@ class IndicatorsItem extends Widget {
                 $indicators[$element['semantics']] = [];
             }
             $indicators[$element['semantics']][$element['name']] = $element['intuition'];
+        }
+
+        // The element config also carries meta entries ('_margins', '_display_mode', '_background');
+        // the views only get the per-indicator entries.
+        $config = [];
+        $displayMode = $this->display_mode ?? ($this->element_config['_display_mode'] ?? null);
+
+        foreach ((array) $this->element_config as $key => $entry) {
+            if (is_array($entry) && isset($entry['indicator'])) {
+                $config[$key] = $entry;
+            }
         }
 
         $data = [
@@ -117,13 +172,116 @@ class IndicatorsItem extends Widget {
             'other_num' => $this->other_num,
             'openness' => $this->openness,
             'current_cv_narrative' => $this->current_cv_narrative,
-            'element_config' => $this->element_config,
+            'element_config' => $config,
+            'items' => $this->buildItems($config),
+            'display_mode' => $displayMode,
+            // Extra classes for the element's box ('' = no colour).
+            'background_class' => Elements::backgroundClass($this->background ?? ($this->element_config['_background'] ?? null)),
         ];
 
         if ($this->for_print) {
             return $this->render('pdf/indicators_item', $data);
         }
 
+        if ($displayMode === 'compact') {
+            return $this->render('indicators_item_compact', $data);
+        }
+
         return $this->render('indicators_item', $data);
+    }
+
+    /**
+     * Value and extras of every configured indicator, keyed by indicator name.
+     * Shared by the verbose and the compact view.
+     *
+     * Each item: value (number, string, '-' or null), exponent (popularity/influence),
+     * unit ('%' or null), note (extra popover HTML, e.g. the open-access coverage),
+     * rag (opens the inactive-periods dialog), icon (legacy icon of the verbose view).
+     */
+    public function buildItems(array $config): array {
+        $works_num = $this->works_num;
+        $openness = $this->openness;
+        $oaUnknown = ($works_num == 0 || ($openness['known_papers'] ?? 0) == 0);
+        $oaNote = '<div>' . ($works_num > 0 ? '<em>The access mode is known for ' . ($openness['known_papers'] ?? 0) . ' (out of ' . $works_num . ' in total) works.</em>' : '') . '</div>';
+        $items = [];
+
+        foreach ($config as $entry) {
+            $name = $entry['indicator']['name'];
+            $item = ['value' => null, 'exponent' => null, 'unit' => null, 'note' => '', 'rag' => false, 'icon' => null];
+
+            switch ($name) {
+                case 'Popular Works':
+                    $item['value'] = $this->popular_works_count;
+                    $item['icon'] = 'fa fa-fire';
+                    break;
+                case 'Influential Works':
+                    $item['value'] = $this->influential_works_count;
+                    $item['icon'] = 'fa fa-university';
+                    break;
+                case 'Citations':
+                    $item['value'] = ($works_num == 0) ? '-' : $this->citations;
+                    $item['icon'] = 'fa fa-quote-left';
+                    break;
+                case 'Aggregated Impulse':
+                    $item['value'] = ($works_num == 0) ? '-' : $this->impulse;
+                    $item['icon'] = 'fa fa-rocket';
+                    break;
+                case 'Aggregated Popularity':
+                    $item['value'] = ($works_num == 0) ? '-' : $this->popularity['number'];
+                    $item['exponent'] = ($works_num == 0) ? null : $this->popularity['exponent'];
+                    break;
+                case 'Aggregated Influence':
+                    $item['value'] = ($works_num == 0) ? '-' : $this->influence['number'];
+                    $item['exponent'] = ($works_num == 0) ? null : $this->influence['exponent'];
+                    break;
+                case 'h-index':
+                    $item['value'] = $this->h_index;
+                    break;
+                case 'i10-index':
+                    $item['value'] = $this->i10_index;
+                    break;
+                case 'Number of Publications':
+                    $item['value'] = $this->papers_num;
+                    break;
+                case 'Number of Datasets':
+                    $item['value'] = $this->datasets_num;
+                    break;
+                case 'Number of Software':
+                    $item['value'] = $this->software_num;
+                    break;
+                case 'Number of Other Works':
+                    $item['value'] = $this->other_num;
+                    break;
+                case 'Open Access Share':
+                    $item['value'] = $oaUnknown ? '-' : $openness['open_percentage'];
+                    $item['unit'] = $oaUnknown ? null : '%';
+                    $item['note'] = $oaNote;
+                    break;
+                case 'Open Access Works':
+                    $item['value'] = $oaUnknown ? '-' : $openness['open_papers'];
+                    $item['note'] = $oaNote;
+                    break;
+                case 'Open Access Popular Works':
+                    $item['value'] = $oaUnknown ? '-' : $openness['popular_open_papers'];
+                    $item['note'] = $oaNote;
+                    break;
+                case 'Open Access Influential Works':
+                    $item['value'] = $oaUnknown ? '-' : $openness['influential_open_papers'];
+                    $item['note'] = $oaNote;
+                    break;
+                case 'Academic Age':
+                    $item['value'] = (! empty($this->academic_age) || $this->academic_age === 0) ? $this->academic_age : '-';
+                    break;
+                case 'Fair Academic Age': // former name
+                case 'Gap-adjusted Academic Age':
+                    $item['value'] = (isset($this->responsible_academic_age) && (! empty($this->academic_age) || $this->academic_age === 0)) ? $this->responsible_academic_age : '-';
+                    $item['rag'] = true;
+                    break;
+            }
+
+            $items[$name] = $item;
+        }
+
+        return $items;
     }
 }

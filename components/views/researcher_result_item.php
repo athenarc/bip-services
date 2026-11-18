@@ -17,7 +17,7 @@ $item = $this->context;
                 <?= Html::a(
     Yii::$app->bipstring->lowerize(Yii::$app->bipstring->shortenString($item->name, 90)) . ' <small><i class="fa fa-info-circle" aria-hidden="true"></i></small>',
     Url::to(array_merge(['scholar/profile'], ['orcid' => $item->orcid])),
-    ['class' => 'main-green', 'title' => 'Show researcher profile', 'target' => '_blank']
+    ['class' => 'main-green', 'title' => 'Show researcher profile']
 ); ?>
             </div>
         </div>

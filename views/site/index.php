@@ -179,26 +179,17 @@ if ($in_space) {
                 <div id="finder" class="container-fluid finder-has-sidebar">
                     <div class="finder-layout-row">
                         <div class="finder-sidebar-col">
-                            <div class="finder-sidebar-brand finder-vt-brand">
-                                <?php if (isset($space_model->logo)): ?>
-                                    <?= Html::img($space_model->uploadLogoPath() . $space_model->logo, [
+                            <?= $this->render('_sidebar_brand', [
+                                'service' => 'Finder',
+                                'extraClass' => 'finder-vt-brand',
+                                'logoHtml' => isset($space_model->logo)
+                                    ? Html::img($space_model->uploadLogoPath() . $space_model->logo, [
                                         'class' => 'finder-brand-logo-img',
                                         'alt' => $space_model->display_name ?? 'Space',
-                                    ]) ?>
-                                <?php else: ?>
-                                    <?= $this->render('_logo-flame') ?>
-                                <?php endif; ?>
-                                <?php if ($in_space): ?>
-                                    <p class="finder-sidebar-quote grey-text">
-                                        <?= Html::encode($space_model->display_name) ?>
-                                    </p>
-                                <?php else: ?>
-                                    <p class="finder-sidebar-quote grey-text">
-                                        <span class="finder-sidebar-quote-emphasis main-green">Finder</span>
-                                        <span class="finder-sidebar-quote-lead">Amplifying valuable<br>research</span>
-                                    </p>
-                                <?php endif; ?>
-                            </div>
+                                    ])
+                                    : null,
+                                'label' => $in_space ? (string) $space_model->display_name : null,
+                            ]) ?>
 
                             <div class="finder-sidebar-filters sidebar">
                                 <?= $this->render('_finder_facets_panel', [

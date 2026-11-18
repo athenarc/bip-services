@@ -3,6 +3,15 @@
 namespace app\models;
 
 class ResponsibleAcadAge extends \yii\db\ActiveRecord {
+    public const DESCRIPTIONS = [
+        'Parental Leave',
+        'Long-term Illness',
+        'Career Change',
+        'National Service',
+        'Other',
+        'I do not want to determine',
+    ];
+
     public static function tableName() {
         return 'responsible_acad_age';
     }
@@ -11,7 +20,8 @@ class ResponsibleAcadAge extends \yii\db\ActiveRecord {
         return [
             [['orcid', 'start_date', 'end_date', 'description'], 'required'],
             [['id'], 'integer'],
-            [['orcid', 'description'], 'string'],
+            [['orcid'], 'string'],
+            [['description'], 'in', 'range' => self::DESCRIPTIONS],
             [['start_date', 'end_date'], 'date', 'format' => 'yyyy-MM-dd'],
         ];
     }
@@ -28,7 +38,7 @@ class ResponsibleAcadAge extends \yii\db\ActiveRecord {
 
     public static function updateRag($user_orcid, $from_date, $to_date, $description) {
         $found = self::find()->where(['orcid' => $user_orcid, 'start_date' => $from_date, 'end_date' => $to_date])->exists();
-        $saved_id = null;
+        $saved_row = [];
 
         if (! $found) {
             $new_rag = new self();
@@ -36,18 +46,26 @@ class ResponsibleAcadAge extends \yii\db\ActiveRecord {
             $new_rag->start_date = $from_date;
             $new_rag->end_date = $to_date;
             $new_rag->description = $description;
-            $new_rag->save();
 
-            $saved_rag = self::find()->where(['orcid' => $user_orcid, 'start_date' => $from_date, 'end_date' => $to_date])->one();
-            $saved_row['id'] = $saved_rag->id;
-            $saved_row['from_date'] = $saved_rag->start_date;
-            $saved_row['to_date'] = $saved_rag->end_date;
-            $saved_row['description'] = $saved_rag->description;
+            if (! $new_rag->save()) {
+                return [
+                    'found' => false,
+                    'saved_row' => [],
+                    'errors' => $new_rag->getErrors(),
+                ];
+            }
+
+            $saved_row = [
+                'id' => $new_rag->id,
+                'from_date' => $new_rag->start_date,
+                'to_date' => $new_rag->end_date,
+                'description' => $new_rag->description,
+            ];
         }
 
         return [
             'found' => $found,
-            'saved_row' => $saved_row
+            'saved_row' => $saved_row,
         ];
     }
 

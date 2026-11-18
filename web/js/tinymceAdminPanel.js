@@ -21,6 +21,15 @@ $(document).ready(() => {
             ' strikethrough subscript superscript | link |' +
             ' numlist bullist outdent indent |',
         ],
+        // Read-only admin pages wrap their form in <fieldset disabled>, which TinyMCE ignores.
+        setup: editor => {
+            editor.on('init', () => {
+                const textarea = editor.getElement();
+                if (textarea && textarea.closest('fieldset[disabled]')) {
+                    editor.mode.set('readonly');
+                }
+            });
+        },
     };
 
     tinyMce.init(adminTextAreaTinyConfig);

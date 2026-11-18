@@ -16,6 +16,7 @@ use Yii;
  * @property string $name
  * @property string|null $description
  * @property string $language
+ * @property int $order Manual sort order within the category (lower first)
  *
  * @property Elements[] $elements
  * @property ProfileTemplateCategories $profileTemplateCategory
@@ -29,7 +30,7 @@ class Templates extends \yii\db\ActiveRecord {
     public function rules() {
         return [
             [['profile_template_category_id', 'name', 'url_name', 'language'], 'required'],
-            [['profile_template_category_id', 'owner_user_id', 'approved_by_user_id'], 'integer'],
+            [['profile_template_category_id', 'owner_user_id', 'approved_by_user_id', 'order'], 'integer'],
             [['approved_at', 'approval_requested_at'], 'safe'],
             [['description'], 'string'],
             [['name'], 'string', 'max' => 255],
@@ -54,7 +55,24 @@ class Templates extends \yii\db\ActiveRecord {
             'url_name' => 'Url Name',
             'description' => 'Description',
             'language' => 'Language',
+            'order' => 'Order',
         ];
+    }
+
+    public function beforeSave($insert) {
+        if (! parent::beforeSave($insert)) {
+            return false;
+        }
+
+        // New templates, and templates moved to another category, go to the end of that category.
+        if (($insert && empty($this->order)) || (! $insert && $this->isAttributeChanged('profile_template_category_id', false))) {
+            $this->order = (int) static::find()
+                ->where(['profile_template_category_id' => $this->profile_template_category_id])
+                ->andWhere(['not', ['id' => $this->id]])
+                ->max('`order`') + 1;
+        }
+
+        return true;
     }
 
     /**
@@ -139,6 +157,48 @@ class Templates extends \yii\db\ActiveRecord {
 
     public function clearApprovalRequest(): void {
         $this->approval_requested_at = null;
+    }
+
+    public const STATUS_LISTED = 'listed';
+    public const STATUS_PENDING = 'pending';
+    public const STATUS_UNLISTED = 'unlisted';
+
+    /** @return array<string, string> status => label */
+    public static function listingStatusLabels(): array {
+        return [
+            self::STATUS_LISTED => 'Listed',
+            self::STATUS_PENDING => 'Pending approval',
+            self::STATUS_UNLISTED => 'Unlisted',
+        ];
+    }
+
+    public function getListingStatus(): string {
+        if ($this->isListed()) {
+            return self::STATUS_LISTED;
+        }
+
+        return $this->isPendingApprovalRequest() ? self::STATUS_PENDING : self::STATUS_UNLISTED;
+    }
+
+    /**
+     * Restricts a templates query to one listing status.
+     * @param \yii\db\ActiveQuery $query
+     */
+    public static function applyListingStatusFilter($query, string $status, string $alias = 'templates'): void {
+        $approvedAt = $alias . '.approved_at';
+        $requestedAt = $alias . '.approval_requested_at';
+
+        switch ($status) {
+            case self::STATUS_LISTED:
+                $query->andWhere(['not', [$approvedAt => null]]);
+                break;
+            case self::STATUS_PENDING:
+                $query->andWhere([$approvedAt => null])->andWhere(['not', [$requestedAt => null]]);
+                break;
+            case self::STATUS_UNLISTED:
+                $query->andWhere([$approvedAt => null, $requestedAt => null]);
+                break;
+        }
     }
 
     public static function findPendingApprovalQuery(): \yii\db\ActiveQuery {

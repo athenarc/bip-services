@@ -1,0 +1,317 @@
+/*
+ * Indicators profile element: the compact view
+ * (components/views/indicators_item_compact.php) and the shared notes line.
+ * Chips follow the look of the profile toolbar buttons (.export-search-strategy-btn),
+ * but quieter (no border) so values do not read as actions.
+ */
+
+.indicators-compact {
+    --ic-muted: #8a8a8a;
+    --ic-chip-bg: #f5f5f5;
+    --ic-accent: var(--main-color, #439d44);
+    margin: 10px 0 20px;
+}
+
+/* One row per category: label | chips */
+.indicators-compact .ic-group {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 14px;
+    padding: 6px 0;
+}
+
+.indicators-compact .ic-group + .ic-group {
+    border-top: 1px solid #f0f0f0;
+}
+
+.indicators-compact .ic-group-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ic-muted);
+}
+
+.indicators-compact .ic-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.indicators-compact .ic-chip-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+/* Chip */
+.indicators-compact .ic-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px 0 10px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background-color: var(--ic-chip-bg);
+    color: #333;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.indicators-compact .ic-chip:hover,
+.indicators-compact .ic-chip:focus-visible,
+.indicators-compact .ic-chip.ic-open {
+    color: var(--ic-accent);
+    background-color: #fff;
+    border-color: var(--ic-accent);
+    outline: none;
+}
+
+.indicators-compact .ic-icon {
+    position: relative;
+    display: inline-flex;
+    color: #777;
+    font-size: 14px;
+}
+
+.indicators-compact .ic-chip:hover .ic-icon,
+.indicators-compact .ic-chip:focus-visible .ic-icon,
+.indicators-compact .ic-chip.ic-open .ic-icon {
+    color: inherit;
+}
+
+/* Room for the badge, so it does not touch the number */
+.indicators-compact .ic-icon:has(.ic-icon-badge) {
+    margin-right: 4px;
+}
+
+.indicators-compact .ic-icon:has(.ic-icon-badge-text) {
+    margin-right: 7px;
+}
+
+/* Small badge on top of a shared icon (e.g. open-access popular works) */
+.ic-icon-badge {
+    position: absolute;
+    right: -6px;
+    bottom: -4px;
+    font-size: 8px;
+    padding: 1px;
+    border-radius: 50%;
+    background: inherit;
+}
+
+/* Text badge (e.g. the "10" of the i10-index) */
+.ic-icon-badge.ic-icon-badge-text {
+    right: -9px;
+    bottom: -5px;
+    padding: 0 1px;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 8.5px;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.indicators-compact .ic-icon-badge {
+    background-color: var(--ic-chip-bg);
+}
+
+.indicators-compact .ic-chip:hover .ic-icon-badge,
+.indicators-compact .ic-chip.ic-open .ic-icon-badge {
+    background-color: #fff;
+}
+
+.indicators-compact .ic-value {
+    display: inline-flex;
+    align-items: baseline;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* min-width (set inline, in ch) reserves the final width so the count-up does not shift the row */
+.indicators-compact .ic-number {
+    display: inline-block;
+    text-align: left;
+}
+
+.indicators-compact .ic-exponent {
+    position: relative;
+    top: -0.5em;
+    margin-left: 1px;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.indicators-compact .ic-unit {
+    margin-left: 1px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.indicators-compact .ic-chip-more {
+    padding: 0 10px;
+    color: #777;
+}
+
+/* Name above the chip on hover/focus: an overlay, so nothing around it moves */
+.indicators-compact .ic-chip[data-ic-label]::after {
+    content: attr(data-ic-label);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    z-index: 5;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(51, 51, 51, 0.92);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 3px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.indicators-compact .ic-chip:hover::after,
+.indicators-compact .ic-chip:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* Not while its popover is open */
+.indicators-compact .ic-chip.ic-open::after {
+    opacity: 0;
+}
+
+/* Gap-adjusted academic age: inactive-periods button next to its chip */
+.ic-rag-btn {
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    color: #999;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.ic-rag-btn:hover,
+.ic-rag-btn:focus-visible {
+    color: var(--main-color, #439d44);
+}
+
+/* Notes line (_indicators_notes.php, also used by the verbose view) */
+.ic-notes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 0;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #a0a0a0;
+}
+
+.ic-note {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    cursor: pointer;
+}
+
+.ic-note:hover,
+.ic-note:focus-visible {
+    color: #666;
+    text-decoration: underline;
+}
+
+.ic-note + .ic-note::before {
+    content: "·";
+    display: inline-block;
+    margin: 0 7px;
+    color: #c4c4c4;
+    text-decoration: none;
+}
+
+.ic-note .fa-circle-info {
+    margin-right: 3px;
+}
+
+/* ⋯ popover (rendered in <body>, hence not scoped to .indicators-compact) */
+.ic-more-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ic-more-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.ic-more-list li + li {
+    border-top: 1px solid #f0f0f0;
+}
+
+.ic-more-list .ic-icon {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    width: 16px;
+    color: #777;
+}
+
+.ic-more-list .ic-icon-badge {
+    background-color: #fff;
+}
+
+.ic-more-value {
+    min-width: 3.5em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.ic-more-name {
+    color: #555;
+}
+
+.ic-more-hint {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #999;
+}
+
+@media (max-width: 575px) {
+    .indicators-compact .ic-group {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
+}
+
+/* ---------- Compact view with a background colour (colours: css/profile-backgrounds.css) ---------- */
+.indicators-compact.profile-bg {
+    --ic-chip-bg: #fff;
+    padding: 10px 16px 12px;
+    border: 1px solid var(--profile-bg-border);
+    border-radius: var(--bip-radius-panel, 12px);
+    background-color: var(--profile-bg);
+}
+
+.indicators-compact.profile-bg .ic-group + .ic-group {
+    border-top-color: var(--profile-bg-border);
+}
+
+.indicators-compact.profile-bg .ic-notes {
+    color: #8f8f8f;
+}

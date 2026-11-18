@@ -2,10 +2,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Different offsets for different pages
     // IMPORTANT: Keep these in sync with:
     //  - scroll-margin-top in fixed-sidebar.css (indicators)
-    //  - scroll-margin-top in profile-toc.css (profile) if you decide to match it
+    //  - scroll-margin-top in scholar-profile-sidebar.css (profile)
     const OFFSET_INDICATORS = 60; // Indicators page (keep legacy behavior)
     const OFFSET_DEFAULT = 70; // Data, Help, About, etc. (match "main" working behavior)
-    const OFFSET_PROFILE = 100; // Scholar profile TOC (original behavior)
+    const OFFSET_PROFILE = 70; // Scholar profile sections (no second navbar anymore)
 
     // Delay is important on pages with heavy widgets (e.g. Swagger UI on Data page)
     // so that layout has stabilized before we compute target positions.

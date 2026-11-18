@@ -14,7 +14,24 @@
     line-height: 0;
     height: 200px;
     overflow: hidden;
-    border-radius: var(--bip-radius-panel);
+    /* All four edges fade out into the white page */
+    -webkit-mask-image:
+        linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+        linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+        linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+        linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+    mask-composite: intersect;
+}
+
+/* A light white veil, so the (dark) picture reads as a soft background */
+#scholar-landing .scholar-landing-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.22);
+    pointer-events: none;
 }
 
 @media (min-width: 768px) {
@@ -35,6 +52,8 @@
     display: block;
     object-fit: cover;
     object-position: center;
+    /* Lighter and softer than the original, still green */
+    filter: brightness(1.55) contrast(0.78) saturate(0.8);
 }
 
 /* Quick actions toolbar (between the heading and the banner) */
@@ -42,34 +61,42 @@
     margin: 0 0 16px;
 }
 
-#scholar-landing .scholar-landing-banner__actions-row {
+/* Search + profile button: one line at every width, centred */
+#scholar-landing .scholar-landing-actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    margin-left: -8px;
-    margin-right: -8px;
+    gap: 10px;
+    max-width: 760px;
+    margin: 0 auto;
 }
 
-#scholar-landing .scholar-landing-banner__search-col,
-#scholar-landing .scholar-landing-banner__profile-col {
-    float: none;
-    padding-left: 8px;
-    padding-right: 8px;
-    margin-top: 0;
+#scholar-landing .scholar-landing-actions .scholar-landing-banner__search-form {
+    flex: 1 1 auto;
+}
+
+#scholar-landing .scholar-landing-actions .form-group {
     margin-bottom: 0;
 }
 
-#scholar-landing .scholar-landing-banner__profile-col {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
+#scholar-landing .scholar-landing-actions .scholar-landing-banner__profile-btn {
+    flex: 0 0 auto;
+    gap: 8px;
+    white-space: nowrap;
 }
 
-@media (max-width: 767px) {
-    #scholar-landing .scholar-landing-banner__profile-col {
-        justify-content: center;
-        text-align: center;
-        margin-top: 12px;
+/* Small phones: the button keeps its icon only */
+@media (max-width: 479px) {
+    #scholar-landing .scholar-landing-actions .scholar-landing-banner__profile-btn {
+        padding: 0 14px;
+    }
+
+    #scholar-landing .scholar-landing-actions .scholar-landing-banner__profile-btn span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
     }
 }
 
