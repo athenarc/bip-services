@@ -78,101 +78,76 @@ if ($canShowSummaryButton) {
     $rightShown = ! $hideMeta && empty($element_config['top_k']) && ($works_num ?? 0) > 0;
 
     ?>
-    <div class='row' style="align-items:center;">
-        <?php if ($showPager): ?>
-            <div class="col-md-4 text-left results-header"
-                style="display:flex;align-items:center;flex-wrap:nowrap;">
+    <?php
+    // Header: result count | pager | sort. Layout: css/works-list-header.css (adapts to
+    // the width the list gets, so the pager never breaks into two lines).
+    $this->registerCssFile('@web/css/works-list-header.css');
+
+    $showCount = ! $hideMeta && ($works_num ?? 0) > 0;
+
+    if ($showCount) {
+        $hasPager = ! empty($result['pagination']);
+        $totalResults = $hasPager
+            ? (int) $result['pagination']->totalCount
+            : (isset($result['papers_num']) ? (int) $result['papers_num'] : count($result['papers'] ?? []));
+        $pageCount = $hasPager ? (int) $result['pagination']->pageCount : 1;
+        $topK = isset($element_config['top_k']) ? (int) $element_config['top_k'] : 0;
+        $isUserDefined = ! empty($element_config['user_defined']) && (int) $element_config['user_defined'] === 1;
+        $maxSelection = (isset($element_config['user_defined_max']) && $element_config['user_defined_max'] !== '')
+            ? (int) $element_config['user_defined_max']
+            : null;
+    }
+    ?>
+    <div class="works-list-header-wrap">
+        <div class="works-list-header<?= $showPager ? ' has-pager' : '' ?>">
+            <div class="works-list-header-count results-header">
                 <?php if (! empty($preHeaderHtml)): ?>
-                    <?= $preHeaderHtml ?>&nbsp;&nbsp;&nbsp;
+                    <?= $preHeaderHtml ?>
                 <?php endif; ?>
-                <?php if (! $hideMeta && ($works_num ?? 0) > 0): ?>
-                    <?php
-                    $hasPager = ! empty($result['pagination']);
-                    $totalResults = $hasPager
-                        ? (int) $result['pagination']->totalCount
-                        : (isset($result['papers_num']) ? (int) $result['papers_num'] : count($result['papers'] ?? []));
-                    $pageCount = $hasPager ? (int) $result['pagination']->pageCount : 1;
-                    $topK = isset($element_config['top_k']) ? (int) $element_config['top_k'] : 0;
-                    $isUserDefined = ! empty($element_config['user_defined']) && (int) $element_config['user_defined'] === 1;
-                    $maxSelection = (isset($element_config['user_defined_max']) && $element_config['user_defined_max'] !== '')
-                        ? (int) $element_config['user_defined_max']
-                        : null;
-                    ?>
-                    <?php if (! empty($element_config['top_k'])): ?>
-                        <span style="white-space:nowrap;">
+                <?php if ($showCount): ?>
+                    <?php if ($showPager && ! empty($element_config['top_k'])): ?>
+                        <span class="works-list-count">
                             Top <?= Yii::$app->formatter->asDecimal(min($topK, $totalResults), 0) ?> results
-                            &nbsp;sorted by&nbsp;<?= Html::tag('i', $orderings[$sort_field] ?? ucfirst($sort_field)) ?>
+                            sorted by <?= Html::tag('i', $orderings[$sort_field] ?? ucfirst($sort_field)) ?>
                         </span>
                     <?php else: ?>
-                        <span style="white-space:nowrap;">
+                        <span class="works-list-count">
                             <?= Yii::$app->formatter->asDecimal($totalResults, 0) ?> results<?= ($isUserDefined && $maxSelection !== null) ? ' out of ' . Yii::$app->formatter->asDecimal($maxSelection, 0) . ' available' : '' ?>
-                            <?php if ($hasPager && $pageCount > 1): ?>
-                            (<?= Yii::$app->formatter->asDecimal($pageCount, 0) ?> pages)
+                            <?php if ($showPager && $hasPager && $pageCount > 1): ?>
+                                <span class="works-list-pages">(<?= Yii::$app->formatter->asDecimal($pageCount, 0) ?> pages)</span>
                             <?php endif; ?>
                         </span>
                     <?php endif; ?>
                 <?php endif; ?>
             </div>
 
-            <div class='col-md-4 text-center'>
-            <?= LinkPager::widget([
-                'pagination' => $result['pagination'],
-                'maxButtonCount' => 5,
-                'options' => ['class' => 'pagination bip-link-pager']
-            ]); ?>
-            </div>
-
-            <?php if ($rightShown): ?>
-                <div class="col-md-4 text-right" style="margin-top:5px">
-                    <i class="fa-solid fa-arrow-down-wide-short"></i>
-                    <?= Html::dropDownList('sort_' . $list_id, $sort_field, $orderings, [
-                    'id' => 'sort-dropdown-' . $list_id,
-                    'class' => 'sort-dropdown',
-                    'form' => $formId,
-                    'onchange' => 'submit_scholar_form();'
-                    ]) ?>
-                </div>
-            <?php else: ?>
-                <div class="col-md-4"></div>
+            <?php if ($showPager): ?>
+                <nav class="works-list-header-pager" aria-label="Pages of the list">
+                    <?= LinkPager::widget([
+                        'pagination' => $result['pagination'],
+                        'maxButtonCount' => 5,
+                        'options' => ['class' => 'pagination bip-link-pager'],
+                    ]); ?>
+                </nav>
             <?php endif; ?>
 
-        <?php else: ?>
-            <div class="col-md-8 text-left results-header"
-                style="display:flex;align-items:center;flex-wrap:nowrap;">
-                <?php if (! empty($preHeaderHtml)): ?>
-                    <?= $preHeaderHtml ?>&nbsp;&nbsp;&nbsp;
-                <?php endif; ?>
-
-                <?php if (! $hideMeta && ($works_num ?? 0) > 0): ?>
-                    <?php
-                    $hasPager = ! empty($result['pagination']);
-                    $totalResults = $hasPager
-                        ? (int) $result['pagination']->totalCount
-                        : (isset($result['papers_num']) ? (int) $result['papers_num'] : count($result['papers'] ?? []));
-                    $isUserDefined = ! empty($element_config['user_defined']) && (int) $element_config['user_defined'] === 1;
-                    $maxSelection = (isset($element_config['user_defined_max']) && $element_config['user_defined_max'] !== '')
-                        ? (int) $element_config['user_defined_max']
-                        : null;
-                    ?>
-                    <span style="white-space:nowrap;">
-                        <?= Yii::$app->formatter->asDecimal($totalResults, 0) ?> results<?= ($isUserDefined && $maxSelection !== null) ? ' out of ' . Yii::$app->formatter->asDecimal($maxSelection, 0) . ' available' : '' ?>
-                    </span>
-                <?php endif; ?>
-            </div>
-
             <?php if ($rightShown): ?>
-                <div class="col-md-4 text-right" style="margin-top:5px">
-                    <i class="fa-solid fa-arrow-down-wide-short"></i>
+                <div class="works-list-header-sort">
+                    <label for="sort-dropdown-<?= Html::encode($list_id) ?>" title="Sort by">
+                        <i class="fa-solid fa-arrow-down-wide-short" aria-hidden="true"></i>
+                        <span class="sr-only">Sort by</span>
+                    </label>
                     <?= Html::dropDownList('sort_' . $list_id, $sort_field, $orderings, [
-                    'id' => 'sort-dropdown-' . $list_id,
-                    'class' => 'sort-dropdown',
-                    'form' => $formId,
-                    'onchange' => 'submit_scholar_form();'
+                        'id' => 'sort-dropdown-' . $list_id,
+                        'class' => 'sort-dropdown',
+                        'form' => $formId,
+                        'onchange' => 'submit_scholar_form();',
                     ]) ?>
                 </div>
             <?php endif; ?>
-            <?php endif; ?> 
+        </div>
     </div>
+
 
     <?php if (! empty($canShowSummaryButton)): ?>
         <?php Modal::begin([

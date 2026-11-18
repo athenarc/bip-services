@@ -98,7 +98,7 @@ class IndicatorsItem extends Widget {
         'Open Access Popular Works' => 'fa-lock-open',
         'Open Access Influential Works' => 'fa-lock-open',
         'Academic Age' => 'fa-hourglass-half',
-        'Fair Academic Age' => 'fa-hourglass-half',
+        'Fair Academic Age' => 'fa-hourglass-half', // former name of Gap-adjusted Academic Age
         'Gap-adjusted Academic Age' => 'fa-hourglass-half',
     ];
 
@@ -110,7 +110,7 @@ class IndicatorsItem extends Widget {
         'Open Access Popular Works' => 'fa-fire',
         'Open Access Influential Works' => 'fa-building-columns',
         'i10-index' => '10',
-        'Fair Academic Age' => 'fa-scale-balanced',
+        'Fair Academic Age' => 'fa-scale-balanced', // former name of Gap-adjusted Academic Age
         'Gap-adjusted Academic Age' => 'fa-scale-balanced',
     ];
 
@@ -272,7 +272,7 @@ class IndicatorsItem extends Widget {
                 case 'Academic Age':
                     $item['value'] = (! empty($this->academic_age) || $this->academic_age === 0) ? $this->academic_age : '-';
                     break;
-                case 'Fair Academic Age':
+                case 'Fair Academic Age': // former name
                 case 'Gap-adjusted Academic Age':
                     $item['value'] = (isset($this->responsible_academic_age) && (! empty($this->academic_age) || $this->academic_age === 0)) ? $this->responsible_academic_age : '-';
                     $item['rag'] = true;

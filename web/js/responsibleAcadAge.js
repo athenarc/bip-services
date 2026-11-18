@@ -1,6 +1,6 @@
 /*
  * Datepicker pop-up to define academic gaps
-   Rag : Responsible academic age (Fair academic age)
+   Rag : Responsible academic age (Gap-adjusted academic age, formerly 'Fair academic age')
  */
 
 $(document).ready(() => {

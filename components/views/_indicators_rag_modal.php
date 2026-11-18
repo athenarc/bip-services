@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Inactive-periods dialog of the Fair / Gap-adjusted Academic Age indicator.
+ * Inactive-periods dialog of the Gap-adjusted Academic Age indicator
+ * ('Fair Academic Age' is its former name, still matched for older data).
  * Shared by the verbose (indicators_item.php) and compact (indicators_item_compact.php)
  * views; the caller's line provides the indentation of the first line.
  *
@@ -15,7 +16,7 @@ use yii\bootstrap\Modal;
 
 ?>
 <?php
-        $has_fair_academic_age = false;
+        $has_gap_adjusted_academic_age = false;
 
         foreach ($element_config as $config) {
             // Skip _margins key
@@ -24,15 +25,15 @@ use yii\bootstrap\Modal;
             }
 
             if (in_array(($config['indicator']['name'] ?? ''), ['Fair Academic Age', 'Gap-adjusted Academic Age'], true)) {
-                $has_fair_academic_age = true;
+                $has_gap_adjusted_academic_age = true;
                 break;
             }
         }
         ?>
-        <?php if ($has_fair_academic_age): ?>
+        <?php if ($has_gap_adjusted_academic_age): ?>
             <?php
                 Modal::begin([
-                    'header' => '<h4>Fair Academic Age</h4><p> Fair academic age considers parental leaves, career changes and other inactive periods in your academic career. You can determine such periods using this form and you fair academic age will be revised accordingly.</p>',
+                    'header' => '<h4>Gap-adjusted Academic Age</h4><p>Gap-adjusted academic age takes into account parental leave, career changes and other inactive periods in your academic career. You can specify such periods using this form, and your gap-adjusted academic age will be revised accordingly.</p>',
                     'options' => ['class' => 'modal fade ' . (($edit_perm) ? 'edit_perm' : ''), 'id' => 'academic-age-datepicker-modal'],
                     'size' => 'modal-lg',
                 ]);

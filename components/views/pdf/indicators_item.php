@@ -141,7 +141,7 @@
                                                     $academic_age_value = (! empty($academic_age) || $academic_age === 0) ? $academic_age : '-';
                                                     $data_target = $academic_age_value;
                                                     break;
-                                                case 'Fair Academic Age':
+                                                case 'Fair Academic Age': // former name of Gap-adjusted Academic Age
                                                 case 'Gap-adjusted Academic Age':
                                                     $responsible_academic_age_value = (isset($responsible_academic_age) && (! empty($academic_age) || $academic_age === 0)) ? $responsible_academic_age : '-';
                                                     $data_target = $responsible_academic_age_value;

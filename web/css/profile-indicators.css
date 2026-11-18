@@ -193,7 +193,7 @@
     opacity: 0;
 }
 
-/* Fair academic age: inactive-periods button next to its chip */
+/* Gap-adjusted academic age: inactive-periods button next to its chip */
 .ic-rag-btn {
     padding: 2px 4px;
     border: 0;
