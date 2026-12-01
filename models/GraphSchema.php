@@ -42,6 +42,67 @@ class GraphSchema {
     }
 
     /**
+     * Distinct relationship type + neighbor label pairs from/to the given entity.
+     *
+     * @param string $direction "out" or "in"
+     * @return array<int, array{rel: string, target: string}>
+     */
+    public static function listEntityNeighbors(
+        string $annotationDbKey,
+        string $graphDbSystem,
+        string $entity,
+        string $direction = 'out',
+        string $q = ''
+    ): array {
+        if (! preg_match(self::LABEL_PATTERN, $entity)) {
+            throw new InvalidArgumentException('Invalid graph entity label.');
+        }
+
+        $direction = $direction === 'in' ? 'in' : 'out';
+        $pattern = $direction === 'out'
+            ? "MATCH (a:{$entity})-[r]->(b)"
+            : "MATCH (a:{$entity})<-[r]-(b)";
+
+        $query = $pattern . ' '
+            . 'WITH type(r) AS rel, labels(b) AS labs '
+            . 'LIMIT 2000 '
+            . 'UNWIND labs AS target '
+            . 'RETURN DISTINCT rel, target '
+            . 'ORDER BY rel, target';
+
+        [, $rows] = self::run($annotationDbKey, $graphDbSystem, $query);
+        $neighbors = [];
+        $needle = mb_strtolower(trim($q));
+
+        foreach ($rows as $row) {
+            if (! is_array($row) || ! isset($row[0], $row[1])) {
+                continue;
+            }
+            $rel = $row[0];
+            $target = $row[1];
+
+            if (! is_string($rel) || $rel === '' || ! is_string($target) || $target === '') {
+                continue;
+            }
+
+            if (! preg_match(self::LABEL_PATTERN, $rel) || ! preg_match(self::LABEL_PATTERN, $target)) {
+                continue;
+            }
+
+            if ($needle !== ''
+                && mb_strpos(mb_strtolower($rel), $needle) === false
+                && mb_strpos(mb_strtolower($target), $needle) === false
+            ) {
+                continue;
+            }
+
+            $neighbors[] = ['rel' => $rel, 'target' => $target];
+        }
+
+        return $neighbors;
+    }
+
+    /**
      * @return array{0: mixed, 1: array}
      */
     private static function run(string $annotationDbKey, string $graphDbSystem, string $query): array {

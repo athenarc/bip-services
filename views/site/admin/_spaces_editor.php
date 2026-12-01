@@ -98,6 +98,7 @@ $this->registerJs(
     'window.BIP_SPACES_GRAPH_SCHEMA = ' . json_encode([
         'entitiesUrl' => Url::to(['graph-entities']),
         'propertiesUrl' => Url::to(['graph-entity-properties']),
+        'neighborsUrl' => Url::to(['graph-entity-neighbors']),
         'entities' => array_values(array_keys($graphEntityOptions)),
         'propertiesByEntity' => array_map('array_values', $graphEntityPropertiesByLabel),
     ], JSON_UNESCAPED_SLASHES) . ';',
@@ -426,6 +427,8 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                         'description',
                         'color',
                         'query',
+                        'query_mode',
+                        'query_hops',
                         'graph_entity',
                         'graph_entity_identifier',
                         'graph_entity_label',
@@ -498,133 +501,227 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                                         <?= $form->field($modelSpacesAnnotations, "[{$i}]description")->textArea(['maxlength' => true, 'class' => 'form-control', 'style' => 'resize: vertical;']) ?>
                                     </div>
                                 </div>
-                                <div class="row">
-                                    <div class="col-xs-12">
-                                        <?php
-                                        $modelSpacesAnnotations->clearErrors('query');
-                                        $query = $modelSpacesAnnotations->query;
-                                        $fieldOptions = [];
-                                        $errorText = null;
-                                        $validation = null;
-
-                                        if (! empty($query)) {
-                                            $validation = SpacesAnnotations::validateQuerySyntax($query);
-
-                                            if (! $validation['valid']) {
-                                                $fieldOptions['options'] = ['class' => 'form-group has-error'];
-                                                $errorListItems = '';
-
-                                                foreach ($validation['errors'] as $error) {
-                                                    $errorListItems .= '<li>' . Html::encode($error) . '</li>';
-                                                }
-                                                $errorText = '<span class="label label-danger">The query is not valid</span><ul class="text-danger">' . $errorListItems . '</ul>';
-                                            }
-                                        }
-
-                                        $field = $form->field($modelSpacesAnnotations, "[{$i}]query", $fieldOptions);
-
-                                        if (! empty($query) && isset($validation)) {
-                                            if ($validation['valid']) {
-                                                $field = $field->hint('<span class="label label-success">The query is valid</span>');
-                                            } else {
-                                                $field = $field->hint($errorText);
-                                            }
-                                        }
-
-                                        echo $field->textArea(['maxlength' => true, 'class' => 'form-control', 'style' => 'resize: vertical;']);
-                                        ?>
-                                    </div>
-                                </div>
                                 <?php
                                 if ($modelSpacesAnnotations->graph_mapping_enabled === null || $modelSpacesAnnotations->graph_mapping_enabled === '') {
                                     $modelSpacesAnnotations->graph_mapping_enabled = $modelSpacesAnnotations->hasAnyGraphMappingValue() ? 1 : 0;
                                 }
                                 $graphMappingOn = (int) $modelSpacesAnnotations->graph_mapping_enabled === 1;
-                                ?>
-                                <div class="admin-graph-mapping js-graph-mapping <?= $graphMappingOn ? '' : 'is-disabled' ?>">
-                                    <div class="admin-graph-mapping-header">
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_mapping_enabled", [
-                                            'enableClientValidation' => false,
-                                            'options' => ['tag' => false],
-                                            'errorOptions' => ['tag' => 'span', 'class' => 'help-inline-block'],
-                                            'template' => "<div class=\"checkbox checkbox-custom checkbox-inline\">{input}\n{label}{error}</div>",
-                                        ])->checkbox([
-                                            'class' => 'js-graph-mapping-enabled',
-                                            'value' => 1,
-                                            'uncheck' => 0,
-                                        ], false) ?>
-                                        <p class="admin-section-desc" style="margin: 6px 0 0;">
-                                            When enabled, entity, identifier, and label are required and “Show all relevant works” can appear in popovers.
-                                        </p>
-                                    </div>
-                                    <div class="row js-graph-entity-fields admin-graph-mapping-body">
-                                        <div class="col-xs-4">
-                                            <?php
-                                            $entityChoices = $ensureSelectOption($graphEntityOptions, $modelSpacesAnnotations->graph_entity);
-                                            ?>
-                                            <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity")
-                                                ->dropDownList($entityChoices, [
-                                                    'class' => 'form-control js-graph-entity',
-                                                    'prompt' => 'Select entity…',
-                                                    'disabled' => ! $graphMappingOn,
-                                                ])
-                                                ->hint('Entity type / label in the graph DB') ?>
-                                        </div>
-                                        <div class="col-xs-4">
-                                            <?php
-                                            $entityKey = (string) $modelSpacesAnnotations->graph_entity;
-                                            $propertyChoices = $ensureSelectOption(
-                                                $graphEntityPropertiesByLabel[$entityKey] ?? [],
-                                                $modelSpacesAnnotations->graph_entity_identifier
-                                            );
-                                            ?>
-                                            <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity_identifier")
-                                                ->dropDownList($propertyChoices, [
-                                                    'class' => 'form-control js-graph-entity-property js-graph-entity-identifier',
-                                                    'prompt' => 'Select identifier…',
-                                                    'disabled' => ! $graphMappingOn,
-                                                ])
-                                                ->hint('Property used as id (e.g. id)') ?>
-                                        </div>
-                                        <div class="col-xs-4">
-                                            <?php
-                                            $labelChoices = $ensureSelectOption(
-                                                $graphEntityPropertiesByLabel[$entityKey] ?? [],
-                                                $modelSpacesAnnotations->graph_entity_label
-                                            );
-                                            ?>
-                                            <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity_label")
-                                                ->dropDownList($labelChoices, [
-                                                    'class' => 'form-control js-graph-entity-property js-graph-entity-label',
-                                                    'prompt' => 'Select label…',
-                                                    'disabled' => ! $graphMappingOn,
-                                                ])
-                                                ->hint('Property used as display name (e.g. name)') ?>
-                                        </div>
-                                        <div class="col-xs-12">
-                                            <?php
-                                            $metadataStored = $modelSpacesAnnotations->metadata_fields;
-                                            $selectedMetadata = array_values(array_filter(array_map('trim', explode(',', (string) $metadataStored))));
-                                            $metadataChoices = $graphEntityPropertiesByLabel[$entityKey] ?? [];
+                                $structureData = $modelSpacesAnnotations->getQueryStructureData();
+                                $modelSpacesAnnotations->query_mode = $structureData['mode'] ?? 'raw';
+                                $modelSpacesAnnotations->query_hops = $structureData['hops'] ?? [];
 
-                                            foreach ($selectedMetadata as $metadataField) {
-                                                $metadataChoices = $ensureSelectOption($metadataChoices, $metadataField);
+                                // Existing queries without saved builder state stay in Raw.
+                                if ($modelSpacesAnnotations->query_mode === 'builder') {
+                                    // keep builder
+                                } elseif (! empty($modelSpacesAnnotations->query)) {
+                                    $modelSpacesAnnotations->query_mode = 'raw';
+                                } elseif ($graphMappingOn) {
+                                    $modelSpacesAnnotations->query_mode = 'builder';
+                                } else {
+                                    $modelSpacesAnnotations->query_mode = 'raw';
+                                }
+                                $queryBuilderMode = $modelSpacesAnnotations->query_mode === 'builder';
+                                $queryHops = is_array($modelSpacesAnnotations->query_hops) ? $modelSpacesAnnotations->query_hops : [];
+
+                                if ($queryHops === []) {
+                                    $queryHops = [['direction' => 'out', 'rel' => '', 'label' => '']];
+                                }
+                                ?>
+                                <div class="js-graph-mapping <?= $graphMappingOn ? '' : 'is-disabled' ?>">
+                                    <div class="admin-annotation-query-block">
+                                        <div class="js-query-mode-wrap admin-query-mode-wrap">
+                                            <label class="control-label">Annotation query</label>
+                                            <?= Html::activeRadioList($modelSpacesAnnotations, "[{$i}]query_mode", [
+                                                'builder' => 'Path builder',
+                                                'raw' => 'Raw Cypher',
+                                            ], [
+                                                'class' => 'js-query-mode admin-query-mode-list',
+                                                'itemOptions' => ['class' => 'js-query-mode-input'],
+                                                'separator' => ' ',
+                                            ]) ?>
+                                            <p class="admin-section-desc" style="margin: 4px 0 10px;">
+                                                Path builder walks entity → relation → entity hops until Product. Use Raw Cypher for complex queries (e.g. replication indicators).
+                                            </p>
+                                        </div>
+
+                                        <div class="js-query-builder admin-query-builder" <?= $queryBuilderMode ? '' : 'style="display:none"' ?>>
+                                            <?= Html::error($modelSpacesAnnotations, "[{$i}]query_hops", ['class' => 'help-block text-danger']) ?>
+                                            <div class="admin-query-hops js-query-hops" data-index="<?= (int) $i ?>">
+                                                <?php foreach ($queryHops as $hopIndex => $hop): ?>
+                                                    <div class="admin-query-hop js-query-hop row">
+                                                        <div class="col-xs-3">
+                                                            <label class="control-label">Direction</label>
+                                                            <?= Html::dropDownList(
+                                                                "SpacesAnnotations[{$i}][query_hops][{$hopIndex}][direction]",
+                                                                $hop['direction'] ?? 'out',
+                                                                ['out' => 'Outgoing →', 'in' => 'Incoming ←'],
+                                                                ['class' => 'form-control input-sm js-hop-direction']
+                                                            ) ?>
+                                                        </div>
+                                                        <div class="col-xs-4">
+                                                            <label class="control-label">Relationship</label>
+                                                            <?= Html::dropDownList(
+                                                                "SpacesAnnotations[{$i}][query_hops][{$hopIndex}][rel]",
+                                                                $hop['rel'] ?? '',
+                                                                ($hop['rel'] ?? '') !== '' ? [$hop['rel'] => $hop['rel']] : [],
+                                                                ['class' => 'form-control input-sm js-hop-rel', 'prompt' => 'Select relationship…']
+                                                            ) ?>
+                                                        </div>
+                                                        <div class="col-xs-4">
+                                                            <label class="control-label">Next entity</label>
+                                                            <?= Html::dropDownList(
+                                                                "SpacesAnnotations[{$i}][query_hops][{$hopIndex}][label]",
+                                                                $hop['label'] ?? '',
+                                                                ($hop['label'] ?? '') !== '' ? [$hop['label'] => $hop['label']] : [],
+                                                                ['class' => 'form-control input-sm js-hop-label', 'prompt' => 'Select entity…']
+                                                            ) ?>
+                                                        </div>
+                                                        <div class="col-xs-1">
+                                                            <label class="control-label">&nbsp;</label>
+                                                            <button type="button" class="btn btn-default btn-sm btn-block js-remove-hop" title="Remove hop">
+                                                                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                <?php endforeach; ?>
+                                            </div>
+                                            <div class="admin-query-hop-actions">
+                                                <button type="button" class="btn btn-default btn-sm js-add-hop">
+                                                    <i class="fa-solid fa-plus" aria-hidden="true"></i> Add hop
+                                                </button>
+                                                <span class="admin-section-desc" style="margin: 0;">Last hop must be <code>Product</code>.</span>
+                                            </div>
+                                            <label class="control-label">Generated Cypher</label>
+                                            <pre class="admin-query-preview js-query-preview"><?= Html::encode((string) $modelSpacesAnnotations->query) ?></pre>
+                                        </div>
+
+                                        <div class="js-query-raw" <?= $queryBuilderMode ? 'style="display:none"' : '' ?>>
+                                            <?php
+                                            $modelSpacesAnnotations->clearErrors('query');
+                                            $query = $modelSpacesAnnotations->query;
+                                            $fieldOptions = ['enableClientValidation' => false];
+                                            $errorText = null;
+                                            $validation = null;
+
+                                            if (! empty($query) && ! $queryBuilderMode) {
+                                                $validation = SpacesAnnotations::validateQuerySyntax($query);
+
+                                                if (! $validation['valid']) {
+                                                    $fieldOptions['options'] = ['class' => 'form-group has-error'];
+                                                    $errorListItems = '';
+
+                                                    foreach ($validation['errors'] as $error) {
+                                                        $errorListItems .= '<li>' . Html::encode($error) . '</li>';
+                                                    }
+                                                    $errorText = '<span class="label label-danger">The query is not valid</span><ul class="text-danger">' . $errorListItems . '</ul>';
+                                                }
                                             }
 
-                                            // Active multi-select needs an array selection for option highlighting.
-                                            $modelSpacesAnnotations->metadata_fields = $selectedMetadata;
-                                            echo $form->field($modelSpacesAnnotations, "[{$i}]metadata_fields", [
-                                                'enableClientValidation' => false,
-                                            ])
-                                                ->dropDownList($metadataChoices, [
-                                                    'class' => 'form-control js-graph-entity-property js-graph-metadata-fields',
-                                                    'multiple' => true,
-                                                    'data-placeholder' => 'Select metadata fields…',
-                                                    'disabled' => ! $graphMappingOn,
-                                                ])
-                                                ->hint('Properties shown in the annotation popover; empty = all fields');
-                                            $modelSpacesAnnotations->metadata_fields = $metadataStored;
+                                            $field = $form->field($modelSpacesAnnotations, "[{$i}]query", $fieldOptions);
+
+                                            if (! empty($query) && isset($validation) && ! $queryBuilderMode) {
+                                                if ($validation['valid']) {
+                                                    $field = $field->hint('<span class="label label-success">The query is valid</span>');
+                                                } else {
+                                                    $field = $field->hint($errorText);
+                                                }
+                                            }
+
+                                            echo $field->textArea([
+                                                'maxlength' => true,
+                                                'class' => 'form-control js-query-textarea',
+                                                'style' => 'resize: vertical; min-height: 120px;',
+                                            ]);
                                             ?>
+                                        </div>
+                                    </div>
+
+                                    <div class="admin-graph-mapping <?= $graphMappingOn ? '' : 'is-disabled' ?>">
+                                        <div class="admin-graph-mapping-header">
+                                            <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_mapping_enabled", [
+                                                'enableClientValidation' => false,
+                                                'options' => ['tag' => false],
+                                                'errorOptions' => ['tag' => 'span', 'class' => 'help-inline-block'],
+                                                'template' => "<div class=\"checkbox checkbox-custom checkbox-inline\">{input}\n{label}{error}</div>",
+                                            ])->checkbox([
+                                                'class' => 'js-graph-mapping-enabled',
+                                                'value' => 1,
+                                                'uncheck' => 0,
+                                            ], false) ?>
+                                            <p class="admin-section-desc" style="margin: 6px 0 0;">
+                                                When enabled, entity, identifier, and label are required and “Show all relevant works” can appear in popovers.
+                                            </p>
+                                        </div>
+                                        <div class="admin-graph-mapping-body">
+                                            <div class="row js-graph-entity-fields">
+                                                <div class="col-xs-4">
+                                                    <?php
+                                                    $entityChoices = $ensureSelectOption($graphEntityOptions, $modelSpacesAnnotations->graph_entity);
+                                                    ?>
+                                                    <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity")
+                                                        ->dropDownList($entityChoices, [
+                                                            'class' => 'form-control js-graph-entity',
+                                                            'prompt' => 'Select entity…',
+                                                            'disabled' => ! $graphMappingOn,
+                                                        ])
+                                                        ->hint('Entity type / label in the graph DB') ?>
+                                                </div>
+                                                <div class="col-xs-4">
+                                                    <?php
+                                                    $entityKey = (string) $modelSpacesAnnotations->graph_entity;
+                                                    $propertyChoices = $ensureSelectOption(
+                                                        $graphEntityPropertiesByLabel[$entityKey] ?? [],
+                                                        $modelSpacesAnnotations->graph_entity_identifier
+                                                    );
+                                                    ?>
+                                                    <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity_identifier")
+                                                        ->dropDownList($propertyChoices, [
+                                                            'class' => 'form-control js-graph-entity-property js-graph-entity-identifier',
+                                                            'prompt' => 'Select identifier…',
+                                                            'disabled' => ! $graphMappingOn,
+                                                        ])
+                                                        ->hint('Property used as id (e.g. id)') ?>
+                                                </div>
+                                                <div class="col-xs-4">
+                                                    <?php
+                                                    $labelChoices = $ensureSelectOption(
+                                                        $graphEntityPropertiesByLabel[$entityKey] ?? [],
+                                                        $modelSpacesAnnotations->graph_entity_label
+                                                    );
+                                                    ?>
+                                                    <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity_label")
+                                                        ->dropDownList($labelChoices, [
+                                                            'class' => 'form-control js-graph-entity-property js-graph-entity-label',
+                                                            'prompt' => 'Select label…',
+                                                            'disabled' => ! $graphMappingOn,
+                                                        ])
+                                                        ->hint('Property used as display name (e.g. name)') ?>
+                                                </div>
+                                                <div class="col-xs-12">
+                                                    <?php
+                                                    $metadataStored = $modelSpacesAnnotations->metadata_fields;
+                                                    $selectedMetadata = array_values(array_filter(array_map('trim', explode(',', (string) $metadataStored))));
+                                                    $metadataChoices = $graphEntityPropertiesByLabel[$entityKey] ?? [];
+
+                                                    foreach ($selectedMetadata as $metadataField) {
+                                                        $metadataChoices = $ensureSelectOption($metadataChoices, $metadataField);
+                                                    }
+
+                                                    $modelSpacesAnnotations->metadata_fields = $selectedMetadata;
+                                                    echo $form->field($modelSpacesAnnotations, "[{$i}]metadata_fields", [
+                                                        'enableClientValidation' => false,
+                                                    ])
+                                                        ->dropDownList($metadataChoices, [
+                                                            'class' => 'form-control js-graph-entity-property js-graph-metadata-fields',
+                                                            'multiple' => true,
+                                                            'data-placeholder' => 'Select metadata fields…',
+                                                            'disabled' => ! $graphMappingOn,
+                                                        ])
+                                                        ->hint('Properties shown in the annotation popover; empty = all fields');
+                                                    $modelSpacesAnnotations->metadata_fields = $metadataStored;
+                                                    ?>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

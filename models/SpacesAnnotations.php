@@ -15,6 +15,7 @@ use yii\helpers\ArrayHelper;
  * @property string|null $description
  * @property string|null $color
  * @property string|null $query
+ * @property string|null $query_structure
  * @property string|null $graph_entity
  * @property string|null $graph_entity_identifier
  * @property string|null $graph_entity_label
@@ -25,12 +26,26 @@ use yii\helpers\ArrayHelper;
  * @property Spaces $spaces
  */
 class SpacesAnnotations extends \yii\db\ActiveRecord {
+    private const LABEL_PATTERN = '/^[A-Za-z_][A-Za-z0-9_]*$/';
+
     /**
      * UI / validation flag: when enabled, graph entity + identifier + label are required.
      * Not stored in the database.
      * @var bool|int|string|null
      */
     public $graph_mapping_enabled;
+
+    /**
+     * Form field: builder|raw. Persisted inside query_structure JSON.
+     * @var string|null
+     */
+    public $query_mode;
+
+    /**
+     * Form field: path hops [{direction,rel,label}, ...]. Persisted inside query_structure JSON.
+     * @var array|string|null
+     */
+    public $query_hops;
 
     public static function tableName() {
         return 'spaces_annotations';
@@ -42,10 +57,13 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             // [['spaces_id'], 'integer'],
             // [['spaces_id'], 'exist', 'skipOnError' => true, 'targetClass' => Spaces::class, 'targetAttribute' => ['spaces_id' => 'id']],
             [['query'], 'required'],
-            [['query', 'description'], 'string'],
+            [['query', 'description', 'query_structure'], 'string'],
             [['name', 'display_name_plural', 'graph_entity', 'graph_entity_identifier', 'graph_entity_label'], 'string', 'max' => 255],
             [['graph_mapping_enabled'], 'boolean'],
             [['graph_mapping_enabled'], 'default', 'value' => 0],
+            [['query_mode'], 'in', 'range' => ['builder', 'raw']],
+            [['query_mode'], 'default', 'value' => 'raw'],
+            [['query_hops'], 'safe'],
             [['graph_entity', 'graph_entity_identifier', 'graph_entity_label'], 'required', 'when' => static function ($model) {
                 return (int) $model->graph_mapping_enabled === 1;
             }],
@@ -57,16 +75,21 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             [['enabled'], 'default', 'value' => 1],
             [['enable_facet'], 'boolean'],
             [['enable_facet'], 'default', 'value' => 0],
+            ['query_hops', 'validateQueryHops'],
         ];
     }
 
     public function afterFind() {
         parent::afterFind();
         $this->graph_mapping_enabled = $this->hasAnyGraphMappingValue() ? 1 : 0;
+        $structure = $this->getQueryStructureData();
+        $this->query_mode = $structure['mode'] ?? 'raw';
+        $this->query_hops = $structure['hops'] ?? [];
     }
 
     public function beforeValidate() {
         $this->normalizeMetadataFields();
+        $this->normalizeQueryHops();
 
         if ((int) $this->graph_mapping_enabled !== 1) {
             $this->graph_entity = null;
@@ -74,6 +97,18 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             $this->graph_entity_label = null;
             $this->metadata_fields = null;
             $this->graph_mapping_enabled = 0;
+            $this->query_mode = 'raw';
+            $this->persistQueryStructure();
+        } elseif ($this->query_mode === 'builder') {
+            try {
+                $this->query = $this->buildQueryFromStructure();
+            } catch (\InvalidArgumentException $e) {
+                $this->addError('query_hops', $e->getMessage());
+            }
+            $this->persistQueryStructure();
+        } else {
+            $this->query_mode = 'raw';
+            $this->persistQueryStructure();
         }
 
         return parent::beforeValidate();
@@ -94,6 +129,80 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
     }
 
     /**
+     * Normalize posted hops (JSON string or array) into a clean list.
+     */
+    public function normalizeQueryHops(): void {
+        if (is_string($this->query_hops) && $this->query_hops !== '') {
+            $decoded = json_decode($this->query_hops, true);
+            $this->query_hops = is_array($decoded) ? $decoded : [];
+        }
+
+        if (! is_array($this->query_hops)) {
+            $this->query_hops = [];
+        }
+
+        $clean = [];
+
+        foreach ($this->query_hops as $hop) {
+            if (! is_array($hop)) {
+                continue;
+            }
+            $direction = (($hop['direction'] ?? 'out') === 'in') ? 'in' : 'out';
+            $rel = trim((string) ($hop['rel'] ?? ''));
+            $label = trim((string) ($hop['label'] ?? ''));
+
+            if ($rel === '' && $label === '') {
+                continue;
+            }
+            $clean[] = [
+                'direction' => $direction,
+                'rel' => $rel,
+                'label' => $label,
+            ];
+        }
+        $this->query_hops = $clean;
+    }
+
+    public function validateQueryHops($attribute): void {
+        if ((int) $this->graph_mapping_enabled !== 1 || $this->query_mode !== 'builder') {
+            return;
+        }
+
+        try {
+            $this->assertValidBuilderPath();
+        } catch (\InvalidArgumentException $e) {
+            $this->addError($attribute, $e->getMessage());
+        }
+    }
+
+    /**
+     * @return array{mode: string, hops: array<int, array{direction: string, rel: string, label: string}>}
+     */
+    public function getQueryStructureData(): array {
+        $raw = $this->query_structure;
+
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+
+            if (is_array($decoded)) {
+                return [
+                    'mode' => (($decoded['mode'] ?? 'raw') === 'builder') ? 'builder' : 'raw',
+                    'hops' => is_array($decoded['hops'] ?? null) ? $decoded['hops'] : [],
+                ];
+            }
+        }
+
+        return ['mode' => 'raw', 'hops' => []];
+    }
+
+    public function persistQueryStructure(): void {
+        $this->query_structure = json_encode([
+            'mode' => $this->query_mode === 'builder' ? 'builder' : 'raw',
+            'hops' => is_array($this->query_hops) ? array_values($this->query_hops) : [],
+        ], JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
      * Whether any graph-mapping value is currently set (used to initialize the UI toggle).
      */
     public function hasAnyGraphMappingValue(): bool {
@@ -101,6 +210,10 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             || ! empty($this->graph_entity_identifier)
             || ! empty($this->graph_entity_label)
             || ! empty($this->metadata_fields);
+    }
+
+    public function isQueryBuilderMode(): bool {
+        return (int) $this->graph_mapping_enabled === 1 && $this->query_mode === 'builder';
     }
 
     public function attributeLabels() {
@@ -112,6 +225,9 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             'description' => 'Description',
             'color' => 'Color',
             'query' => 'Query',
+            'query_structure' => 'Query structure',
+            'query_mode' => 'Query mode',
+            'query_hops' => 'Query path',
             'graph_entity' => 'Graph entity',
             'graph_entity_identifier' => 'Graph entity identifier',
             'graph_entity_label' => 'Graph entity label',
@@ -120,6 +236,128 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             'enabled' => 'Enabled',
             'enable_facet' => 'Enable facet',
         ];
+    }
+
+    /**
+     * Build MATCH…RETURN Cypher from mapping fields + path hops.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function buildQueryFromStructure(): string {
+        $this->assertValidBuilderPath();
+
+        $entity = (string) $this->graph_entity;
+        $idProp = (string) $this->graph_entity_identifier;
+        $labelProp = (string) $this->graph_entity_label;
+        $hops = is_array($this->query_hops) ? $this->query_hops : [];
+
+        $path = "(d:{$entity})";
+        $aliasIndex = 1;
+        $productAlias = 'p';
+
+        if ($entity === 'Product' && $hops === []) {
+            $productAlias = 'd';
+        } else {
+            foreach ($hops as $i => $hop) {
+                $isLast = ($i === count($hops) - 1);
+                $label = $hop['label'];
+                $rel = $hop['rel'];
+                $alias = $isLast ? 'p' : ('n' . $aliasIndex++);
+
+                if ($hop['direction'] === 'in') {
+                    $path .= "<-[:{$rel}]-({$alias}:{$label})";
+                } else {
+                    $path .= "-[:{$rel}]->({$alias}:{$label})";
+                }
+
+                if ($isLast) {
+                    $productAlias = $alias;
+                }
+            }
+        }
+
+        $path .= "-[:HAS_PID]->(pid:Pid)";
+
+        $dataItems = [];
+        $fields = [];
+
+        if (! empty($this->metadata_fields)) {
+            $fields = array_values(array_filter(array_map('trim', explode(',', (string) $this->metadata_fields))));
+        }
+
+        if ($fields === []) {
+            $dataArray = "[key IN keys(d) | {label: key, value: coalesce(d[key], '')}]";
+        } else {
+            foreach ($fields as $field) {
+                if (! preg_match(self::LABEL_PATTERN, $field)) {
+                    continue;
+                }
+                $escapedField = str_replace("'", "\\'", $field);
+                $dataItems[] = "{label: '{$escapedField}', value: coalesce(d.{$field}, '')}";
+            }
+            $dataArray = '[' . implode(', ', $dataItems) . ']';
+        }
+
+        $query = "MATCH {$path}\n";
+        $query .= "WHERE pid.scheme = \"doi\" AND pid.value IN \$dois\n";
+        $query .= "RETURN pid.value AS doi,\n";
+        $query .= "  COLLECT({\n";
+        $query .= "    id: d.{$idProp},\n";
+        $query .= "    label: d.{$labelProp},\n";
+        $query .= "    data: {$dataArray}\n";
+        $query .= '  }) AS data';
+
+        return $query;
+    }
+
+    /**
+     * @throws \InvalidArgumentException
+     */
+    private function assertValidBuilderPath(): void {
+        $entity = trim((string) $this->graph_entity);
+        $idProp = trim((string) $this->graph_entity_identifier);
+        $labelProp = trim((string) $this->graph_entity_label);
+
+        if ($entity === '' || ! preg_match(self::LABEL_PATTERN, $entity)) {
+            throw new \InvalidArgumentException('Graph entity is required for the query builder.');
+        }
+
+        if ($idProp === '' || ! preg_match(self::LABEL_PATTERN, $idProp)) {
+            throw new \InvalidArgumentException('Graph entity identifier is required for the query builder.');
+        }
+
+        if ($labelProp === '' || ! preg_match(self::LABEL_PATTERN, $labelProp)) {
+            throw new \InvalidArgumentException('Graph entity label is required for the query builder.');
+        }
+
+        $hops = is_array($this->query_hops) ? $this->query_hops : [];
+
+        if ($entity === 'Product' && $hops === []) {
+            return;
+        }
+
+        if ($hops === []) {
+            throw new \InvalidArgumentException('Add at least one path hop that ends at Product.');
+        }
+
+        foreach ($hops as $i => $hop) {
+            $rel = (string) ($hop['rel'] ?? '');
+            $label = (string) ($hop['label'] ?? '');
+
+            if ($rel === '' || ! preg_match(self::LABEL_PATTERN, $rel)) {
+                throw new \InvalidArgumentException('Hop #' . ($i + 1) . ' needs a valid relationship type.');
+            }
+
+            if ($label === '' || ! preg_match(self::LABEL_PATTERN, $label)) {
+                throw new \InvalidArgumentException('Hop #' . ($i + 1) . ' needs a valid entity label.');
+            }
+        }
+
+        $lastLabel = (string) ($hops[count($hops) - 1]['label'] ?? '');
+
+        if ($lastLabel !== 'Product') {
+            throw new \InvalidArgumentException('The last hop must land on Product.');
+        }
     }
 
     /**

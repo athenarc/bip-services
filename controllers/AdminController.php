@@ -413,6 +413,56 @@ class AdminController extends BaseController {
     }
 
     /**
+     * JSON: relationship + neighbor label pairs for multi-hop path building.
+     */
+    public function actionGraphEntityNeighbors() {
+        $entity = trim((string) Yii::$app->request->get('entity', ''));
+        $direction = (string) Yii::$app->request->get('direction', 'out');
+        $annotationDb = (string) Yii::$app->request->get('annotation_db', '');
+        $graphDbSystem = (string) Yii::$app->request->get('graph_db_system', '');
+        $q = (string) Yii::$app->request->get('q', Yii::$app->request->get('term', ''));
+
+        if ($entity === '') {
+            return $this->asJson(['success' => false, 'message' => 'Graph entity is required.', 'results' => []]);
+        }
+
+        try {
+            $neighbors = GraphSchema::listEntityNeighbors($annotationDb, $graphDbSystem, $entity, $direction, $q);
+        } catch (InvalidArgumentException $e) {
+            return $this->asJson(['success' => false, 'message' => $e->getMessage(), 'results' => []]);
+        } catch (\Throwable $e) {
+            Yii::warning('Graph neighbor lookup failed: ' . $e->getMessage(), __METHOD__);
+
+            return $this->asJson([
+                'success' => false,
+                'message' => 'Could not load neighbors from the graph database.',
+                'results' => [],
+            ]);
+        }
+
+        $results = [];
+
+        foreach ($neighbors as $neighbor) {
+            $results[] = [
+                'id' => $neighbor['rel'] . '|' . $neighbor['target'],
+                'text' => '-[:' . $neighbor['rel'] . ']->(:' . $neighbor['target'] . ')',
+                'rel' => $neighbor['rel'],
+                'target' => $neighbor['target'],
+            ];
+        }
+
+        // Adjust display text for inbound
+        if ($direction === 'in') {
+            foreach ($results as &$result) {
+                $result['text'] = '<-[:' . $result['rel'] . ']-(:' . $result['target'] . ')';
+            }
+            unset($result);
+        }
+
+        return $this->asJson(['success' => true, 'results' => $results]);
+    }
+
+    /**
      * @param callable(string,string,string):string[] $fetcher
      * @return array{success: bool, message?: string, results: array<int, array{id: string, text: string}>}
      */
