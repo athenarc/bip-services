@@ -1,6 +1,6 @@
 /* Shared sidebar styles (Indicators + Help + Readings + Scholar profile) */
 
-:is(#indicators, #help).container {
+:is(#indicators, #help, #admin-spaces-editor).container {
     width: 100%;
     max-width: 100%;
     padding-left: 0;
@@ -8,14 +8,15 @@
 }
 
 /* Ensure main content has sufficient bottom padding so any section (including the last) can scroll to top */
-:is(#indicators, #help) .main-content {
+:is(#indicators, #help, #admin-spaces-editor) .main-content {
     padding-bottom: max(350px, calc(100vh - 200px));
 }
 
 /* Base TOC Panel styling (Modern rounded box) */
-:is(#indicators, #help, #readings) #toc-panel,
+:is(#indicators, #help, #readings, #admin-spaces-editor) #toc-panel,
 #scholar-profile .scholar-sidebar-panel,
-#admin-templates .admin-sidebar-panel {
+#admin-templates .admin-sidebar-panel,
+#admin-spaces .admin-sidebar-panel {
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
@@ -24,15 +25,16 @@
     transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-:is(#indicators, #help, #readings) #toc-panel:hover,
+:is(#indicators, #help, #readings, #admin-spaces-editor) #toc-panel:hover,
 #scholar-profile .scholar-sidebar-panel:hover,
-#admin-templates .admin-sidebar-panel:hover {
+#admin-templates .admin-sidebar-panel:hover,
+#admin-spaces .admin-sidebar-panel:hover {
     border-color: #cbd5e1;
     box-shadow: 0 6px 22px -2px rgba(15, 23, 42, 0.08), 0 3px 8px -1px rgba(15, 23, 42, 0.04);
 }
 
 /* TOC Header */
-:is(#indicators, #help, #readings) .toc-header {
+:is(#indicators, #help, #readings, #admin-spaces-editor) .toc-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -42,7 +44,7 @@
     user-select: none;
 }
 
-:is(#indicators, #help, #readings) .toc-header-title {
+:is(#indicators, #help, #readings, #admin-spaces-editor) .toc-header-title {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -53,12 +55,12 @@
     letter-spacing: 0.6px;
 }
 
-:is(#indicators, #help, #readings) .toc-header-title i {
+:is(#indicators, #help, #readings, #admin-spaces-editor) .toc-header-title i {
     color: var(--main-color, #278f89);
     font-size: 13px;
 }
 
-:is(#indicators, #help, #readings) .toc-header-toggle {
+:is(#indicators, #help, #readings, #admin-spaces-editor) .toc-header-toggle {
     display: none; /* Only shown on mobile */
     align-items: center;
     justify-content: center;
@@ -72,7 +74,7 @@
 }
 
 /* Headings in TOC */
-:is(#indicators, #help, #readings) .toc-heading {
+:is(#indicators, #help, #readings, #admin-spaces-editor) .toc-heading {
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
@@ -83,26 +85,26 @@
     border-top: 1px dashed #e2e8f0;
 }
 
-:is(#indicators, #help, #readings) .toc-heading:first-of-type {
+:is(#indicators, #help, #readings, #admin-spaces-editor) .toc-heading:first-of-type {
     margin-top: 0;
     padding-top: 0;
     border-top: none;
 }
 
-:is(#indicators, #help) .toc-heading a {
+:is(#indicators, #help, #admin-spaces-editor) .toc-heading a {
     color: var(--main-color, #278f89);
     display: block;
     text-decoration: none;
     transition: color 0.15s ease, opacity 0.15s ease;
 }
 
-:is(#indicators, #help) .toc-heading a:hover {
+:is(#indicators, #help, #admin-spaces-editor) .toc-heading a:hover {
     color: #1a6460;
     text-decoration: none;
 }
 
 /* Category trigger in indicators */
-:is(#indicators, #help) .sidebar-body div.toc-link {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body div.toc-link {
     font-size: 13px;
     font-weight: 600;
     color: #334155;
@@ -117,18 +119,18 @@
     user-select: none;
 }
 
-:is(#indicators, #help) .sidebar-body div.toc-link:hover {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body div.toc-link:hover {
     background-color: #f1f5f9;
     color: var(--main-color, #278f89);
 }
 
-:is(#indicators, #help) .sidebar-body div.toc-link.active {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body div.toc-link.active {
     color: var(--main-color, #278f89);
     background-color: rgba(39, 143, 137, 0.08);
 }
 
 /* Chevron indicator for collapsible categories */
-:is(#indicators, #help) .sidebar-body .caret {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body .caret {
     border: none;
     width: auto;
     height: auto;
@@ -140,7 +142,7 @@
     transform: rotate(0deg);
 }
 
-:is(#indicators, #help) .sidebar-body .caret::before {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body .caret::before {
     content: "\f078";
     font-family: "Font Awesome 6 Free", "FontAwesome";
     font-weight: 900;
@@ -148,29 +150,29 @@
     color: #94a3b8;
 }
 
-:is(#indicators, #help) .sidebar-body div.toc-link.collapsed .caret,
-:is(#indicators, #help) .sidebar-body div.toc-link[aria-expanded="false"] .caret {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body div.toc-link.collapsed .caret,
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body div.toc-link[aria-expanded="false"] .caret {
     transform: rotate(-90deg);
 }
 
-:is(#indicators, #help) .sidebar-body div.toc-link:not(.collapsed)[aria-expanded="true"] .caret {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body div.toc-link:not(.collapsed)[aria-expanded="true"] .caret {
     transform: rotate(0deg);
 }
 
 /* Lists & navigation links */
-:is(#indicators, #help) .sidebar-body ul {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body ul {
     list-style: none;
     padding-left: 0;
     margin: 2px 0 8px 8px;
     border-left: 2px solid #e2e8f0;
 }
 
-:is(#indicators, #help) .sidebar-body ul li {
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body ul li {
     padding-left: 0;
     margin: 1px 0;
 }
 
-:is(#indicators, #help) .sidebar-body a.toc-link,
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body a.toc-link,
 #scholar-profile #profile-toc a.toc-link {
     font-size: 12.5px;
     color: #64748b;
@@ -182,7 +184,7 @@
     transition: color 0.15s ease, background-color 0.15s ease, transform 0.15s ease, padding-left 0.15s ease;
 }
 
-:is(#indicators, #help) .sidebar-body a.toc-link:hover,
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body a.toc-link:hover,
 #scholar-profile #profile-toc a.toc-link:hover {
     color: var(--main-color, #278f89);
     background-color: #f1f5f9;
@@ -190,7 +192,7 @@
     text-decoration: none;
 }
 
-:is(#indicators, #help) .sidebar-body a.toc-link.active,
+:is(#indicators, #help, #admin-spaces-editor) .sidebar-body a.toc-link.active,
 #scholar-profile #profile-toc a.toc-link.active {
     color: var(--main-color, #278f89);
     font-weight: 600;
@@ -202,12 +204,12 @@
 
 /* Desktop layout (>= 992px) */
 @media (min-width: 992px) {
-    :is(#indicators, #help) > .row {
+    :is(#indicators, #help, #admin-spaces-editor) > .row {
         display: flex;
         align-items: stretch;
     }
 
-    :is(#indicators, #help) .sidebar {
+    :is(#indicators, #help, #admin-spaces-editor) .sidebar {
         position: static;
         float: none;
         width: 280px;
@@ -219,7 +221,7 @@
         border: none;
     }
 
-    :is(#indicators, #help) .main-content {
+    :is(#indicators, #help, #admin-spaces-editor) .main-content {
         position: static;
         float: none;
         flex: 1 1 0%;
@@ -229,7 +231,7 @@
         padding-right: 0;
     }
 
-    :is(#indicators, #help) #toc-panel {
+    :is(#indicators, #help, #admin-spaces-editor) #toc-panel {
         position: sticky;
         top: 75px;
         max-height: calc(100vh - 95px);
@@ -238,16 +240,16 @@
         scrollbar-color: #cbd5e1 transparent;
     }
 
-    :is(#indicators, #help) #toc-panel::-webkit-scrollbar {
+    :is(#indicators, #help, #admin-spaces-editor) #toc-panel::-webkit-scrollbar {
         width: 5px;
     }
 
-    :is(#indicators, #help) #toc-panel::-webkit-scrollbar-thumb {
+    :is(#indicators, #help, #admin-spaces-editor) #toc-panel::-webkit-scrollbar-thumb {
         background-color: #cbd5e1;
         border-radius: 999px;
     }
 
-    :is(#indicators, #help) #toc-panel::-webkit-scrollbar-track {
+    :is(#indicators, #help, #admin-spaces-editor) #toc-panel::-webkit-scrollbar-track {
         background: transparent;
     }
 
@@ -257,21 +259,23 @@
         overflow-y: visible;
     }
 
-    :is(#indicators, #help, #readings) .sidebar-body {
+    :is(#indicators, #help, #readings, #admin-spaces-editor) .sidebar-body {
         display: block !important;
     }
 
     /* Readings desktop layout (sidebar placed on the left) */
     #readings .readings-layout-row,
     #scholar-profile .scholar-layout-row,
-    #admin-templates .admin-layout-row {
+    #admin-templates .admin-layout-row,
+    #admin-spaces .admin-layout-row {
         display: flex;
         align-items: flex-start;
     }
 
     #readings .readings-sidebar-col,
     #scholar-profile .scholar-sidebar-col,
-    #admin-templates .admin-sidebar-col {
+    #admin-templates .admin-sidebar-col,
+    #admin-spaces .admin-sidebar-col {
         order: 1;
         width: 280px;
         flex: 0 0 280px;
@@ -284,7 +288,8 @@
 
     #readings .readings-main-col,
     #scholar-profile .scholar-main-col,
-    #admin-templates .admin-main-col {
+    #admin-templates .admin-main-col,
+    #admin-spaces .admin-main-col {
         order: 2;
         flex: 1 1 0%;
         min-width: 0;
@@ -299,12 +304,12 @@
 
 /* Mobile & tablet layout (< 992px) */
 @media (max-width: 991px) {
-    :is(#indicators, #help) > .row {
+    :is(#indicators, #help, #admin-spaces-editor) > .row {
         margin-left: 0;
         margin-right: 0;
     }
 
-    :is(#indicators, #help) .sidebar {
+    :is(#indicators, #help, #admin-spaces-editor) .sidebar {
         display: block !important;
         position: static;
         float: none;
@@ -317,7 +322,7 @@
         border: none;
     }
 
-    :is(#indicators, #help) .main-content {
+    :is(#indicators, #help, #admin-spaces-editor) .main-content {
         float: none;
         width: 100%;
         margin-left: 0 !important;
@@ -325,54 +330,55 @@
         padding-right: 8px;
     }
 
-    :is(#indicators, #help) .main-content p,
-    :is(#indicators, #help) .main-content .help-text,
-    :is(#indicators, #help) .main-content ul {
+    :is(#indicators, #help, #admin-spaces-editor) .main-content p,
+    :is(#indicators, #help, #admin-spaces-editor) .main-content .help-text,
+    :is(#indicators, #help, #admin-spaces-editor) .main-content ul {
         margin-left: 4px;
         margin-right: 4px;
         overflow-wrap: break-word;
         word-wrap: break-word;
     }
 
-    :is(#indicators, #help, #readings) #toc-panel,
+    :is(#indicators, #help, #readings, #admin-spaces-editor) #toc-panel,
     #scholar-profile .scholar-sidebar-panel,
-    #admin-templates .admin-sidebar-panel {
+    #admin-templates .admin-sidebar-panel,
+    #admin-spaces .admin-sidebar-panel {
         border-radius: 10px;
         padding: 12px 14px;
         margin-bottom: 15px;
     }
 
-    :is(#indicators, #help, #readings) .toc-header {
+    :is(#indicators, #help, #readings, #admin-spaces-editor) .toc-header {
         cursor: pointer;
         margin-bottom: 0;
         padding-bottom: 0;
         border-bottom: none;
     }
 
-    :is(#indicators, #help, #readings) .toc-header-toggle {
+    :is(#indicators, #help, #readings, #admin-spaces-editor) .toc-header-toggle {
         display: inline-flex;
     }
 
-    :is(#indicators, #help, #readings) #toc-panel.is-open .toc-header {
+    :is(#indicators, #help, #readings, #admin-spaces-editor) #toc-panel.is-open .toc-header {
         margin-bottom: 12px;
         padding-bottom: 10px;
         border-bottom: 1px solid #edf2f7;
     }
 
-    :is(#indicators, #help, #readings) #toc-panel.is-open .toc-header-toggle {
+    :is(#indicators, #help, #readings, #admin-spaces-editor) #toc-panel.is-open .toc-header-toggle {
         transform: rotate(180deg);
         background: rgba(39, 143, 137, 0.1);
         color: var(--main-color, #278f89);
     }
 
-    :is(#indicators, #help) .sidebar-body {
+    :is(#indicators, #help, #admin-spaces-editor) .sidebar-body {
         display: none; /* Collapsed by default on mobile */
         max-height: 60vh;
         overflow-y: auto;
         padding-top: 4px;
     }
 
-    :is(#indicators, #help) #toc-panel.is-open .sidebar-body {
+    :is(#indicators, #help, #admin-spaces-editor) #toc-panel.is-open .sidebar-body {
         display: block;
     }
 
@@ -384,7 +390,8 @@
     /* Readings mobile layout (sidebar at top above content) */
     #readings .readings-layout-row,
     #scholar-profile .scholar-layout-row,
-    #admin-templates .admin-layout-row {
+    #admin-templates .admin-layout-row,
+    #admin-spaces .admin-layout-row {
         display: flex;
         flex-direction: column;
         margin-left: 0;
@@ -393,7 +400,8 @@
 
     #readings .readings-sidebar-col,
     #scholar-profile .scholar-sidebar-col,
-    #admin-templates .admin-sidebar-col {
+    #admin-templates .admin-sidebar-col,
+    #admin-spaces .admin-sidebar-col {
         order: 1;
         display: block !important;
         position: static;
@@ -409,7 +417,8 @@
 
     #readings .readings-main-col,
     #scholar-profile .scholar-main-col,
-    #admin-templates .admin-main-col {
+    #admin-templates .admin-main-col,
+    #admin-spaces .admin-main-col {
         order: 2;
         float: none;
         width: 100%;
@@ -420,19 +429,19 @@
 }
 
 @media (max-width: 768px) {
-    :is(#indicators, #help) .sidebar {
+    :is(#indicators, #help, #admin-spaces-editor) .sidebar {
         padding-left: 10px;
         padding-right: 10px;
     }
 
-    :is(#indicators, #help) .main-content {
+    :is(#indicators, #help, #admin-spaces-editor) .main-content {
         padding-left: 10px;
         padding-right: 10px;
     }
 
-    :is(#indicators, #help) .main-content p,
-    :is(#indicators, #help) .main-content .help-text,
-    :is(#indicators, #help) .main-content ul {
+    :is(#indicators, #help, #admin-spaces-editor) .main-content p,
+    :is(#indicators, #help, #admin-spaces-editor) .main-content .help-text,
+    :is(#indicators, #help, #admin-spaces-editor) .main-content ul {
         margin-left: 6px;
         margin-right: 6px;
     }
@@ -491,7 +500,7 @@
     color: var(--main-color);
 }
 
-:is(#indicators, #help) :is(h2, h3, h4) {
+:is(#indicators, #help, #admin-spaces-editor) :is(h2, h3, h4) {
     scroll-margin-top: 70px;
 }
 

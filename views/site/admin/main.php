@@ -16,7 +16,7 @@ $this->title = 'BIP! Services - Admin';
     <?= $this->render('_indicators', $indicators_data) ?>
 
 <?php elseif ($section === 'spaces') : ?>
-    <?= $this->render('_spaces', $spaces_data) ?>
+    <?= $this->render((($spaces_data['mode'] ?? 'list') === 'edit') ? '_spaces_editor' : '_spaces', $spaces_data) ?>
 
 <?php elseif ($section === 'profiles') : ?>
     <?= $this->render('_profiles', $profiles_data) ?>

@@ -15,6 +15,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libzip-dev \
         unzip \
         git \
+        python3 \
+        python3-venv \
+        python3-pip \
+        libmariadb-dev \
+        pkg-config \
+        build-essential \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install gd \
     && for ext in bcmath intl mysqli pdo_mysql pdo_pgsql pgsql zip; do \

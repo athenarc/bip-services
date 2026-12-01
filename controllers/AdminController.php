@@ -28,6 +28,7 @@ use app\models\ProfileTemplateCategories;
 use app\models\ProfileTemplateFeedback;
 use app\models\Researcher;
 use app\models\Scholar;
+use app\models\GraphSchema;
 use app\models\Spaces;
 use app\models\SpacesAnnotations;
 use app\models\SpacesSynonymsExpansion;
@@ -35,6 +36,7 @@ use app\models\Templates;
 use app\models\User;
 use app\models\UserSearch;
 use Yii;
+use yii\base\InvalidArgumentException;
 use yii\base\Model;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -177,21 +179,64 @@ class AdminController extends BaseController {
     public function actionSpaces() {
         $section = 'spaces';
 
-        $space_id_update = Yii::$app->request->post('space_id_update');
-        $model = Spaces::fetchSpaces($space_id_update);
+        // Editor: ?id=<space> or ?new=1. Landing: bare /admin/spaces (with optional filters).
+        $space_id = Yii::$app->request->get('id', Yii::$app->request->post('space_id_update'));
+        $isNew = (string) Yii::$app->request->get('new', '') === '1';
 
-        $modelsSpacesAnnotations = $model->isNewRecord ? [new SpacesAnnotations()] : $model->allAnnotations;
-        $modelsSpacesSynonymsExpansion = $model->isNewRecord ? [new SpacesSynonymsExpansion()] : (empty($model->allSynonymsExpansion) ? [new SpacesSynonymsExpansion()] : $model->allSynonymsExpansion);
+        if ($space_id || $isNew) {
+            $model = Spaces::fetchSpaces($isNew ? null : $space_id);
+            $modelsSpacesAnnotations = $model->isNewRecord ? [new SpacesAnnotations()] : $model->allAnnotations;
+            $modelsSpacesSynonymsExpansion = $model->isNewRecord
+                ? [new SpacesSynonymsExpansion()]
+                : (empty($model->allSynonymsExpansion) ? [new SpacesSynonymsExpansion()] : $model->allSynonymsExpansion);
 
-        $spacesArray = ArrayHelper::map(Spaces::find()->all(), 'id', 'url_suffix');
+            return $this->render('admin/main', [
+                'section' => $section,
+                'spaces_data' => [
+                    'mode' => 'edit',
+                    'model' => $model,
+                    'modelsSpacesAnnotations' => (empty($modelsSpacesAnnotations)) ? [new SpacesAnnotations()] : $modelsSpacesAnnotations,
+                    'modelsSpacesSynonymsExpansion' => (empty($modelsSpacesSynonymsExpansion)) ? [new SpacesSynonymsExpansion()] : $modelsSpacesSynonymsExpansion,
+                ],
+            ]);
+        }
+
+        $filters = [
+            'q' => trim((string) Yii::$app->request->get('q', '')),
+            'annotation_db' => (string) Yii::$app->request->get('annotation_db', ''),
+        ];
+
+        $query = Spaces::find()->orderBy(['display_name' => SORT_ASC, 'url_suffix' => SORT_ASC]);
+
+        if ($filters['q'] !== '') {
+            $query->andWhere([
+                'or',
+                ['like', 'display_name', $filters['q']],
+                ['like', 'url_suffix', $filters['q']],
+            ]);
+        }
+
+        if ($filters['annotation_db'] !== '') {
+            $query->andWhere(['annotation_db' => $filters['annotation_db']]);
+        }
+
+        $spaces = $query->with('allAnnotations')->all();
+        $annotationDbOptions = array_map(static function ($db) {
+            return $db['name'];
+        }, Yii::$app->params['annotation_dbs'] ?? []);
+        $activeFilterCount = count(array_filter([
+            $filters['q'] !== '' ? $filters['q'] : null,
+            $filters['annotation_db'] !== '' ? $filters['annotation_db'] : null,
+        ]));
 
         return $this->render('admin/main', [
             'section' => $section,
             'spaces_data' => [
-                'model' => $model,
-                'modelsSpacesAnnotations' => (empty($modelsSpacesAnnotations)) ? [new SpacesAnnotations()] : $modelsSpacesAnnotations,
-                'modelsSpacesSynonymsExpansion' => (empty($modelsSpacesSynonymsExpansion)) ? [new SpacesSynonymsExpansion()] : $modelsSpacesSynonymsExpansion,
-                'spacesArray' => $spacesArray
+                'mode' => 'list',
+                'spaces' => $spaces,
+                'filters' => $filters,
+                'annotationDbOptions' => $annotationDbOptions,
+                'activeFilterCount' => $activeFilterCount,
             ],
         ]);
     }
@@ -209,9 +254,10 @@ class AdminController extends BaseController {
         if ($model->load(Yii::$app->request->post())) {
             // before model validation
             $model->logo_upload = UploadedFile::getInstance($model, 'logo_upload');
+            $wasNewRecord = $model->isNewRecord;
 
             // Case: create
-            if ($model->isNewRecord) {
+            if ($wasNewRecord) {
                 $modelsSpacesAnnotations = SpacesAnnotations::createMultipleModels(SpacesAnnotations::classname());
                 Model::loadMultiple($modelsSpacesAnnotations, Yii::$app->request->post());
 
@@ -303,8 +349,9 @@ class AdminController extends BaseController {
                     if ($flag) {
                         // Form is submitted and validation passes, save the spaces data
                         $transaction->commit();
+                        Yii::$app->session->setFlash('success', $wasNewRecord ? 'Space created.' : 'Space updated.');
 
-                        return $this->redirect(['spaces']);
+                        return $this->redirect(['spaces', 'id' => $model->id]);
                     }
                 } catch (Exception $e) {
                     $transaction->rollBack();
@@ -312,17 +359,15 @@ class AdminController extends BaseController {
             }
         }
 
-        // if model load, validate or save fails, return model with errors
-        $spacesArray = ArrayHelper::map(Spaces::find()->all(), 'id', 'url_suffix');
-
+        // if model load, validate or save fails, return editor with errors
         return $this->render('admin/main', [
             'section' => $section,
             'spaces_data' => [
+                'mode' => 'edit',
                 'model' => $model,
                 'modelsSpacesAnnotations' => (empty($modelsSpacesAnnotations)) ? [new SpacesAnnotations()] : $modelsSpacesAnnotations,
                 'modelsSpacesSynonymsExpansion' => (empty($modelsSpacesSynonymsExpansion)) ? [new SpacesSynonymsExpansion()] : $modelsSpacesSynonymsExpansion,
-                'spacesArray' => $spacesArray
-                    ],
+            ],
         ]);
     }
 
@@ -338,8 +383,115 @@ class AdminController extends BaseController {
         }
         // Spaces annotations will also get deleted (mysql ON DELETE CASCADE)
         $model->delete();
+        Yii::$app->session->setFlash('success', 'Space deleted.');
 
         return $this->redirect(['spaces']);
+    }
+
+    /**
+     * JSON: graph entity labels for the selected annotation DB / graph system.
+     */
+    public function actionGraphEntities() {
+        return $this->asJson($this->graphSchemaListResponse(static function (string $annotationDb, string $graphDbSystem, string $q) {
+            return GraphSchema::listEntities($annotationDb, $graphDbSystem, $q);
+        }));
+    }
+
+    /**
+     * JSON: property keys for a graph entity label (identifier / label dropdowns).
+     */
+    public function actionGraphEntityProperties() {
+        $entity = trim((string) Yii::$app->request->get('entity', ''));
+
+        if ($entity === '') {
+            return $this->asJson(['success' => false, 'message' => 'Graph entity is required.', 'results' => []]);
+        }
+
+        return $this->asJson($this->graphSchemaListResponse(static function (string $annotationDb, string $graphDbSystem, string $q) use ($entity) {
+            return GraphSchema::listEntityProperties($annotationDb, $graphDbSystem, $entity, $q);
+        }));
+    }
+
+    /**
+     * JSON: relationship + neighbor label pairs for multi-hop path building.
+     */
+    public function actionGraphEntityNeighbors() {
+        $entity = trim((string) Yii::$app->request->get('entity', ''));
+        $direction = (string) Yii::$app->request->get('direction', 'out');
+        $annotationDb = (string) Yii::$app->request->get('annotation_db', '');
+        $graphDbSystem = (string) Yii::$app->request->get('graph_db_system', '');
+        $q = (string) Yii::$app->request->get('q', Yii::$app->request->get('term', ''));
+
+        if ($entity === '') {
+            return $this->asJson(['success' => false, 'message' => 'Graph entity is required.', 'results' => []]);
+        }
+
+        try {
+            $neighbors = GraphSchema::listEntityNeighbors($annotationDb, $graphDbSystem, $entity, $direction, $q);
+        } catch (InvalidArgumentException $e) {
+            return $this->asJson(['success' => false, 'message' => $e->getMessage(), 'results' => []]);
+        } catch (\Throwable $e) {
+            Yii::warning('Graph neighbor lookup failed: ' . $e->getMessage(), __METHOD__);
+
+            return $this->asJson([
+                'success' => false,
+                'message' => 'Could not load neighbors from the graph database.',
+                'results' => [],
+            ]);
+        }
+
+        $results = [];
+
+        foreach ($neighbors as $neighbor) {
+            $results[] = [
+                'id' => $neighbor['rel'] . '|' . $neighbor['target'],
+                'text' => '-[:' . $neighbor['rel'] . ']->(:' . $neighbor['target'] . ')',
+                'rel' => $neighbor['rel'],
+                'target' => $neighbor['target'],
+            ];
+        }
+
+        // Adjust display text for inbound
+        if ($direction === 'in') {
+            foreach ($results as &$result) {
+                $result['text'] = '<-[:' . $result['rel'] . ']-(:' . $result['target'] . ')';
+            }
+            unset($result);
+        }
+
+        return $this->asJson(['success' => true, 'results' => $results]);
+    }
+
+    /**
+     * @param callable(string,string,string):string[] $fetcher
+     * @return array{success: bool, message?: string, results: array<int, array{id: string, text: string}>}
+     */
+    private function graphSchemaListResponse(callable $fetcher): array {
+        $annotationDb = (string) Yii::$app->request->get('annotation_db', '');
+        $graphDbSystem = (string) Yii::$app->request->get('graph_db_system', '');
+        $q = (string) Yii::$app->request->get('q', Yii::$app->request->get('term', ''));
+
+        try {
+            $values = $fetcher($annotationDb, $graphDbSystem, $q);
+        } catch (InvalidArgumentException $e) {
+            return ['success' => false, 'message' => $e->getMessage(), 'results' => []];
+        } catch (\Throwable $e) {
+            Yii::warning('Graph schema lookup failed: ' . $e->getMessage(), __METHOD__);
+
+            return [
+                'success' => false,
+                'message' => 'Could not load options from the graph database.',
+                'results' => [],
+            ];
+        }
+
+        $results = [];
+
+        foreach ($values as $value) {
+            $results[] = ['id' => $value, 'text' => $value];
+        }
+
+        return ['success' => true, 'results' => $results];
     }
 
     /**

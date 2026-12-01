@@ -600,11 +600,13 @@ class Spaces extends \yii\db\ActiveRecord {
     }
 
     public function getAllSynonymsExpansion() {
-        return $this->hasMany(SpacesSynonymsExpansion::class, ['spaces_id' => 'id']);
+        // Newest first so admin editor matches insert-at-top after save.
+        return $this->hasMany(SpacesSynonymsExpansion::class, ['spaces_id' => 'id'])->orderBy(['id' => SORT_DESC]);
     }
 
     public function getAllAnnotations() {
-        return $this->hasMany(SpacesAnnotations::class, ['spaces_id' => 'id']);
+        // Newest first so admin editor matches insert-at-top after save.
+        return $this->hasMany(SpacesAnnotations::class, ['spaces_id' => 'id'])->orderBy(['id' => SORT_DESC]);
     }
 
     /**
