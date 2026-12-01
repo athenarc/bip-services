@@ -482,11 +482,57 @@
 }
 
 .admin-save-bar-standalone {
-    margin: 8px 0 24px;
-    padding: 12px 0;
-    border-radius: 0;
-    background: transparent;
-    border-top: 1px solid #e2e8f0;
+    position: sticky;
+    bottom: 0;
+    z-index: 40;
+    margin: 16px 0 0;
+    padding: 12px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.06);
+}
+
+#admin-spaces-editor .admin-spaces-editor-layout {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+#admin-spaces-editor .admin-section-title {
+    scroll-margin-top: 80px;
+}
+
+#admin-spaces-editor .sidebar-body ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#admin-spaces-editor .sidebar-body .toc-item {
+    margin: 0 0 2px;
+}
+
+#admin-spaces-editor .sidebar-body a.toc-link {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: #475569;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+#admin-spaces-editor .sidebar-body a.toc-link:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+
+#admin-spaces-editor .sidebar-body a.toc-link.active {
+    background: rgba(39, 143, 137, 0.1);
+    color: var(--main-color, #278f89);
+    border-left: 2px solid var(--main-color, #278f89);
+    margin-left: -2px;
+    padding-left: 12px;
 }
 
 .admin-readonly-note {
@@ -839,6 +885,41 @@ fieldset.admin-readonly {
     padding: 8px 12px;
 }
 
+.admin-annotation-item-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+
+.admin-annotation-item-header-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.admin-annotation-name-field {
+    margin: 0;
+    flex: 1 1 180px;
+    max-width: 280px;
+}
+
+.admin-annotation-name-field .help-block {
+    margin-bottom: 0;
+}
+
+.admin-annotation-item-toggles {
+    margin: 0;
+}
+
+.admin-annotation-item-toggles .checkbox {
+    margin: 0;
+}
+
 .admin-inline-checks {
     display: flex;
     flex-wrap: wrap;
@@ -863,6 +944,30 @@ fieldset.admin-readonly {
     font-weight: 600;
     color: #1e293b;
     font-size: 14px;
+}
+
+.admin-graph-mapping {
+    margin: 12px 0 16px;
+    padding: 12px 14px 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.admin-graph-mapping-header {
+    margin-bottom: 10px;
+}
+
+.admin-graph-mapping-header .checkbox {
+    margin: 0;
+}
+
+.admin-graph-mapping-body {
+    padding-top: 4px;
+}
+
+.admin-graph-mapping.is-disabled .admin-graph-mapping-body {
+    opacity: 0.55;
 }
 
 .admin-spaces-logo-preview {

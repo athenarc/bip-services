@@ -87,7 +87,7 @@ $(document).ready(() => {
     });
 
     // 4. Mobile Floating Action Button (FAB) - only for indicators & help docs
-    const isDocPage = $(':is(#indicators, #help)').length > 0;
+    const isDocPage = $(':is(#indicators, #help, #admin-spaces-editor)').length > 0;
     let $fab = $('#toc-mobile-fab');
     if (isDocPage && !$fab.length) {
         $fab = $('<button>', {
@@ -119,7 +119,7 @@ $(document).ready(() => {
         }
     });
 
-    const $headings = $(':is(#indicators, #help) .main-content')
+    const $headings = $(':is(#indicators, #help, #admin-spaces-editor) .main-content')
         .find('h2[id], h3[id], h4[id]')
         .filter(function () {
             return validIds.has(this.id);

@@ -12,7 +12,9 @@
 use app\components\CustomBootstrapCheckboxList;
 use app\components\CustomBootstrapRadioList;
 use app\components\PubmedTypesModal;
+use app\models\GraphSchema;
 use app\models\SpacesAnnotations;
+use kartik\select2\Select2Asset;
 use kidzen\dynamicform\DynamicFormWidget;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -24,8 +26,83 @@ use yii\widgets\ActiveForm;
 $this->title = 'BIP! Services - Admin - Spaces';
 
 $this->registerCssFile('@web/css/admin-scholar.css', ['depends' => [\app\assets\AppAsset::class]]);
+$this->registerCssFile('@web/css/fixed-sidebar.css', ['depends' => [\app\assets\AppAsset::class]]);
 $this->registerCssFile('@web/css/on-off-my-switch.css');
-$this->registerJsFile('@web/js/spacesAdmin.js', ['position' => View::POS_END, 'depends' => [\yii\web\JqueryAsset::class]]);
+Select2Asset::register($this);
+$this->registerJsFile('@web/js/fixed-sidebar.js', ['depends' => [\yii\web\JqueryAsset::class]]);
+$this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\JqueryAsset::class]]);
+$this->registerJsFile('@web/js/spacesAdmin.js', [
+    'position' => View::POS_END,
+    'depends' => [\yii\web\JqueryAsset::class, Select2Asset::class],
+]);
+
+$spaceEditorSections = [
+    'space-general' => 'General',
+    'space-search-defaults' => 'Search defaults',
+    'space-filtering' => 'Filtering presets',
+    'space-annotations' => 'Annotations',
+    'space-synonyms' => 'Synonym expansion',
+    'space-evaluation' => 'Evaluation',
+];
+
+$graphEntityOptions = [];
+$graphEntityPropertiesByLabel = [];
+
+if (! empty($model->annotation_db) && ! empty($model->graph_db_system)) {
+    try {
+        $labels = GraphSchema::listEntities($model->annotation_db, $model->graph_db_system);
+        $graphEntityOptions = $labels === [] ? [] : array_combine($labels, $labels);
+
+        $entitiesNeedingProperties = [];
+
+        foreach ($modelsSpacesAnnotations as $annotationModel) {
+            $entity = (string) $annotationModel->graph_entity;
+
+            if ($entity !== '') {
+                $entitiesNeedingProperties[$entity] = true;
+            }
+        }
+
+        foreach ($modelsSpacesSynonymsExpansion as $synonymModel) {
+            $entity = (string) $synonymModel->graph_entity;
+
+            if ($entity !== '') {
+                $entitiesNeedingProperties[$entity] = true;
+            }
+        }
+
+        foreach (array_keys($entitiesNeedingProperties) as $entity) {
+            try {
+                $props = GraphSchema::listEntityProperties($model->annotation_db, $model->graph_db_system, $entity);
+                $graphEntityPropertiesByLabel[$entity] = $props === [] ? [] : array_combine($props, $props);
+            } catch (\Throwable $e) {
+                $graphEntityPropertiesByLabel[$entity] = [];
+            }
+        }
+    } catch (\Throwable $e) {
+        $graphEntityOptions = [];
+    }
+}
+
+$ensureSelectOption = static function (array $options, $value): array {
+    $value = (string) $value;
+
+    if ($value !== '' && ! isset($options[$value])) {
+        $options[$value] = $value;
+    }
+
+    return $options;
+};
+
+$this->registerJs(
+    'window.BIP_SPACES_GRAPH_SCHEMA = ' . json_encode([
+        'entitiesUrl' => Url::to(['graph-entities']),
+        'propertiesUrl' => Url::to(['graph-entity-properties']),
+        'entities' => array_values(array_keys($graphEntityOptions)),
+        'propertiesByEntity' => array_map('array_values', $graphEntityPropertiesByLabel),
+    ], JSON_UNESCAPED_SLASHES) . ';',
+    View::POS_HEAD
+);
 
 $isNew = $model->isNewRecord;
 $pageTitle = $isNew ? 'New space' : ($model->display_name ?: $model->url_suffix);
@@ -76,6 +153,26 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                 </div>
             </div>
 
+            <div class="row admin-spaces-editor-layout">
+                <div class="col-md-3 sidebar">
+                    <div id="toc-panel">
+                        <div class="toc-header">
+                            <span class="toc-header-title"><i class="fa-solid fa-list-ul" aria-hidden="true"></i> On this page</span>
+                            <span class="toc-header-toggle"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
+                        </div>
+                        <div class="sidebar-body">
+                            <ul>
+                                <?php foreach ($spaceEditorSections as $sectionId => $sectionLabel): ?>
+                                    <li class="toc-item">
+                                        <a href="#<?= Html::encode($sectionId) ?>" class="toc-link"><?= Html::encode($sectionLabel) ?></a>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-9 main-content">
             <?php $form = ActiveForm::begin([
                 'id' => 'space-form',
                 'method' => 'post',
@@ -86,7 +183,7 @@ if (empty($modelsSpacesSynonymsExpansion)) {
             <?= $form->field($model, 'id')->hiddenInput()->label(false) ?>
 
             <div class="admin-section-card">
-                <h3 class="admin-section-title">General</h3>
+                <h3 class="admin-section-title" id="space-general">General</h3>
                 <p class="admin-section-desc">Identity and branding shown in the Finder for this space.</p>
                 <div class="row">
                     <div class="col-sm-6">
@@ -127,7 +224,7 @@ if (empty($modelsSpacesSynonymsExpansion)) {
             </div>
 
             <div class="admin-section-card">
-                <h3 class="admin-section-title">Search defaults</h3>
+                <h3 class="admin-section-title" id="space-search-defaults">Search defaults</h3>
                 <p class="admin-section-desc">Initial ordering and relevance mode when visitors open this space.</p>
                 <div class="row">
                     <div class="col-sm-6">
@@ -149,7 +246,7 @@ if (empty($modelsSpacesSynonymsExpansion)) {
             </div>
 
             <div class="admin-section-card">
-                <h3 class="admin-section-title">Filtering presets</h3>
+                <h3 class="admin-section-title" id="space-filtering">Filtering presets</h3>
                 <p class="admin-section-desc">Default filters applied on entry. Visitors can still change them in Finder.</p>
 
                 <h4 class="admin-subsection-title">Work type &amp; availability</h4>
@@ -275,8 +372,8 @@ if (empty($modelsSpacesSynonymsExpansion)) {
             </div>
 
             <div class="admin-section-card">
-                <h3 class="admin-section-title">Annotations</h3>
-                <p class="admin-section-desc">Graph-backed enrichment types, facet behaviour, and optional synonym expansion for this space.</p>
+                <h3 class="admin-section-title" id="space-annotations">Annotations</h3>
+                <p class="admin-section-desc">Graph-backed enrichment types and facet behaviour for this space.</p>
 
                 <h4 class="admin-subsection-title">Filter visibility</h4>
                 <p class="admin-section-desc">“Show annotations filter” reveals the UI; “Enable annotations filter” lets visitors use it.</p>
@@ -320,6 +417,7 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                     'min' => 0,
                     'insertButton' => '.add-item',
                     'deleteButton' => '.remove-item',
+                    'insertPosition' => 'top',
                     'model' => $modelsSpacesAnnotations[0],
                     'formId' => 'space-form',
                     'formFields' => [
@@ -342,29 +440,49 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                         <p class="admin-section-desc" style="margin: 4px 0 0;">Define enrichment types (e.g. Disease) and how they map to the graph.</p>
                     </div>
                     <button type="button" class="add-item btn btn-success btn-sm">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add type
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add annotation type
                     </button>
                 </div>
                 <div class="container-items">
                     <?php foreach ($modelsSpacesAnnotations as $i => $modelSpacesAnnotations): ?>
                         <div class="item panel panel-default admin-dynamic-item">
-                            <div class="panel-heading panel-heading-unset">
-                                <div class="pull-right">
-                                    <button type="button" class="remove-item btn btn-danger btn-xs" title="Remove annotation type">
-                                        <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-                                    </button>
-                                </div>
-                                <div class="clearfix"></div>
-                            </div>
-                            <div class="panel-body">
+                            <div class="panel-heading panel-heading-unset admin-annotation-item-header">
                                 <?php
                                 if (! $modelSpacesAnnotations->isNewRecord) {
                                     echo Html::activeHiddenInput($modelSpacesAnnotations, "[{$i}]id");
                                 }
                                 ?>
+                                <div class="admin-annotation-item-header-main">
+                                    <?= $form->field($modelSpacesAnnotations, "[{$i}]name", [
+                                        'options' => ['class' => 'form-group admin-annotation-name-field'],
+                                    ])->textInput([
+                                        'maxlength' => true,
+                                        'class' => 'form-control input-sm',
+                                        'placeholder' => 'Name',
+                                    ])->label(false) ?>
+                                    <div class="admin-inline-checks admin-annotation-item-toggles">
+                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]enabled", [
+                                            'enableClientValidation' => false,
+                                            'options' => ['tag' => false],
+                                            'errorOptions' => ['tag' => 'span', 'class' => 'help-inline-block'],
+                                            'template' => "<div class=\"checkbox checkbox-custom checkbox-inline\">{input}\n{label}{error}</div>",
+                                        ])->checkbox([], false) ?>
+                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]enable_facet", [
+                                            'enableClientValidation' => false,
+                                            'options' => ['tag' => false],
+                                            'errorOptions' => ['tag' => 'span', 'class' => 'help-inline-block'],
+                                            'template' => "<div class=\"checkbox checkbox-custom checkbox-inline\">{input}\n{label}{error}</div>",
+                                        ])->checkbox([], false) ?>
+                                    </div>
+                                </div>
+                                <button type="button" class="remove-item btn btn-danger btn-xs" title="Remove annotation type">
+                                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <div class="panel-body">
                                 <div class="row parent-color-annotation">
                                     <div class="col-sm-6">
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]name")->textInput(['maxlength' => true, 'class' => 'form-control']) ?>
+                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]display_name_plural")->textInput(['maxlength' => true, 'class' => 'form-control']) ?>
                                     </div>
                                     <div class="col-sm-4">
                                         <?= $form->field($modelSpacesAnnotations, "[{$i}]color")->textInput(['maxlength' => true, 'class' => 'form-control color-annotation']) ?>
@@ -377,32 +495,7 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                                 </div>
                                 <div class="row">
                                     <div class="col-xs-12">
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]display_name_plural")->textInput(['maxlength' => true, 'class' => 'form-control']) ?>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-xs-12">
                                         <?= $form->field($modelSpacesAnnotations, "[{$i}]description")->textArea(['maxlength' => true, 'class' => 'form-control', 'style' => 'resize: vertical;']) ?>
-                                    </div>
-                                </div>
-                                <p class="admin-section-desc">
-                                    <i class="fa fa-info-circle" aria-hidden="true"></i>
-                                    Graph entity fields are optional. If any of Graph entity, identifier, or label is missing, “Show all relevant works” is hidden in popovers.
-                                </p>
-                                <div class="row">
-                                    <div class="col-xs-4">
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity")->textInput(['maxlength' => true, 'class' => 'form-control'])->hint('Entity type in graph DB (e.g. Disease)') ?>
-                                    </div>
-                                    <div class="col-xs-4">
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity_identifier")->textInput(['maxlength' => true, 'class' => 'form-control'])->hint('Identifier field (e.g. id)') ?>
-                                    </div>
-                                    <div class="col-xs-4">
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity_label")->textInput(['maxlength' => true, 'class' => 'form-control'])->hint('Display label field (e.g. name)') ?>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-xs-12">
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]metadata_fields")->textInput(['maxlength' => 500, 'class' => 'form-control'])->hint('Comma-separated fields to show; empty = all fields') ?>
                                     </div>
                                 </div>
                                 <div class="row">
@@ -442,20 +535,97 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                                         ?>
                                     </div>
                                 </div>
-                                <div class="row">
-                                    <div class="col-xs-12 admin-inline-checks">
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]enabled", [
+                                <?php
+                                if ($modelSpacesAnnotations->graph_mapping_enabled === null || $modelSpacesAnnotations->graph_mapping_enabled === '') {
+                                    $modelSpacesAnnotations->graph_mapping_enabled = $modelSpacesAnnotations->hasAnyGraphMappingValue() ? 1 : 0;
+                                }
+                                $graphMappingOn = (int) $modelSpacesAnnotations->graph_mapping_enabled === 1;
+                                ?>
+                                <div class="admin-graph-mapping js-graph-mapping <?= $graphMappingOn ? '' : 'is-disabled' ?>">
+                                    <div class="admin-graph-mapping-header">
+                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_mapping_enabled", [
                                             'enableClientValidation' => false,
                                             'options' => ['tag' => false],
                                             'errorOptions' => ['tag' => 'span', 'class' => 'help-inline-block'],
                                             'template' => "<div class=\"checkbox checkbox-custom checkbox-inline\">{input}\n{label}{error}</div>",
-                                        ])->checkbox([], false) ?>
-                                        <?= $form->field($modelSpacesAnnotations, "[{$i}]enable_facet", [
-                                            'enableClientValidation' => false,
-                                            'options' => ['tag' => false],
-                                            'errorOptions' => ['tag' => 'span', 'class' => 'help-inline-block'],
-                                            'template' => "<div class=\"checkbox checkbox-custom checkbox-inline\">{input}\n{label}{error}</div>",
-                                        ])->checkbox([], false) ?>
+                                        ])->checkbox([
+                                            'class' => 'js-graph-mapping-enabled',
+                                            'value' => 1,
+                                            'uncheck' => 0,
+                                        ], false) ?>
+                                        <p class="admin-section-desc" style="margin: 6px 0 0;">
+                                            When enabled, entity, identifier, and label are required and “Show all relevant works” can appear in popovers.
+                                        </p>
+                                    </div>
+                                    <div class="row js-graph-entity-fields admin-graph-mapping-body">
+                                        <div class="col-xs-4">
+                                            <?php
+                                            $entityChoices = $ensureSelectOption($graphEntityOptions, $modelSpacesAnnotations->graph_entity);
+                                            ?>
+                                            <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity")
+                                                ->dropDownList($entityChoices, [
+                                                    'class' => 'form-control js-graph-entity',
+                                                    'prompt' => 'Select entity…',
+                                                    'disabled' => ! $graphMappingOn,
+                                                ])
+                                                ->hint('Entity type / label in the graph DB') ?>
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <?php
+                                            $entityKey = (string) $modelSpacesAnnotations->graph_entity;
+                                            $propertyChoices = $ensureSelectOption(
+                                                $graphEntityPropertiesByLabel[$entityKey] ?? [],
+                                                $modelSpacesAnnotations->graph_entity_identifier
+                                            );
+                                            ?>
+                                            <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity_identifier")
+                                                ->dropDownList($propertyChoices, [
+                                                    'class' => 'form-control js-graph-entity-property js-graph-entity-identifier',
+                                                    'prompt' => 'Select identifier…',
+                                                    'disabled' => ! $graphMappingOn,
+                                                ])
+                                                ->hint('Property used as id (e.g. id)') ?>
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <?php
+                                            $labelChoices = $ensureSelectOption(
+                                                $graphEntityPropertiesByLabel[$entityKey] ?? [],
+                                                $modelSpacesAnnotations->graph_entity_label
+                                            );
+                                            ?>
+                                            <?= $form->field($modelSpacesAnnotations, "[{$i}]graph_entity_label")
+                                                ->dropDownList($labelChoices, [
+                                                    'class' => 'form-control js-graph-entity-property js-graph-entity-label',
+                                                    'prompt' => 'Select label…',
+                                                    'disabled' => ! $graphMappingOn,
+                                                ])
+                                                ->hint('Property used as display name (e.g. name)') ?>
+                                        </div>
+                                        <div class="col-xs-12">
+                                            <?php
+                                            $metadataStored = $modelSpacesAnnotations->metadata_fields;
+                                            $selectedMetadata = array_values(array_filter(array_map('trim', explode(',', (string) $metadataStored))));
+                                            $metadataChoices = $graphEntityPropertiesByLabel[$entityKey] ?? [];
+
+                                            foreach ($selectedMetadata as $metadataField) {
+                                                $metadataChoices = $ensureSelectOption($metadataChoices, $metadataField);
+                                            }
+
+                                            // Active multi-select needs an array selection for option highlighting.
+                                            $modelSpacesAnnotations->metadata_fields = $selectedMetadata;
+                                            echo $form->field($modelSpacesAnnotations, "[{$i}]metadata_fields", [
+                                                'enableClientValidation' => false,
+                                            ])
+                                                ->dropDownList($metadataChoices, [
+                                                    'class' => 'form-control js-graph-entity-property js-graph-metadata-fields',
+                                                    'multiple' => true,
+                                                    'data-placeholder' => 'Select metadata fields…',
+                                                    'disabled' => ! $graphMappingOn,
+                                                ])
+                                                ->hint('Properties shown in the annotation popover; empty = all fields');
+                                            $modelSpacesAnnotations->metadata_fields = $metadataStored;
+                                            ?>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -463,6 +633,11 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                     <?php endforeach; ?>
                 </div>
                 <?php DynamicFormWidget::end(); ?>
+            </div>
+
+            <div class="admin-section-card">
+                <h3 class="admin-section-title" id="space-synonyms">Synonym expansion</h3>
+                <p class="admin-section-desc">Optional graph lookups that expand search query terms (e.g. disease synonyms). Uses the same annotation / graph databases as above.</p>
 
                 <?php
                 DynamicFormWidget::begin([
@@ -473,6 +648,7 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                     'min' => 0,
                     'insertButton' => '.add-item-synonyms',
                     'deleteButton' => '.remove-item-synonyms',
+                    'insertPosition' => 'top',
                     'model' => $modelsSpacesSynonymsExpansion[0],
                     'formId' => 'space-form',
                     'formFields' => [
@@ -484,10 +660,10 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                     ],
                 ]);
                 ?>
-                <div class="admin-dynamic-header" style="margin-top: 22px;">
+                <div class="admin-dynamic-header">
                     <div>
-                        <h4 class="admin-subsection-title" style="margin: 0;">Synonym expansion</h4>
-                        <p class="admin-section-desc" style="margin: 4px 0 0;">Optional graph lookups that expand query terms (e.g. disease synonyms).</p>
+                        <h4 class="admin-subsection-title" style="margin: 0;">Expansions</h4>
+                        <p class="admin-section-desc" style="margin: 4px 0 0;">Each row matches a query term to a graph entity property and returns synonyms.</p>
                     </div>
                     <button type="button" class="add-item-synonyms btn btn-success btn-sm">
                         <i class="fa-solid fa-plus" aria-hidden="true"></i> Add expansion
@@ -515,15 +691,46 @@ if (empty($modelsSpacesSynonymsExpansion)) {
                                         <?= $form->field($modelSpacesSynonymsExpansion, "[{$i}]display_name")->textInput(['maxlength' => true, 'class' => 'form-control'])->hint('Label shown in the UI (e.g. Disease)') ?>
                                     </div>
                                 </div>
-                                <div class="row">
+                                <div class="row js-graph-entity-fields">
                                     <div class="col-xs-4">
-                                        <?= $form->field($modelSpacesSynonymsExpansion, "[{$i}]graph_entity")->textInput(['maxlength' => true, 'class' => 'form-control'])->hint('Entity type in graph DB') ?>
+                                        <?php
+                                        $synEntityChoices = $ensureSelectOption($graphEntityOptions, $modelSpacesSynonymsExpansion->graph_entity);
+                                        ?>
+                                        <?= $form->field($modelSpacesSynonymsExpansion, "[{$i}]graph_entity")
+                                            ->dropDownList($synEntityChoices, [
+                                                'class' => 'form-control js-graph-entity',
+                                                'prompt' => 'Select entity…',
+                                            ])
+                                            ->hint('Entity type / label in the graph DB') ?>
                                     </div>
                                     <div class="col-xs-4">
-                                        <?= $form->field($modelSpacesSynonymsExpansion, "[{$i}]graph_entity_label")->textInput(['maxlength' => true, 'class' => 'form-control'])->hint('Field to match against (e.g. name)') ?>
+                                        <?php
+                                        $synEntityKey = (string) $modelSpacesSynonymsExpansion->graph_entity;
+                                        $synLabelChoices = $ensureSelectOption(
+                                            $graphEntityPropertiesByLabel[$synEntityKey] ?? [],
+                                            $modelSpacesSynonymsExpansion->graph_entity_label
+                                        );
+                                        ?>
+                                        <?= $form->field($modelSpacesSynonymsExpansion, "[{$i}]graph_entity_label")
+                                            ->dropDownList($synLabelChoices, [
+                                                'class' => 'form-control js-graph-entity-property js-graph-entity-label',
+                                                'prompt' => 'Select match field…',
+                                            ])
+                                            ->hint('Property matched against the query term (e.g. name)') ?>
                                     </div>
                                     <div class="col-xs-4">
-                                        <?= $form->field($modelSpacesSynonymsExpansion, "[{$i}]expansion_field")->textInput(['maxlength' => 255, 'class' => 'form-control'])->hint('Field to return (e.g. synonyms)') ?>
+                                        <?php
+                                        $synExpansionChoices = $ensureSelectOption(
+                                            $graphEntityPropertiesByLabel[$synEntityKey] ?? [],
+                                            $modelSpacesSynonymsExpansion->expansion_field
+                                        );
+                                        ?>
+                                        <?= $form->field($modelSpacesSynonymsExpansion, "[{$i}]expansion_field")
+                                            ->dropDownList($synExpansionChoices, [
+                                                'class' => 'form-control js-graph-entity-property js-graph-expansion-field',
+                                                'prompt' => 'Select expansion field…',
+                                            ])
+                                            ->hint('Property returned as synonyms (e.g. synonyms)') ?>
                                     </div>
                                 </div>
                                 <div class="row">
@@ -544,7 +751,7 @@ if (empty($modelsSpacesSynonymsExpansion)) {
             </div>
 
             <div class="admin-section-card">
-                <h3 class="admin-section-title">Evaluation</h3>
+                <h3 class="admin-section-title" id="space-evaluation">Evaluation</h3>
                 <p class="admin-section-desc">Optional feedback controls for assessing search results and annotations.</p>
 
                 <div class="admin-switch-row">
@@ -595,6 +802,8 @@ if (empty($modelsSpacesSynonymsExpansion)) {
             </div>
 
             <?php ActiveForm::end(); ?>
+                </div>
+            </div>
 </div>
 
 <?= PubmedTypesModal::widget([

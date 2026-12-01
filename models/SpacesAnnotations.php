@@ -25,6 +25,13 @@ use yii\helpers\ArrayHelper;
  * @property Spaces $spaces
  */
 class SpacesAnnotations extends \yii\db\ActiveRecord {
+    /**
+     * UI / validation flag: when enabled, graph entity + identifier + label are required.
+     * Not stored in the database.
+     * @var bool|int|string|null
+     */
+    public $graph_mapping_enabled;
+
     public static function tableName() {
         return 'spaces_annotations';
     }
@@ -37,9 +44,13 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             [['query'], 'required'],
             [['query', 'description'], 'string'],
             [['name', 'display_name_plural', 'graph_entity', 'graph_entity_identifier', 'graph_entity_label'], 'string', 'max' => 255],
+            [['graph_mapping_enabled'], 'boolean'],
+            [['graph_mapping_enabled'], 'default', 'value' => 0],
+            [['graph_entity', 'graph_entity_identifier', 'graph_entity_label'], 'required', 'when' => static function ($model) {
+                return (int) $model->graph_mapping_enabled === 1;
+            }],
+            // Multiselect posts an array; normalize in beforeValidate() before string checks.
             [['metadata_fields'], 'string', 'max' => 500],
-            // graph_entity, graph_entity_identifier, and graph_entity_label are optional
-            // If not provided, the annotation details page and "Show all relevant works" link will be disabled
             [['color'], 'string', 'max' => 7], // Hex color codes are 7 characters long including the '#'
             [['color'], 'match', 'pattern' => '/^#[0-9a-fA-F]{6}$/'], // Validate as a hexadecimal color code
             [['enabled'], 'boolean'],
@@ -47,6 +58,49 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             [['enable_facet'], 'boolean'],
             [['enable_facet'], 'default', 'value' => 0],
         ];
+    }
+
+    public function afterFind() {
+        parent::afterFind();
+        $this->graph_mapping_enabled = $this->hasAnyGraphMappingValue() ? 1 : 0;
+    }
+
+    public function beforeValidate() {
+        $this->normalizeMetadataFields();
+
+        if ((int) $this->graph_mapping_enabled !== 1) {
+            $this->graph_entity = null;
+            $this->graph_entity_identifier = null;
+            $this->graph_entity_label = null;
+            $this->metadata_fields = null;
+            $this->graph_mapping_enabled = 0;
+        }
+
+        return parent::beforeValidate();
+    }
+
+    /**
+     * Multiselect posts metadata_fields as an array; persist as comma-separated string.
+     */
+    public function normalizeMetadataFields(): void {
+        if (! is_array($this->metadata_fields)) {
+            return;
+        }
+
+        $value = implode(',', array_filter(array_map('trim', $this->metadata_fields), static function ($item) {
+            return $item !== '';
+        }));
+        $this->metadata_fields = $value === '' ? null : $value;
+    }
+
+    /**
+     * Whether any graph-mapping value is currently set (used to initialize the UI toggle).
+     */
+    public function hasAnyGraphMappingValue(): bool {
+        return ! empty($this->graph_entity)
+            || ! empty($this->graph_entity_identifier)
+            || ! empty($this->graph_entity_label)
+            || ! empty($this->metadata_fields);
     }
 
     public function attributeLabels() {
@@ -62,6 +116,7 @@ class SpacesAnnotations extends \yii\db\ActiveRecord {
             'graph_entity_identifier' => 'Graph entity identifier',
             'graph_entity_label' => 'Graph entity label',
             'metadata_fields' => 'Metadata fields',
+            'graph_mapping_enabled' => 'Map to graph entity',
             'enabled' => 'Enabled',
             'enable_facet' => 'Enable facet',
         ];

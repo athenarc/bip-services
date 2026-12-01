@@ -28,6 +28,7 @@ use app\models\ProfileTemplateCategories;
 use app\models\ProfileTemplateFeedback;
 use app\models\Researcher;
 use app\models\Scholar;
+use app\models\GraphSchema;
 use app\models\Spaces;
 use app\models\SpacesAnnotations;
 use app\models\SpacesSynonymsExpansion;
@@ -35,6 +36,7 @@ use app\models\Templates;
 use app\models\User;
 use app\models\UserSearch;
 use Yii;
+use yii\base\InvalidArgumentException;
 use yii\base\Model;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -384,6 +386,62 @@ class AdminController extends BaseController {
         Yii::$app->session->setFlash('success', 'Space deleted.');
 
         return $this->redirect(['spaces']);
+    }
+
+    /**
+     * JSON: graph entity labels for the selected annotation DB / graph system.
+     */
+    public function actionGraphEntities() {
+        return $this->asJson($this->graphSchemaListResponse(static function (string $annotationDb, string $graphDbSystem, string $q) {
+            return GraphSchema::listEntities($annotationDb, $graphDbSystem, $q);
+        }));
+    }
+
+    /**
+     * JSON: property keys for a graph entity label (identifier / label dropdowns).
+     */
+    public function actionGraphEntityProperties() {
+        $entity = trim((string) Yii::$app->request->get('entity', ''));
+
+        if ($entity === '') {
+            return $this->asJson(['success' => false, 'message' => 'Graph entity is required.', 'results' => []]);
+        }
+
+        return $this->asJson($this->graphSchemaListResponse(static function (string $annotationDb, string $graphDbSystem, string $q) use ($entity) {
+            return GraphSchema::listEntityProperties($annotationDb, $graphDbSystem, $entity, $q);
+        }));
+    }
+
+    /**
+     * @param callable(string,string,string):string[] $fetcher
+     * @return array{success: bool, message?: string, results: array<int, array{id: string, text: string}>}
+     */
+    private function graphSchemaListResponse(callable $fetcher): array {
+        $annotationDb = (string) Yii::$app->request->get('annotation_db', '');
+        $graphDbSystem = (string) Yii::$app->request->get('graph_db_system', '');
+        $q = (string) Yii::$app->request->get('q', Yii::$app->request->get('term', ''));
+
+        try {
+            $values = $fetcher($annotationDb, $graphDbSystem, $q);
+        } catch (InvalidArgumentException $e) {
+            return ['success' => false, 'message' => $e->getMessage(), 'results' => []];
+        } catch (\Throwable $e) {
+            Yii::warning('Graph schema lookup failed: ' . $e->getMessage(), __METHOD__);
+
+            return [
+                'success' => false,
+                'message' => 'Could not load options from the graph database.',
+                'results' => [],
+            ];
+        }
+
+        $results = [];
+
+        foreach ($values as $value) {
+            $results[] = ['id' => $value, 'text' => $value];
+        }
+
+        return ['success' => true, 'results' => $results];
     }
 
     /**
