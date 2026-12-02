@@ -1059,6 +1059,16 @@
     cursor: wait;
 }
 
+.finder-show-more-loading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.finder-show-more-loading .bip-loading.is-visible {
+    display: inline-flex;
+}
+
 .finder-show-more-row .finder-page-size-select {
     height: 38px;
     margin: 0;

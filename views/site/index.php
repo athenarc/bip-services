@@ -335,8 +335,15 @@ if ($in_space) {
                                                         data-total-count="<?= (int) $finderTotalCount ?>"
                                                         data-url="<?= Html::encode(Url::to(['site/ajax-finder-results'])) ?>">
                                                     <span class="finder-show-more-label">Show more</span>
-                                                    <span class="finder-show-more-loading" style="display:none;">
-                                                        <i class="fa fa-spinner fa-pulse" aria-hidden="true"></i> Loading…
+                                                    <span class="finder-show-more-loading" style="display:none;" aria-live="polite">
+                                                        <?= $this->render('//common/_bip_loading', [
+                                                            'embed' => true,
+                                                            'compact' => true,
+                                                            'hidden' => false,
+                                                            'extraClass' => 'bip-loading--inline',
+                                                            'title' => 'Loading…',
+                                                            'subtitle' => false,
+                                                        ]) ?>
                                                     </span>
                                                 </button>
                                             <?php endif; ?>

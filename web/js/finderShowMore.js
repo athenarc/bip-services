@@ -37,7 +37,12 @@
     function setLoading($btn, loading) {
         $btn.prop('disabled', loading);
         $btn.find('.finder-show-more-label').toggle(!loading);
-        $btn.find('.finder-show-more-loading').toggle(loading);
+        const $loading = $btn.find('.finder-show-more-loading');
+        if (loading) {
+            $loading.css('display', 'inline-flex');
+        } else {
+            $loading.hide();
+        }
     }
 
     function appendPaperIds(ids) {

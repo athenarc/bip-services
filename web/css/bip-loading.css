@@ -33,6 +33,29 @@
     font-size: 13px;
 }
 
+/* Inline (e.g. Finder Show more button) */
+.bip-loading.bip-loading--inline {
+    flex-direction: row;
+    gap: 8px;
+    width: auto;
+    padding: 0;
+    margin: 0;
+}
+
+.bip-loading.bip-loading--inline .bip-loading-copy {
+    max-width: none;
+}
+
+.bip-loading.bip-loading--inline .bip-loading-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: inherit;
+}
+
+.bip-loading.bip-loading--inline .bip-loading-mark--dots {
+    height: auto;
+}
+
 .bip-loading-copy {
     max-width: 280px;
 }
