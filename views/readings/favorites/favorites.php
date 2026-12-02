@@ -164,10 +164,12 @@ $this->registerCssFile('@web/css/full-screen.css');
                     'clientOptions' => ['backdrop' => 'static', 'keyboard' => false]
                 ]);
 
-    echo '
-        <span id="loading-notes-message" style = "display:none;">
-            <center><i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i><br/><br/>
-            Loading (it may take a couple of seconds)...</center>
-        </span> ';
+    echo $this->render('//common/_bip_loading', [
+        'id' => 'loading-notes-message',
+        'embed' => true,
+        'hidden' => true,
+        'title' => 'Loading notes',
+        'subtitle' => false,
+    ]);
     Modal::end();
 ?>

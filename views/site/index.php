@@ -168,10 +168,11 @@ if ($in_space) {
             </div>
         </div>
 
-        <div id="loading_results" class="finder-landing-loading">
-            <i class="fa fa-spinner fa-pulse fa-3x fa-fw" aria-hidden="true"></i>
-            <div>Loading results (it may take a couple of seconds)...</div>
-        </div>
+        <?= $this->render('//common/_bip_loading', [
+            'id' => 'loading_results',
+            'extraClass' => 'finder-landing-loading',
+            'title' => 'Searching the literature',
+        ]) ?>
     </div><!-- /.jumbotron -->
     <?php endif; ?>
 
@@ -302,10 +303,10 @@ if ($in_space) {
                         </div>
 
                         <div class="finder-results-list-section">
-                            <div id="loading_results">
-                                <i class="fa fa-spinner fa-pulse fa-3x fa-fw" aria-hidden="true"></i>
-                                <div>Loading results (it may take a couple of seconds)...</div>
-                            </div>
+                            <?= $this->render('//common/_bip_loading', [
+                                'id' => 'loading_results',
+                                'title' => 'Searching the literature',
+                            ]) ?>
 
                             <?php if (! empty($results['rows'])): ?>
                                 <div id="results_tbl" class="row">
@@ -334,8 +335,15 @@ if ($in_space) {
                                                         data-total-count="<?= (int) $finderTotalCount ?>"
                                                         data-url="<?= Html::encode(Url::to(['site/ajax-finder-results'])) ?>">
                                                     <span class="finder-show-more-label">Show more</span>
-                                                    <span class="finder-show-more-loading" style="display:none;">
-                                                        <i class="fa fa-spinner fa-pulse" aria-hidden="true"></i> Loading…
+                                                    <span class="finder-show-more-loading" style="display:none;" aria-live="polite">
+                                                        <?= $this->render('//common/_bip_loading', [
+                                                            'embed' => true,
+                                                            'compact' => true,
+                                                            'hidden' => false,
+                                                            'extraClass' => 'bip-loading--inline',
+                                                            'title' => 'Loading…',
+                                                            'subtitle' => false,
+                                                        ]) ?>
                                                     </span>
                                                 </button>
                                             <?php endif; ?>

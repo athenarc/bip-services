@@ -6,10 +6,14 @@
                 <h4 class="modal-title"><span id="<?= $id ?>-title"></span></h4>
             </div>
             <div class="modal-body">
-                <span id="<?= $id ?>-contents">
-                  <center><i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i><br/><br/>
-                  <?= \yii\helpers\Html::encode($loadingMessage ?? 'Loading (it may take a couple of seconds)...') ?></center>
-                </span>
+                <?= $this->render('//common/_bip_loading', [
+                    'id' => $id . '-loading',
+                    'embed' => true,
+                    'hidden' => false,
+                    'title' => $loadingMessage ?? 'Loading',
+                    'subtitle' => false,
+                ]) ?>
+                <div id="<?= $id ?>-contents" style="display: none;"></div>
             </div>
             <?php if (! empty($enableCopy)): ?>
                 <div id="<?= $id ?>-copy-wrapper" class="modal-footer" style="display: none;">

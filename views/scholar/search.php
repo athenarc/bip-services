@@ -81,10 +81,10 @@ $pagerOptions = [
                 </div>
 
                 <div class="finder-results-meta">
-                    <div id="loading_results">
-                        <i class="fa fa-spinner fa-pulse fa-3x fa-fw" aria-hidden="true"></i> <br/><br/>
-                        Loading results (it may take a couple of seconds)...
-                    </div>
+                    <?= $this->render('//common/_bip_loading', [
+                        'id' => 'loading_results',
+                        'title' => 'Searching profiles',
+                    ]) ?>
 
                     <?php if ($hasResults): ?>
                         <div class="works-list-header-wrap">

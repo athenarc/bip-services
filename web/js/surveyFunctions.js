@@ -46,7 +46,7 @@ function isHighlighted(row_id) {
 function showLoading() {
     $('#results_set').hide();
     $('#results_hdr').hide();
-    $('#loading_results').show();
+    $('#loading_results').addClass('is-visible');
     $('form#survey-form').hide();
 }
 

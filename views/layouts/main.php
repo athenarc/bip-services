@@ -189,6 +189,17 @@ require_once(Yii::$app->basePath . DIRECTORY_SEPARATOR . 'views' . DIRECTORY_SEP
 </footer>
 
 
+<div id="dialog" style="display: none;">
+    <?= $this->render('//common/_bip_loading', [
+        'id' => 'dialog-loading',
+        'embed' => true,
+        'hidden' => false,
+        'title' => 'Loading',
+        'subtitle' => false,
+    ]) ?>
+    <div id="dialog-contents"></div>
+</div>
+
 <?php $this->endBody() ?>
 </body>
 </html>

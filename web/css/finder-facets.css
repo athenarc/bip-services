@@ -136,18 +136,10 @@
     min-width: 0;
 }
 
-/* Center loading spinner/message (landing + results) */
+/* Finder-specific spacing around the shared BIP loading indicator */
 #finder #loading_results,
 .site-index .finder-landing-loading {
-    display: none;
-    width: 100%;
-    text-align: center;
     padding: 56px 16px 40px;
-}
-
-#finder #loading_results > div,
-.site-index .finder-landing-loading > div {
-    margin-top: 10px;
 }
 
 /* Jumbotron is hero + search only — kill Bootstrap bottom padding/margins */
@@ -1065,6 +1057,16 @@
 .finder-show-more-btn:disabled {
     opacity: 0.75;
     cursor: wait;
+}
+
+.finder-show-more-loading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.finder-show-more-loading .bip-loading.is-visible {
+    display: inline-flex;
 }
 
 .finder-show-more-row .finder-page-size-select {

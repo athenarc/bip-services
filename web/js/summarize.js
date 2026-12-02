@@ -112,7 +112,7 @@ $(document).ready(function () {
             $summaryText.hide();
             $regenerateBox.hide();
             $summaryUsageInfo.hide();
-            $summaryLoading.show();
+            $summaryLoading.addClass('is-visible');
 
             const requestPayload = {
                 paperIds,
@@ -131,7 +131,7 @@ $(document).ready(function () {
 
             $.post(`${appBaseUrl}/site/summarize`, requestPayload)
                 .done(response => {
-                    $summaryLoading.hide();
+                    $summaryLoading.removeClass('is-visible');
 
                     if (response.error) {
                         $summaryText.html(`<span class="text-danger">${response.error}</span>`).show();
@@ -161,7 +161,7 @@ $(document).ready(function () {
                     });
                 })
                 .fail(() => {
-                    $summaryLoading.hide();
+                    $summaryLoading.removeClass('is-visible');
                     $summaryText.html('Failed to generate summary.').show();
                 });
         }
