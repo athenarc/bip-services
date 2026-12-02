@@ -147,6 +147,34 @@
     border-radius: var(--bip-radius-panel, 10px);
 }
 
+/*
+ * Native select caret sits flush against the border; use a custom chevron
+ * with inset padding (same approach as Admin Filters).
+ */
+select.finder-ordering-select,
+#finder select.form-control,
+#readings select.form-control,
+#scholar-profile select.form-control,
+.scholar-search-page select.form-control {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding-right: 28px;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364748b' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 12px 8px;
+}
+
+select.finder-ordering-select::-ms-expand,
+#finder select.form-control::-ms-expand,
+#readings select.form-control::-ms-expand,
+#scholar-profile select.form-control::-ms-expand,
+.scholar-search-page select.form-control::-ms-expand {
+    display: none;
+}
+
 /* Library / Scholar search: extra space under the search box */
 .bip-service-search .bip-search-box {
     margin-bottom: 28px;
