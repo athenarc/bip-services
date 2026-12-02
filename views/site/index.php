@@ -168,10 +168,11 @@ if ($in_space) {
             </div>
         </div>
 
-        <div id="loading_results" class="finder-landing-loading">
-            <i class="fa fa-spinner fa-pulse fa-3x fa-fw" aria-hidden="true"></i>
-            <div>Loading results (it may take a couple of seconds)...</div>
-        </div>
+        <?= $this->render('//common/_bip_loading', [
+            'id' => 'loading_results',
+            'extraClass' => 'finder-landing-loading',
+            'title' => 'Searching the literature',
+        ]) ?>
     </div><!-- /.jumbotron -->
     <?php endif; ?>
 
@@ -302,10 +303,10 @@ if ($in_space) {
                         </div>
 
                         <div class="finder-results-list-section">
-                            <div id="loading_results">
-                                <i class="fa fa-spinner fa-pulse fa-3x fa-fw" aria-hidden="true"></i>
-                                <div>Loading results (it may take a couple of seconds)...</div>
-                            </div>
+                            <?= $this->render('//common/_bip_loading', [
+                                'id' => 'loading_results',
+                                'title' => 'Searching the literature',
+                            ]) ?>
 
                             <?php if (! empty($results['rows'])): ?>
                                 <div id="results_tbl" class="row">

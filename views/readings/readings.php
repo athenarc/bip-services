@@ -785,12 +785,10 @@ $renderFacetSection = static function (
                 </div>
             <?php endif; ?>
 
-    <div class='row'>
-        <div id="loading_results" class="col-md-offset-4 col-md-4 text-center">
-            <i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i> <br/><br/>
-            Loading publications (it may take a couple of seconds)...
-        </div>
-    </div>
+    <?= $this->render('//common/_bip_loading', [
+        'id' => 'loading_results',
+        'title' => 'Loading publications',
+    ]) ?>
     <?php if ($papers_num > 0): ?>
         <?php if (!empty($is_reordering)): ?>
             <div id="reading-list-reorder-banner" class="reading-list-reorder-banner">
@@ -977,11 +975,13 @@ $renderFacetSection = static function (
                     'clientOptions' => ['backdrop' => 'static', 'keyboard' => false]
                 ]);
 
-    echo '
-        <span id="loading-notes-message" style = "display:none;">
-            <center><i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i><br/><br/>
-            Loading (it may take a couple of seconds)...</center>
-        </span> ';
+    echo $this->render('//common/_bip_loading', [
+        'id' => 'loading-notes-message',
+        'embed' => true,
+        'hidden' => true,
+        'title' => 'Loading notes',
+        'subtitle' => false,
+    ]);
     Modal::end();
 ?>
 

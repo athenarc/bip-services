@@ -17,7 +17,7 @@ $(document).ready(() => {
             // Reset annotation type filter dropdown to 'all' on new search
             $('#annotation_type_filter').val('all');
 
-            $('#loading_results').show();
+            $('#loading_results').addClass('is-visible');
             return true;
         }
 

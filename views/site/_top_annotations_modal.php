@@ -13,7 +13,14 @@
                 </button>
             </div>
             <div class="modal-body">
-                Loading...
+                <?= $this->render('//common/_bip_loading', [
+                    'id' => 'top-annotations-loading',
+                    'embed' => true,
+                    'hidden' => true,
+                    'title' => 'Loading visualization data',
+                    'subtitle' => false,
+                ]) ?>
+                <div id="top-annotations-contents"></div>
             </div>
         </div>
     </div>

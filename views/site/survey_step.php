@@ -123,10 +123,10 @@ if ($session->has('no_results') && $session->get('no_results') == true) {
             <?php ActiveForm::end(); ?>     
 
             <div class='row'>
-    		<div id="loading_results">
-                <i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i> <br/><br/>
-                Loading results (it may take a couple of seconds)...
-    		</div>
+    		<?= $this->render('//common/_bip_loading', [
+                'id' => 'loading_results',
+                'title' => 'Searching the literature',
+            ]) ?>
             </div>
 
             <?php

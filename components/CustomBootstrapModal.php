@@ -27,14 +27,16 @@ class CustomBootstrapModal extends Widget {
         parent::init();
 
         $copyShow = $this->enableCopy ? 'true' : 'false';
-        $escapedLoadingMessage = addslashes(Html::encode($this->loadingMessage));
 
         $js_code = <<<JS
         $(document).on('show.bs.modal', '#{$this->id}', function(e) {
           let link = $(e.relatedTarget);
-          $(this).find("#{$this->id}-title").html(link.attr("modal-title"));
-          $(this).data('bibtex-filename', link.attr("data-bibtex-filename") || 'bibtex.bib');
-          $(this).find("#{$this->id}-copy-wrapper").hide();
+          const \$modal = $(this);
+          \$modal.find("#{$this->id}-title").html(link.attr("modal-title"));
+          \$modal.data('bibtex-filename', link.attr("data-bibtex-filename") || 'bibtex.bib');
+          \$modal.find("#{$this->id}-copy-wrapper").hide();
+          \$modal.find("#{$this->id}-contents").hide().empty();
+          \$modal.find("#{$this->id}-loading").addClass('is-visible');
 
           $.ajax({
             url: link.attr("href"),
@@ -43,22 +45,26 @@ class CustomBootstrapModal extends Widget {
                 result = "An error has occurred while fetching BibTex for this article";
               }
 
-              $(this).find("#{$this->id}-contents").html(result);
+              \$modal.find("#{$this->id}-loading").removeClass('is-visible');
+              \$modal.find("#{$this->id}-contents").html(result).show();
               if ({$copyShow}) {
-                $(this).find("#{$this->id}-copy-wrapper").show();
+                \$modal.find("#{$this->id}-copy-wrapper").show();
               }
               StartPopover();
             },
             error: () => {
-              $(this).find("#{$this->id}-contents").html("An error has occurred while fetching papers from the database, please try again");
-              $(this).find("#{$this->id}-copy-wrapper").hide();
+              \$modal.find("#{$this->id}-loading").removeClass('is-visible');
+              \$modal.find("#{$this->id}-contents").html("An error has occurred while fetching papers from the database, please try again").show();
+              \$modal.find("#{$this->id}-copy-wrapper").hide();
             }
           });
         });
 
         $(document).on('hidden.bs.modal', '#{$this->id}', function(e) {
-          $(this).find("#{$this->id}-contents").html("<center><i class=\\"fa fa-spinner fa-pulse fa-3x fa-fw\\"></i><br/><br/>{$escapedLoadingMessage}</center>");
-          $(this).find("#{$this->id}-copy-wrapper").hide();
+          const \$modal = $(this);
+          \$modal.find("#{$this->id}-contents").hide().empty();
+          \$modal.find("#{$this->id}-loading").addClass('is-visible');
+          \$modal.find("#{$this->id}-copy-wrapper").hide();
         });
 JS;
 

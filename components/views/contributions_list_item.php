@@ -67,12 +67,10 @@ if ($canShowSummaryButton) {
     </div>
 <?php endif; ?>
 
-<div class='row'>
-    <div id="loading_results" class="col-md-offset-4 col-md-4 text-center">
-        <i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i> <br/><br/>
-        Loading publications (it may take a couple of seconds)...
-    </div>
-</div>
+<?= $this->render('//common/_bip_loading', [
+    'id' => 'loading_results',
+    'title' => 'Loading publications',
+]) ?>
 
 <div id="publications">
     <?php
@@ -225,13 +223,14 @@ if ($canShowSummaryButton) {
                         </div>
                     </div>
 
-                    <div
-                        class="text-center summary-loading-centered summaryLoading"
-                        id="summaryLoading-<?= $list_id ?>"
-                        data-list-id="<?= $list_id ?>"
-                    >
-                        <i class="fa fa-spinner fa-spin"></i> Generating summary...
-                    </div>
+                    <?= $this->render('//common/_bip_loading', [
+                        'id' => 'summaryLoading-' . $list_id,
+                        'extraClass' => 'summary-loading-centered summaryLoading',
+                        'title' => 'Generating summary',
+                        'subtitle' => false,
+                        'compact' => true,
+                        'hidden' => true,
+                    ]) ?>
 
                     <div
                         class="summaryText"

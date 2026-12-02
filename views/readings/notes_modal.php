@@ -77,10 +77,13 @@ $can_edit = $can_edit ?? true;
 
     <div class="modal-body">
         <!-- temporary message during tinymce initiation -->
-        <span id="loading-notes-message">
-                  <center><i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i><br/><br/>
-                  Loading (it may take a couple of seconds)...</center>
-        </span>
+        <?= $this->render('//common/_bip_loading', [
+            'id' => 'loading-notes-message',
+            'embed' => true,
+            'hidden' => false,
+            'title' => 'Loading notes',
+            'subtitle' => false,
+        ]) ?>
         <?php if ($is_list_note && ! empty($lock_holder)): ?>
             <div class="alert alert-warning list-note-lock-alert" role="status">
                 <i class="fa-solid fa-lock" aria-hidden="true"></i>

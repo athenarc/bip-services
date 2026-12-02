@@ -1,21 +1,27 @@
 /*
- * Initialise DIALOG div
+ * Initialise DIALOG div (loader + contents already in layouts/main.php).
  */
 $(document).ready(() => {
-    $('#dialog').dialog(
-        {
-            autoOpen: false,
-            open: function () {
-                const closeBtn = $('.ui-dialog-titlebar-close');
-                closeBtn.append('<span class="ui-button-icon-primary ui-icon ui-icon-closethick"></span>');
-                $('#dialog').append('<i class="fa fa-spinner fa-pulse fa-3x fa-fw"></i>');
-            },
-            close: function () {
-                const closeBtn = $('.ui-dialog-titlebar-close');
-                closeBtn.children('span.ui-button-icon-primary').remove();
-                $('#dialog').empty();
-                $('#dialog').css({ 'text-align': 'center' });
-            },
-        // dialogClass: 'success-dialog',
-        }).prev('.ui-dialog-titlebar').css({ 'background': '#5cb85c', 'color': 'white', 'font-size': 'small' });
+    const $dialog = $('#dialog');
+    if (!$dialog.length) {
+        return;
+    }
+
+    $dialog.dialog({
+        autoOpen: false,
+        open: function () {
+            const closeBtn = $('.ui-dialog-titlebar-close');
+            closeBtn.append('<span class="ui-button-icon-primary ui-icon ui-icon-closethick"></span>');
+            $('#dialog-contents').hide().empty();
+            $('#dialog-loading').addClass('is-visible');
+            $dialog.css({ 'text-align': 'center' });
+        },
+        close: function () {
+            const closeBtn = $('.ui-dialog-titlebar-close');
+            closeBtn.children('span.ui-button-icon-primary').remove();
+            $('#dialog-contents').hide().empty();
+            $('#dialog-loading').addClass('is-visible');
+            $dialog.css({ 'text-align': 'center' });
+        },
+    }).prev('.ui-dialog-titlebar').css({ 'background': '#5cb85c', 'color': 'white', 'font-size': 'small' });
 });

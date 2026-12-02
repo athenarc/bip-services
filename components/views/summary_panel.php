@@ -24,9 +24,15 @@ $isModal = $mode === 'modal';
             <div class="modal-body">
                 <div id="summary_panel" class="summary_panel summary-panel--modal">
                     <div id="summaryContent" class="grey-text">
-                        <div id="summaryLoading" class="text-center summary-loading-centered">
-                            <i class="fa fa-spinner fa-spin"></i> Generating summary...
-                        </div>
+                        <?= $this->render('//common/_bip_loading', [
+                            'id' => 'summaryLoading',
+                            'extraClass' => 'summary-loading-centered',
+                            'title' => 'Generating summary',
+                            'subtitle' => false,
+                            'compact' => true,
+                            'embed' => true,
+                            'hidden' => false,
+                        ]) ?>
 
                         <div id="summaryText" class="summary-preview-box" style="display: none;"></div>
                         <div id="summary-usage-info" class="summary-usage-info"></div>
@@ -105,9 +111,14 @@ $isModal = $mode === 'modal';
                         </div>
                     </div>
 
-                    <div id="summaryLoading" class="text-center summary-loading-centered">
-                        <i class="fa fa-spinner fa-spin"></i> Generating summary...
-                    </div>
+                    <?= $this->render('//common/_bip_loading', [
+                        'id' => 'summaryLoading',
+                        'extraClass' => 'summary-loading-centered',
+                        'title' => 'Generating summary',
+                        'subtitle' => false,
+                        'compact' => true,
+                        'hidden' => true,
+                    ]) ?>
 
                     <div id="summaryText" style="text-align: justify; display: none;"></div>
                     <div id="summary-usage-info" class="summary-usage-info"></div>

@@ -18,10 +18,6 @@ $(document).ready(() => {
         return queryString;
     }
 
-    function loadingHtml() {
-        return '<div class="text-center" style="padding: 30px;"><i class="fa fa-spinner fa-spin fa-2x grey-text"></i><p class="grey-text" style="margin-top: 15px;">Loading visualization data...</p></div>';
-    }
-
     function capitalize(text) {
         const s = String(text || '');
         return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
@@ -72,13 +68,17 @@ $(document).ready(() => {
     }
 
     function fillAnnotationsModal(html, direction) {
-        const $body = $('#top-annotations-modal .modal-body');
+        const $loading = $('#top-annotations-loading');
+        const $body = $('#top-annotations-contents');
         const dir = direction === 'forward' || direction === 'back' ? direction : 'none';
 
         if (transitionTimer) {
             clearTimeout(transitionTimer);
             transitionTimer = null;
         }
+
+        $loading.removeClass('is-visible');
+        $body.show();
 
         const $current = $body.children('.annotation-viz-pane').first();
 
@@ -116,7 +116,8 @@ $(document).ready(() => {
         pendingDirection = 'none';
         $('#annotationModalLabel').text(title);
         if (!$('#top-annotations-modal').hasClass('in')) {
-            $('#top-annotations-modal .modal-body').html(loadingHtml());
+            $('#top-annotations-contents').hide().empty();
+            $('#top-annotations-loading').addClass('is-visible');
             $('#top-annotations-modal').modal('show');
             return;
         }

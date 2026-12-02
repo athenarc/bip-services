@@ -75,13 +75,14 @@ function first_call(container) {
             $.ajax({
                 url: `${appBaseUrl}/site/papersummary?paper_id=${id}`,
                 error: function () {
-                    $('#dialog').html('<p>An error has occurred - please reload details!</p>');
+                    $('#dialog-loading').removeClass('is-visible');
+                    $('#dialog-contents').html('<p>An error has occurred - please reload details!</p>').show();
                 },
                 // dataType: 'jsonp',
                 success: function (data) {
-                    $('#dialog').empty();
+                    $('#dialog-loading').removeClass('is-visible');
                     $('#dialog').css({ 'text-align': 'left' });
-                    $('#dialog').append(data);
+                    $('#dialog-contents').html(data).show();
                     id = null;
                 },
                 type: 'GET',

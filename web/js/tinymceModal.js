@@ -167,7 +167,7 @@ $(document).ready(() => {
         paperId = elemId.replace('notes-', '');
 
         // show modal loading message during ajax call
-        $('#loading-notes-message').show();
+        $('#loading-notes-message').addClass('is-visible');
 
         const loadUrl = currentElement.attr('href') || `${appBaseUrl}/library/load-notes?paper_id=${paperId}`;
         $('#text-editor-modal')
@@ -175,7 +175,7 @@ $(document).ready(() => {
             .load(loadUrl, (response, status) => {
             // Load successful and completed
                 tinymce.init(tinyConfig).then(() => {
-                    $('#loading-notes-message').hide();
+                    $('#loading-notes-message').removeClass('is-visible');
                 });
 
                 // ------------------------------------
@@ -373,7 +373,7 @@ $(document).ready(() => {
         listNoteSession = { listId: listId, paperId: noteId, url: url, locked: false, heartbeat: null };
         const session = listNoteSession;
 
-        $('#loading-notes-message').show();
+        $('#loading-notes-message').addClass('is-visible');
         tinymce.remove('#notes-area');
 
         $('#text-editor-modal')
@@ -392,7 +392,7 @@ $(document).ready(() => {
                     ? $.extend({}, tinyConfig, { readonly: true, toolbar: false, statusbar: false })
                     : tinyConfig;
                 tinymce.init(config).then(() => {
-                    $('#loading-notes-message').hide();
+                    $('#loading-notes-message').removeClass('is-visible');
                 });
 
                 if (session.locked) {

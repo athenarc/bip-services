@@ -4,8 +4,6 @@
  * the result cards and the empty states.
  */
 .scholar-search-page #loading_results {
-    display: none;
-    text-align: center;
     margin: 20px 0;
 }
 

@@ -1,5 +1,5 @@
 function submit_scholar_form() {
-    $('#loading_results').show();
+    $('#loading_results').addClass('is-visible');
 
     $('#publications').hide();
     $('#missing-publications-toggle').hide();
