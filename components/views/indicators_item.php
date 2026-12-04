@@ -13,7 +13,7 @@ use yii\helpers\Url;
      * into the HTML fragments of this view. Hidden indicators ($grey) are greyed out.
      */
     $legacyParts = function (string $name, bool $grey) use ($items, $edit_perm) {
-        $item = $items[$name] ?? ['value' => null, 'exponent' => null, 'unit' => null, 'note' => '', 'rag' => false, 'icon' => null];
+        $item = $items[$name] ?? ['value' => null, 'exponent' => null, 'unit' => null, 'note' => '', 'footer' => '', 'rag' => false, 'icon' => null];
         $g = $grey ? ' grey-text' : '';
         $span = '';
 
@@ -27,6 +27,7 @@ use yii\helpers\Url;
             'data_target' => $item['value'],
             'data_target_span' => $span,
             'popup_span' => $item['note'],
+            'popup_footer' => $item['footer'] ?? '',
             'icon' => $item['icon'] ? "<i class='{$item['icon']}{$g}' aria-hidden='true'></i>" : '',
             'custom_logic' => $item['rag']
                 ? '<span role="button" data-toggle="modal" data-target="#academic-age-datepicker-modal"><i class="fa-solid ' . ($edit_perm ? 'fa-pen-to-square' : 'fa-eye') . ' fa-xs' . $g . '"></i></span>'
@@ -110,7 +111,7 @@ use yii\helpers\Url;
                                                      id=<?=strtolower(str_replace(' ', '-', $indicator_item['indicator']['name'])) ?>>
 
                                                     <?php
-                                                        ['data_target' => $data_target, 'data_target_span' => $data_target_span, 'popup_span' => $popup_span, 'icon' => $icon, 'custom_logic' => $custom_logic] = $legacyParts($indicator_item['indicator']['name'], false);
+                                                        ['data_target' => $data_target, 'data_target_span' => $data_target_span, 'popup_span' => $popup_span, 'popup_footer' => $popup_footer, 'icon' => $icon, 'custom_logic' => $custom_logic] = $legacyParts($indicator_item['indicator']['name'], false);
                                                     ?>
 
                                                     <span class="indicator animate-indicator" 
@@ -127,7 +128,8 @@ use yii\helpers\Url;
                                                                     <?= $popup_span; ?>  
                                                                     <div>
                                                                         <span class='green-bip'>Intuition:</span> <?= $indicators[$i_sem][$indicator_item['indicator']['name']] ?> <a target='_blank' class='green-bip' href='<?= Url::toRoute(['site/indicators', '#' => str_replace(' ', '_', $indicator_item['indicator']['name'])]);?>'> <i class='fa fa-external-link-square' aria-hidden='true'></i></a>
-                                                                    </div>"> 
+                                                                    </div>
+                                                                    <?= $popup_footer; ?>"> 
                                                                 <?= $icon; ?> <?= str_replace('number of', '', strtolower($indicator_item['indicator']['name'])) ?> 
                                                             </span>
                                                         </small><?= $custom_logic ?>
@@ -141,7 +143,7 @@ use yii\helpers\Url;
                                                  id="<?= strtolower(str_replace(' ', '-', $indicator_item['indicator']['name'])) ?>">
 
                                                 <?php
-                                                    ['data_target' => $data_target, 'data_target_span' => $data_target_span, 'popup_span' => $popup_span, 'icon' => $icon, 'custom_logic' => $custom_logic] = $legacyParts($indicator_item['indicator']['name'], true);
+                                                    ['data_target' => $data_target, 'data_target_span' => $data_target_span, 'popup_span' => $popup_span, 'popup_footer' => $popup_footer, 'icon' => $icon, 'custom_logic' => $custom_logic] = $legacyParts($indicator_item['indicator']['name'], true);
                                                 ?>
                                                     
                                                 <span class="indicator grey-text" data-target="<?= $data_target ?>"><?= ($data_target === null || $data_target === '-') ? '-' : $data_target ?></span><?= $data_target_span; ?>
@@ -155,7 +157,8 @@ use yii\helpers\Url;
                                                                 <?= $popup_span; ?>  
                                                                 <div>
                                                                     <span class='green-bip'>Intuition:</span> <?= $indicators[$i_sem][$indicator_item['indicator']['name']] ?> <a target='_blank' class='green-bip' href='<?= Url::toRoute(['site/indicators', '#' => str_replace(' ', '_', $indicator_item['indicator']['name'])]);?>'> <i class='fa fa-external-link-square' aria-hidden='true'></i></a>
-                                                                </div>"> 
+                                                                </div>
+                                                                <?= $popup_footer; ?>"> 
                                                                 <?= $icon; ?> <span class="grey-text"><?= str_replace('number of', '', strtolower($indicator_item['indicator']['name'])) ?></span>
                                                         </span>
                                                     </small><?= $custom_logic ?>

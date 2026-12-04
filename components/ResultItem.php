@@ -153,6 +153,15 @@ class ResultItem extends Widget {
     /** Workflow class (e.g. CWL, Galaxy); derived from software_metadata.main_tech when source = workflowhub */
     public $workflow_class;
 
+    /** APICURON pull-request count for this software work (Scholar, optional). */
+    public $apicuron_pr_count;
+
+    /** @var array<int, array>|null PR detail rows for the modal (entity_uri, activity_name, …). */
+    public $apicuron_prs;
+
+    /** APICURON resource_id for https://apicuron.org/resources/{id}. */
+    public $apicuron_resource_id;
+
     /*
      * Widget initialisation a.k.a. setting widget properties
      */
