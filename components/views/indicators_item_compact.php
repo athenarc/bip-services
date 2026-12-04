@@ -45,7 +45,7 @@ foreach ($entries as $entry) {
     $groups[$semantics][$entry['status'] === 'Hidden' ? 'hidden' : 'shown'][] = $entry['indicator']['name'];
 }
 
-$emptyItem = ['value' => null, 'exponent' => null, 'unit' => null, 'note' => '', 'rag' => false, 'icon' => null];
+$emptyItem = ['value' => null, 'exponent' => null, 'unit' => null, 'note' => '', 'footer' => '', 'rag' => false, 'icon' => null];
 
 /** Final value as the count-up animation shows it (grouped thousands), for display and width. */
 $formatValue = function ($value): string {
@@ -80,7 +80,8 @@ $icon = function (string $name, string $extraClass = ''): string {
 $popoverContent = function (string $semantics, string $name, array $item) use ($indicators): string {
     return $item['note']
         . '<div><span class=\'green-bip\'>Intuition:</span> ' . ($indicators[$semantics][$name] ?? '')
-        . ' <a target=\'_blank\' class=\'green-bip\' href=\'' . Url::toRoute(['site/indicators', '#' => str_replace(' ', '_', $name)]) . '\'> <i class=\'fa fa-external-link-square\' aria-hidden=\'true\'></i></a></div>';
+        . ' <a target=\'_blank\' class=\'green-bip\' href=\'' . Url::toRoute(['site/indicators', '#' => str_replace(' ', '_', $name)]) . '\'> <i class=\'fa fa-external-link-square\' aria-hidden=\'true\'></i></a></div>'
+        . ($item['footer'] ?? '');
 };
 
 $ragButton = function (string $name) use ($edit_perm): string {

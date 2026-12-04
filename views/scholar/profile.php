@@ -447,6 +447,7 @@ use yii\widgets\Pjax;
                                         'other' => 0,
                                     ],
                                     'openness' => [],
+                                    'apicuron_prs_total' => 0,
                                 ];
                             } else {
                                 $indicators_local = $contributions_indicators[$linked_list_id];
@@ -497,6 +498,8 @@ use yii\widgets\Pjax;
                                 'facets_selected' => $facets_selected,
                                 'rag_data' => $rag_data,
                                 'element_config' => $element['config'],
+                                'apicuron_prs_total' => $indicators_local['apicuron_prs_total'] ?? 0,
+                                'apicuron_orcid' => $researcher->orcid ?? null,
                             ]);
                             ?>
                             </div>

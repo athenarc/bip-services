@@ -26,6 +26,7 @@ use Yii;
  * @property string|null $margin_left
  * @property string|null $compact_view Display mode: 'full', 'compact', 'minimal'
  * @property int|null $enable_summary Whether AI summary is enabled for this list
+ * @property int $show_apicuron_data Whether to show APICURON PR counts on software items
  *
  * @property Elements $element
  */
@@ -56,7 +57,7 @@ class ElementContributions extends \yii\db\ActiveRecord {
             [['top_k', 'page_size'], 'integer', 'min' => 1, 'message' => 'Please enter a positive integer.'],
             [['top_k', 'page_size'], 'default', 'value' => null],
 
-            [['user_defined', 'enable_summary'], 'boolean'],
+            [['user_defined', 'enable_summary', 'show_apicuron_data'], 'boolean'],
 
             // validate only if user_defined is checked
             [
@@ -94,6 +95,7 @@ class ElementContributions extends \yii\db\ActiveRecord {
             'heading_type' => 'Header size',
             'compact_view' => 'Display Mode',
             'enable_summary' => 'Enable results summarization',
+            'show_apicuron_data' => 'Show APICURON data (software)',
             'user_defined' => 'Researcher selection',
             'user_defined_max' => 'Max user-selected works',
             'filters_accesses' => 'Availability (default filters)',
@@ -203,6 +205,7 @@ class ElementContributions extends \yii\db\ActiveRecord {
             'margin_left' => $model->margin_left,
             'compact_view' => $model->compact_view ?: 'full',
             'enable_summary' => (int)$model->enable_summary,
+            'show_apicuron_data' => $model->hasAttribute('show_apicuron_data') ? (int) $model->show_apicuron_data : 0,
             'filters' => [
                 'accesses' => $model->prefilter_accesses ? (json_decode($model->prefilter_accesses, true) ?: []) : [],
                 'types' => $model->prefilter_types ? (json_decode($model->prefilter_types, true) ?: []) : [],

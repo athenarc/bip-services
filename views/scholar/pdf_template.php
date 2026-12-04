@@ -560,6 +560,8 @@ use yii\helpers\Html;
                         'other_num' => $indicatorsLocal['work_types_num']['other'] ?? 0,
                         'openness' => $indicatorsLocal['openness'] ?? [],
                         'element_config' => $element['config'],
+                        'apicuron_prs_total' => $indicatorsLocal['apicuron_prs_total'] ?? 0,
+                        'apicuron_orcid' => $researcher->orcid ?? null,
                     ]);
 
                     break;

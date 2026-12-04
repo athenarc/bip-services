@@ -120,6 +120,9 @@
                                                 case 'Number of Other Works':
                                                     $data_target = $other_num;
                                                     break;
+                                                case 'Software Pull Requests':
+                                                    $data_target = (int) ($apicuron_prs_total ?? 0);
+                                                    break;
                                                 case 'Open Access Share':
                                                     $open_access_share = ($works_num == 0 || $openness['known_papers'] == 0) ? '-' : $openness['open_percentage'];
                                                     $data_target = $open_access_share;

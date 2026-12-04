@@ -67,7 +67,7 @@ class ElementIndicators extends \yii\db\ActiveRecord {
             'element_id' => 'Element ID',
             'status' => 'Status',
             'semantics_order' => 'Semantics Order',
-            'indicator_order' => 'Indicator Order'
+            'indicator_order' => 'Indicator Order',
         ];
     }
 
@@ -159,6 +159,28 @@ class ElementIndicators extends \yii\db\ActiveRecord {
         $config['_background'] = $background;
 
         return $config;
+    }
+
+    /**
+     * Whether this Indicators element config includes a non-disabled APICURON indicator.
+     */
+    public static function configIncludesApicuron(array $config): bool
+    {
+        foreach ($config as $entry) {
+            if (! is_array($entry) || ! isset($entry['indicator']['name'])) {
+                continue;
+            }
+
+            if (($entry['indicator']['name'] ?? '') !== 'Software Pull Requests') {
+                continue;
+            }
+
+            if (($entry['status'] ?? 'Disabled') !== 'Disabled') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function getLinkedContributionElementId($element_id) {

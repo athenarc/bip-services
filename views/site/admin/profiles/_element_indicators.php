@@ -157,12 +157,15 @@ use yii\helpers\Html;
             }
         }
 
-        // Sort the grouped indicators by the provided order
+        // Sort the grouped indicators by the provided order, then append any
+        // catalog indicators that are new since this element was last saved
+        // (e.g. Software Pull Requests added by migration).
         $sortedGroupedIndicators = [];
 
         foreach ($semanticsOrder as $semantics) {
             if (isset($groupedIndicators[$semantics])) {
                 $sortedGroupedIndicators[$semantics] = [];
+                $includedIds = [];
 
                 // Sort indicators by the provided order from DB
                 if (isset($indicatorOrderBySemantics[$semantics])) {
@@ -170,10 +173,25 @@ use yii\helpers\Html;
                         foreach ($groupedIndicators[$semantics] as $indicator) {
                             if ($indicator['id'] == $orderData['indicator_id']) {
                                 $sortedGroupedIndicators[$semantics][] = $indicator;
+                                $includedIds[$indicator['id']] = true;
                             }
                         }
                     }
                 }
+
+                foreach ($groupedIndicators[$semantics] as $indicator) {
+                    if (! isset($includedIds[$indicator['id']])) {
+                        $sortedGroupedIndicators[$semantics][] = $indicator;
+                    }
+                }
+            }
+        }
+
+        // Also show semantics groups that exist in the catalog but were not
+        // part of this element's saved order (unlikely for the defaults).
+        foreach ($groupedIndicators as $semantics => $indicators) {
+            if (! isset($sortedGroupedIndicators[$semantics])) {
+                $sortedGroupedIndicators[$semantics] = $indicators;
             }
         }
     ?>
@@ -197,7 +215,9 @@ use yii\helpers\Html;
                 <div class="indicator-container">
                     <?php foreach ($indicators as $indicator): ?>
                     <?php
-                        $currentStatus = 'Enabled';
+                        // New catalog indicators (not yet on this element) default to Disabled
+                        // so existing templates are unchanged until an admin opts in.
+                        $currentStatus = 'Disabled';
 
                         if (! empty($existing_indicators)) {
                             foreach ($existing_indicators as $existing_indicator) {
@@ -206,6 +226,8 @@ use yii\helpers\Html;
                                     break;
                                 }
                             }
+                        } elseif ($elementModel->isNewRecord) {
+                            $currentStatus = 'Enabled';
                         }
 
                         $dropdown = $form->field($elementIndicatorsFormModel, "selectedIndicators[{$indicator['id']}]", ['options' => ['class' => 'form-group-inline'], 'template' => "{label}\n{input}\n{error}", 'errorOptions' => ['tag' => null]])

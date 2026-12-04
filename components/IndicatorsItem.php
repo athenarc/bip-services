@@ -9,9 +9,11 @@ namespace app\components;
 /*
  * Includes
  */
+use app\models\Apicuron;
 use app\models\Elements;
 use app\models\Indicators;
 use yii\base\Widget;
+use yii\helpers\Html;
 
 /*
  * The widget class
@@ -77,6 +79,12 @@ class IndicatorsItem extends Widget {
     /** Background colour of the element's box (key of Elements::BACKGROUNDS); ignored for print. */
     public $background;
 
+    /** Aggregated APICURON PR count for software in the linked contributions list. */
+    public $apicuron_prs_total;
+
+    /** Researcher ORCID for APICURON contributor links in indicator popovers. */
+    public $apicuron_orcid;
+
     /**
      * Font Awesome 6 icons for the compact view, by indicator name.
      */
@@ -93,6 +101,7 @@ class IndicatorsItem extends Widget {
         'Number of Datasets' => 'fa-database',
         'Number of Software' => 'fa-code',
         'Number of Other Works' => 'fa-shapes',
+        'Software Pull Requests' => 'fa-code-pull-request',
         'Open Access Share' => 'fa-lock-open',
         'Open Access Works' => 'fa-lock-open',
         'Open Access Popular Works' => 'fa-lock-open',
@@ -128,6 +137,8 @@ class IndicatorsItem extends Widget {
         $data = Indicators::find(['level' => 'Researcher'])
             ->select(['name', 'semantics', 'intuition'])
             ->all();
+
+        $indicators = [];
 
         foreach ($data as $element) {
             if (! isset($indicators[$element['semantics']])) {
@@ -171,6 +182,7 @@ class IndicatorsItem extends Widget {
             'software_num' => $this->software_num,
             'other_num' => $this->other_num,
             'openness' => $this->openness,
+            'apicuron_prs_total' => $this->apicuron_prs_total,
             'current_cv_narrative' => $this->current_cv_narrative,
             'element_config' => $config,
             'items' => $this->buildItems($config),
@@ -196,6 +208,7 @@ class IndicatorsItem extends Widget {
      *
      * Each item: value (number, string, '-' or null), exponent (popularity/influence),
      * unit ('%' or null), note (extra popover HTML, e.g. the open-access coverage),
+     * footer (HTML after intuition, e.g. APICURON contributor button),
      * rag (opens the inactive-periods dialog), icon (legacy icon of the verbose view).
      */
     public function buildItems(array $config): array {
@@ -207,7 +220,7 @@ class IndicatorsItem extends Widget {
 
         foreach ($config as $entry) {
             $name = $entry['indicator']['name'];
-            $item = ['value' => null, 'exponent' => null, 'unit' => null, 'note' => '', 'rag' => false, 'icon' => null];
+            $item = ['value' => null, 'exponent' => null, 'unit' => null, 'note' => '', 'footer' => '', 'rag' => false, 'icon' => null];
 
             switch ($name) {
                 case 'Popular Works':
@@ -251,6 +264,26 @@ class IndicatorsItem extends Widget {
                     break;
                 case 'Number of Other Works':
                     $item['value'] = $this->other_num;
+                    break;
+                case 'Software Pull Requests':
+                    $item['value'] = (int) ($this->apicuron_prs_total ?? 0);
+                    $item['icon'] = 'fa-solid fa-code-pull-request';
+                    $item['note'] = '<div><em>Software pull requests recorded in <a href="https://apicuron.org" target="_blank" rel="noopener" class="main-green">APICURON</a> for this list.</em></div>';
+                    $contributorUrl = Apicuron::contributorUrl($this->apicuron_orcid);
+                    if ($contributorUrl !== null) {
+                        $item['footer'] = '<div style="margin-top:8px;">'
+                            . Html::a(
+                                'View on APICURON <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>',
+                                $contributorUrl,
+                                [
+                                    'target' => '_blank',
+                                    'rel' => 'noopener',
+                                    'class' => 'btn btn-default btn-xs',
+                                    'title' => 'Open this researcher on APICURON',
+                                ]
+                            )
+                            . '</div>';
+                    }
                     break;
                 case 'Open Access Share':
                     $item['value'] = $oaUnknown ? '-' : $openness['open_percentage'];

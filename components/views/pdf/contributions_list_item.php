@@ -44,6 +44,10 @@ use app\models\Involvement;
                     'cc_class' => $paper['cc_class'],
                     'is_oa' => $paper['is_oa'],
                     'type' => $paper['type'],
+                    'software_metadata' => $paper['software_metadata'] ?? null,
+                    'apicuron_pr_count' => $paper['apicuron_pr_count'] ?? null,
+                    'apicuron_prs' => $paper['apicuron_prs'] ?? null,
+                    'apicuron_resource_id' => $paper['apicuron_resource_id'] ?? null,
                     'show' => [
                         'concepts' => true,
                         'relations' => true,
