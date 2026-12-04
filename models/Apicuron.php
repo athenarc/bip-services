@@ -108,17 +108,9 @@ class Apicuron
         foreach ($reports as $report) {
             $entityUri = (string) ($report['entity_uri'] ?? '');
 
-            if ($entityUri === '' || stripos($entityUri, '/pull/') === false) {
-                continue;
-            }
-
-            $resourceUri = $report['term']['resource_uri'] ?? null;
-
-            if (! $resourceUri && preg_match('~^(https?://github\.com/[^/]+/[^/]+)/pull/~i', $entityUri, $m)) {
-                $resourceUri = $m[1];
-            }
-
-            $repoKey = self::normalizeRepoUrl($resourceUri);
+            // Attribute by the activity's own code-repo URL (from entity_uri), not
+            // term.resource_uri: one APICURON resource can list several code repos.
+            $repoKey = self::repoUrlFromEntityUri($entityUri);
 
             if ($repoKey === null) {
                 continue;
@@ -247,8 +239,12 @@ class Apicuron
             }
 
             $entry = $prDataByRepo[$repoKey];
-            $paper['apicuron_pr_count'] = (int) ($entry['count'] ?? 0);
-            $paper['apicuron_prs'] = $entry['prs'] ?? [];
+            // Keep only activities whose entity URL is under this software's code_repo.
+            $prs = array_values(array_filter($entry['prs'] ?? [], static function ($pr) use ($repoKey) {
+                return self::repoUrlFromEntityUri((string) ($pr['entity_uri'] ?? '')) === $repoKey;
+            }));
+            $paper['apicuron_prs'] = $prs;
+            $paper['apicuron_pr_count'] = count($prs);
             $paper['apicuron_resource_id'] = $entry['resource_id'] ?? null;
         }
         unset($paper);
@@ -326,6 +322,9 @@ class Apicuron
         return isset($paper['type']) && (string) $paper['type'] === '2';
     }
 
+    /**
+     * Canonical code-repository URL for matching (any host: GitHub, GitLab, …).
+     */
     public static function normalizeRepoUrl(?string $url): ?string
     {
         if ($url === null) {
@@ -338,15 +337,54 @@ class Apicuron
             return null;
         }
 
-        $url = preg_replace('~^git@github\.com:~i', 'https://github.com/', $url);
-        $url = preg_replace('~\.git$~i', '', $url);
-        $url = rtrim($url, '/');
+        // git@host:path/to/repo.git → https://host/path/to/repo
+        if (preg_match('~^git@([^:]+):(.+)$~i', $url, $m)) {
+            $url = 'https://' . $m[1] . '/' . $m[2];
+        }
 
-        if (! preg_match('~github\.com/([^/]+)/([^/#?]+)~i', $url, $m)) {
+        $url = preg_replace('~\.git$~i', '', $url);
+        $url = preg_replace('~[?#].*$~', '', $url);
+        $url = rtrim((string) $url, '/');
+
+        if (! preg_match('~^https?://([^/]+)/(.+)$~i', $url, $m)) {
             return null;
         }
 
-        return 'https://github.com/' . strtolower($m[1]) . '/' . strtolower($m[2]);
+        $host = strtolower($m[1]);
+        // Compare repos case-insensitively (e.g. Bip-Ranker vs bip-ranker).
+        $path = strtolower($m[2]);
+
+        // Drop leading www.
+        if (str_starts_with($host, 'www.')) {
+            $host = substr($host, 4);
+        }
+
+        return 'https://' . $host . '/' . $path;
+    }
+
+    /**
+     * Repo URL from an APICURON activity entity_uri (PR/MR page), or null if not a PR/MR.
+     * Supports GitHub, GitLab, Bitbucket-style paths.
+     */
+    public static function repoUrlFromEntityUri(?string $entityUri): ?string
+    {
+        $entityUri = trim((string) $entityUri);
+
+        if ($entityUri === '') {
+            return null;
+        }
+
+        $repo = preg_replace(
+            '~/(?:-/)?(?:pulls?|merge_requests|pull-requests)/\d+(?:/.*)?$~i',
+            '',
+            $entityUri
+        );
+
+        if ($repo === null || $repo === $entityUri) {
+            return null;
+        }
+
+        return self::normalizeRepoUrl($repo);
     }
 
     /**
