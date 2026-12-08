@@ -236,7 +236,7 @@ $item = $this->context;
 
             if ($hasCodeRepo && ! empty($item->apicuron_pr_count) && ! empty($item->apicuron_prs)) {
                 $prCount = (int) $item->apicuron_pr_count;
-                $prLabel = $prCount . ' Software pull request' . ($prCount === 1 ? '' : 's');
+                $prLabel = $prCount . ' Pull request' . ($prCount === 1 ? '' : 's');
                 $prPopover = \app\components\ApicuronPrsPopover::widget([
                     'prs' => $item->apicuron_prs,
                     'resource_id' => $item->apicuron_resource_id,

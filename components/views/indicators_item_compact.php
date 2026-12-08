@@ -28,6 +28,7 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 
 $this->registerCssFile('@web/css/profile-backgrounds.css');
+$this->registerCssFile('@web/css/apicuron-prs-popover.css', ['depends' => [\yii\bootstrap\BootstrapAsset::className()]]);
 $this->registerCssFile('@web/css/profile-indicators.css');
 $this->registerJsFile('@web/js/indicators-compact.js', ['depends' => [\yii\web\JqueryAsset::class]]);
 

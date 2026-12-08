@@ -14,6 +14,7 @@ use app\models\Elements;
 use app\models\Indicators;
 use yii\base\Widget;
 use yii\helpers\Html;
+use yii\helpers\Url;
 
 /*
  * The widget class
@@ -268,22 +269,30 @@ class IndicatorsItem extends Widget {
                 case 'Software Pull Requests':
                     $item['value'] = (int) ($this->apicuron_prs_total ?? 0);
                     $item['icon'] = 'fa-solid fa-code-pull-request';
-                    $item['note'] = '<div><em>Software pull requests recorded in <a href="https://apicuron.org" target="_blank" rel="noopener" class="main-green">APICURON</a> for this list.</em></div>';
-                    $contributorUrl = Apicuron::contributorUrl($this->apicuron_orcid);
-                    if ($contributorUrl !== null) {
-                        $item['footer'] = '<div style="margin-top:8px;">'
-                            . Html::a(
-                                'View on APICURON <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>',
-                                $contributorUrl,
-                                [
-                                    'target' => '_blank',
-                                    'rel' => 'noopener',
-                                    'class' => 'btn btn-default btn-xs',
-                                    'title' => 'Open this researcher on APICURON',
-                                ]
-                            )
-                            . '</div>';
-                    }
+                    $item['note'] = '<div><em>Software pull requests of this researcher recorded in <a href="https://apicuron.org" target="_blank" rel="noopener" class="main-green">APICURON</a>.</em></div>';
+                    // Same footer chrome as the software PR popover; Open goes to contributor profile.
+                    $openUrl = Apicuron::contributorUrl($this->apicuron_orcid) ?: 'https://apicuron.org';
+                    $logoUrl = Html::encode(Url::to('@web/img/apicuron-logo.png'));
+                    $item['footer'] = '<div class="apicuron-prs-popover-footer">'
+                        . '<div class="apicuron-prs-powered">'
+                        . '<img src="' . $logoUrl . '" alt="" class="apicuron-prs-logo" width="18" height="18">'
+                        . '<span>Powered by ' . Html::a('APICURON', 'https://apicuron.org', [
+                            'target' => '_blank',
+                            'rel' => 'noopener',
+                            'class' => 'main-green',
+                        ]) . '</span>'
+                        . '</div>'
+                        . Html::a(
+                            'Open <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>',
+                            $openUrl,
+                            [
+                                'target' => '_blank',
+                                'rel' => 'noopener',
+                                'class' => 'btn btn-default btn-xs apicuron-prs-popover-link',
+                                'title' => 'View researcher on APICURON',
+                            ]
+                        )
+                        . '</div>';
                     break;
                 case 'Open Access Share':
                     $item['value'] = $oaUnknown ? '-' : $openness['open_percentage'];

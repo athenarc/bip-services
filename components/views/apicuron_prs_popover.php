@@ -32,6 +32,9 @@ arsort($activityCounts, SORT_NUMERIC);
 $maxActivity = max(1, ...array_values($activityCounts ?: [1]));
 ?>
 <div class="apicuron-prs-popover">
+    <div class="apicuron-prs-note">
+        <em>Pull requests of this researcher for this software.</em>
+    </div>
     <?php if (! empty($activityCounts)): ?>
         <div class="apicuron-prs-chart">
             <div class="apicuron-prs-chart-title">Contributions by activity</div>

@@ -6,6 +6,7 @@ use yii\helpers\Url;
 <?php
     $this->registerCssFile('@web/css/profile-backgrounds.css');
     $this->registerCssFile('@web/css/profile-indicators.css');
+    $this->registerCssFile('@web/css/apicuron-prs-popover.css', ['depends' => [\yii\bootstrap\BootstrapAsset::className()]]);
 
     /**
      * Verbose view: one coloured box per indicator category.

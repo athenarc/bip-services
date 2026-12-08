@@ -12,6 +12,13 @@
     box-sizing: border-box;
 }
 
+.apicuron-prs-note {
+    font-size: 12px;
+    line-height: 1.35;
+    color: #555;
+    margin-bottom: 10px;
+}
+
 .apicuron-prs-chart {
     margin-bottom: 12px;
 }
