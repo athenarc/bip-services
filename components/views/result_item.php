@@ -198,10 +198,12 @@ $item = $this->context;
                 </div>
         <?php endif; ?>
         <?php
-            // Software metadata row: code repo, version, license and (WorkflowHub) workflow class
+            // Software metadata row: code repo, version, license, workflow class, PR count
+            // PR counts only when a code_repo URL is available (matching requires it).
             $software_segments = [];
+            $hasCodeRepo = ! empty($item->software_metadata['code_repo']);
 
-            if (! empty($item->software_metadata['code_repo'])) {
+            if ($hasCodeRepo) {
                 $software_segments[] =
                     '<i class="fa fa-code-branch fa-fw" aria-hidden="true" title="Code Repository"></i> '
                     . Html::a(
@@ -229,6 +231,23 @@ $item = $this->context;
                 $software_segments[] = '<span id="res_' . $item->internal_id . '_wfc" title="Workflow type (WorkflowHub)">'
                     . '<i class="fa fa-diagram-project fa-fw" aria-hidden="true"></i> '
                     . Html::encode($item->workflow_class) . ' workflow'
+                    . '</span>';
+            }
+
+            if ($hasCodeRepo && ! empty($item->apicuron_pr_count) && ! empty($item->apicuron_prs)) {
+                $prCount = (int) $item->apicuron_pr_count;
+                $prLabel = $prCount . ' Pull request' . ($prCount === 1 ? '' : 's');
+                $prPopover = \app\components\ApicuronPrsPopover::widget([
+                    'prs' => $item->apicuron_prs,
+                    'resource_id' => $item->apicuron_resource_id,
+                ]);
+                $software_segments[] =
+                    '<span class="grey-link apicuron-prs-trigger" role="button"'
+                    . ' data-toggle="popover" data-placement="auto" data-html="true"'
+                    . ' title="<b>' . Html::encode($prLabel) . '</b>"'
+                    . ' data-content="' . Html::encode($prPopover) . '">'
+                    . '<i class="fa-solid fa-code-pull-request fa-fw" aria-hidden="true"></i> '
+                    . Html::encode($prLabel)
                     . '</span>';
             }
         ?>

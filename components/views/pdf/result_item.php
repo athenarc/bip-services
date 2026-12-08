@@ -148,6 +148,14 @@ $item = $this->context;
 
         <?php endif; ?>
 
+        <?php if (! empty($item->software_metadata['code_repo']) && ! empty($item->apicuron_pr_count)): ?>
+            <div class="tag-region grey-text apicuron-pr-count">
+                <i class="fa-solid fa-code-pull-request fa-fw" aria-hidden="true" title="Pull requests"></i>
+                <?= (int) $item->apicuron_pr_count ?>
+                Pull request<?= ((int) $item->apicuron_pr_count === 1) ? '' : 's' ?>
+            </div>
+        <?php endif; ?>
+
         <!-- tags -->
         <?php if (isset($item->show['tags']) && $item->show['tags']): ?>
 

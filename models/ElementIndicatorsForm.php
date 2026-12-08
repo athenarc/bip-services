@@ -37,6 +37,9 @@ class ElementIndicatorsForm extends Model {
     }
 
     public function attributeLabels() {
-        return ['display_mode' => 'Display style', 'background' => 'Background colour'];
+        return [
+            'display_mode' => 'Display style',
+            'background' => 'Background colour',
+        ];
     }
 }

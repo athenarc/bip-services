@@ -284,6 +284,9 @@ if ($canShowSummaryButton) {
                                 'is_oa' => $paper['is_oa'],
                                 'type' => $paper['type'],
                                 'software_metadata' => $paper['software_metadata'] ?? null,
+                                'apicuron_pr_count' => $paper['apicuron_pr_count'] ?? null,
+                                'apicuron_prs' => $paper['apicuron_prs'] ?? null,
+                                'apicuron_resource_id' => $paper['apicuron_resource_id'] ?? null,
                                 'view_mode' => $element_config['compact_view'] ?? 'full',
                                 'show' => [
                                     'concepts' => true,
@@ -305,6 +308,10 @@ if ($canShowSummaryButton) {
 </div>
 <?= CustomBootstrapModal::widget(['id' => 'versions-modal']) ?>
 <?= CustomBootstrapModal::widget(['id' => 'relations-modal']) ?>
+
+<?php
+$this->registerCssFile('@web/css/apicuron-prs-popover.css', ['depends' => [\yii\bootstrap\BootstrapAsset::className()]]);
+?>
     
 <?php if (! empty($noWorksMessage)): ?>
     <?= $noWorksMessage ?>

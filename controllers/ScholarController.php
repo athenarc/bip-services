@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\components\common\CommonUtils;
 use app\models\AdminAccess;
+use app\models\Apicuron;
 use app\models\Article;
 use app\models\CvNarrative;
 use app\models\ElementBulletedList;
@@ -441,6 +442,9 @@ class ScholarController extends BaseController {
             $rag_data = ResponsibleAcadAge::get_responsible_academic_age_data($researcher->orcid);
             $facet_target_list_id = null;
 
+            // APICURON PR data (software): fetch once only if the template opts in
+            $apicuronPrDataByRepo = Apicuron::prDataForTemplate($template_elements, $researcher->orcid);
+
             foreach ($template_elements as $element) {
                 if ($element['type'] !== 'Contributions List') {
                     continue;
@@ -745,6 +749,15 @@ class ScholarController extends BaseController {
                 $contributions_indicators[$element_id]['show_missing_papers'] = isset($config['show_missing_papers']) ? (bool) $config['show_missing_papers'] : true;
                 $result['selected_accesses'] = $accesses_for_list ?: [];
                 $result['selected_types'] = $types_for_list ?: [];
+
+                $apicuronEnrichment = Apicuron::enrichContributionList(
+                    $result,
+                    $config,
+                    is_array($dataset_for_indicators) ? $dataset_for_indicators : [],
+                    $apicuronPrDataByRepo
+                );
+                $result = $apicuronEnrichment['result'];
+                $contributions_indicators[$element_id]['apicuron_prs_total'] = $apicuronEnrichment['prs_total'];
 
                 $contributions_lists[$element_id] = $result;
 

@@ -10,8 +10,6 @@
  * @var int $template_id
  */
 
-use Yii;
-
 ?>
 <?php if ($elementModel->isNewRecord || $elementModel->type == 'Contributions List'): ?>
     <div id="element-type-Contributions-List" class="element-type-section">
@@ -136,7 +134,12 @@ use Yii;
         <?= $form->field($elementContributionsModel, 'enable_summary')
             ->checkbox(['class' => ['green-checkbox'], 'id' => 'elementcontributions-enable_summary']) ?>
 
-        <!-- 8) Pre-applied filters -->
+        <!-- 8) APICURON PR counts on software items -->
+        <?= $form->field($elementContributionsModel, 'show_apicuron_data')
+            ->checkbox(['class' => ['green-checkbox'], 'id' => 'elementcontributions-show_apicuron_data'])
+            ->hint('For software works, show the researcher\'s APICURON data (e.g. pull-request counts) below annotations.') ?>
+
+        <!-- 9) Pre-applied filters -->
         <?php
         // Build checkbox label arrays from params
         $openness = Yii::$app->params['openness'] ?? [];
