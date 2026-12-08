@@ -164,6 +164,7 @@ if ($in_space) {
                         'fieldOptions' => $fieldOptions,
                         'keywords_params' => $keywords_params,
                     ]) ?>
+                    <p class="finder-coverage-note">Due to ongoing maintenance, not all research works may appear in your results.</p>
                 </div>
             </div>
         </div>
@@ -213,6 +214,7 @@ if ($in_space) {
                                 'fieldOptions' => $fieldOptions,
                                 'keywords_params' => $keywords_params,
                             ]) ?>
+                            <p class="finder-coverage-note">Due to ongoing maintenance, not all research works may appear in your results.</p>
                         </div>
 
                         <div class="finder-results-meta">
