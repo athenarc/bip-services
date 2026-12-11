@@ -11,13 +11,18 @@ $(document).ready(function () {
             ? $(`#summary-modal-${listId}`)
             : $('#summary-modal');
 
-        // Resolve selectors depending on context (legacy single vs multi-list)
         const $summaryPanel = isPerList
             ? $(`#summary_panel_${listId}`)
             : $('#summary_panel');
         const $summaryCount = isPerList
             ? $(`#summary-count-${listId}`)
             : $('#summary-count');
+        const $summaryMode = isPerList
+            ? $(`#summary-mode-${listId}`)
+            : $('#summary-mode');
+        const $summaryModel = isPerList
+            ? $(`#summary-model-${listId}`)
+            : $('#summary-model');
         const $summaryText = isPerList
             ? $(`#summaryText-${listId}`)
             : $('#summaryText');
@@ -30,12 +35,18 @@ $(document).ready(function () {
         const $copySummaryWrapper = isPerList
             ? $(`#copy-summary-wrapper-${listId}`)
             : $('#copy-summary-wrapper');
-        const $regenerateBox = isPerList
+        const $optionsBox = isPerList
             ? $(`#regenerate-summary-box-${listId}`)
             : $('#regenerate-summary-box');
+        const $placeholder = isPerList
+            ? $(`#summary-placeholder-${listId}`)
+            : $('#summary-placeholder');
         const $copyBtn = isPerList
             ? $summaryPanel.find('.copy-summary-btn')
             : $('#copy-summary-btn');
+        const $runBtn = isPerList
+            ? $summaryPanel.find(`.regenerate-summary-btn[data-list-id="${listId}"]`)
+            : $('#regenerate-summary-btn');
 
         if (!$button.length || !$summaryPanel.length) {
             return;
@@ -47,10 +58,12 @@ $(document).ready(function () {
         const profileUserId = parseInt($button.attr('data-profile-user-id') || '0', 10) || 0;
         const profileName = String($button.attr('data-profile-name') || '').trim();
         const maxAvailable = allPaperIds.length;
-        const defaultLimit = Math.min(5, maxAvailable || 0);
         const summarizeThreshold = $button.data('threshold') || 20;
+        const defaultLimit = Math.min(5, maxAvailable || 5);
 
         let quotaReached = false;
+        let requestInFlight = false;
+        let hasGenerated = false;
 
         if (maxAvailable > 0) {
             $summaryCount
@@ -58,7 +71,7 @@ $(document).ready(function () {
                     min: 1,
                     max: Math.min(20, maxAvailable)
                 })
-                .val(Math.min(5, maxAvailable));
+                .val(Math.min(defaultLimit, maxAvailable));
         }
 
         checkQuotaOnLoad();
@@ -72,17 +85,40 @@ $(document).ready(function () {
                         .addClass('disabled')
                         .off('click')
                         .attr('title', `You have reached the daily limit of ${summarizeThreshold} uses for this feature.`);
+                    $runBtn.prop('disabled', true);
+                    $placeholder.hide();
                     $summaryText.html('<span class="text-danger">You have reached your daily quota for summarizations.</span>').show();
                 }
 
                 if (response.showQuota === false || (response.used !== undefined && response.limit !== undefined)) {
-                    updateUsageInfo(response);
+                    // Quota line alone before first run (no model line yet).
+                    if (!hasGenerated) {
+                        const showQuota = response.showQuota !== false
+                            && response.used !== undefined
+                            && response.limit !== undefined
+                            && response.limit !== null;
+                        if (showQuota) {
+                            $summaryUsageInfo.html(
+                                `You have used <b>${response.used}</b> out of <b>${response.limit}</b> AI Assistant attempts for today. Limit resets every 24 hours. `
+                                + `Privacy policy <a href="${appBaseUrl}/site/data-policy" class="main-green" target="_blank" rel="noopener noreferrer">here</a>`
+                            ).show();
+                        }
+                    } else {
+                        updateUsageInfo(response);
+                    }
                 }
             });
         }
 
+        function selectedModelLabel() {
+            if ($summaryModel.length && $summaryModel.val()) {
+                return String($summaryModel.find('option:selected').text() || '').trim();
+            }
+            return String($button.attr('data-ai-model-label') || '').trim();
+        }
+
         function updateUsageInfo(response) {
-            const modelLabel = String($button.attr('data-ai-model-label') || '').trim();
+            const modelLabel = selectedModelLabel();
             const modelLine = modelLabel
                 ? `<div class="summary-model-info">This summary was generated with ${$('<div>').text(modelLabel).html()}.</div>`
                 : '';
@@ -101,24 +137,76 @@ $(document).ready(function () {
             $summaryUsageInfo.html(html).show();
         }
 
-        function generateSummary(limit) {
-            if (!allPaperIds.length) {
+        function readMode() {
+            const $checked = $summaryMode.find('input[type="radio"]:checked');
+            if ($checked.length) {
+                return String($checked.val() || 'concise');
+            }
+            const raw = String($summaryMode.val() || 'concise');
+            return raw === 'lit_review' ? 'lit_review' : 'concise';
+        }
+
+        function readOptions() {
+            let limit = parseInt(String($summaryCount.val()), 10);
+            if (isNaN(limit) || limit < 1) {
+                limit = defaultLimit || 5;
+            }
+            limit = Math.min(limit, 20, maxAvailable || limit);
+
+            let mode = readMode();
+            if (mode !== 'lit_review') {
+                mode = 'concise';
+            }
+
+            const model = $summaryModel.length ? String($summaryModel.val() || '') : '';
+
+            return { limit, mode, model };
+        }
+
+        function setControlsEnabled(enabled) {
+            const on = enabled && !quotaReached;
+            $runBtn.prop('disabled', !on);
+            $summaryCount.prop('disabled', !on);
+            $summaryMode.find('input[type="radio"]').prop('disabled', !on);
+            $summaryMode.find('label.btn').toggleClass('disabled', !on);
+            if ($summaryModel.length) {
+                $summaryModel.prop('disabled', !on);
+            }
+        }
+
+        function setRunButtonLabel(again) {
+            const label = again ? 'Summarize again' : 'Summarize';
+            $runBtn.html(`<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> ${label}`);
+        }
+
+        function generateSummary(options) {
+            if (!allPaperIds.length || requestInFlight || quotaReached) {
                 return;
             }
 
-            const paperIds = allPaperIds.slice(0, Math.min(limit, maxAvailable));
+            const opts = options || readOptions();
+            const paperIds = allPaperIds.slice(0, Math.min(opts.limit, maxAvailable));
 
+            requestInFlight = true;
+            setControlsEnabled(false);
+            $placeholder.hide();
             $copySummaryWrapper.hide();
             $summaryText.hide();
-            $regenerateBox.hide();
             $summaryUsageInfo.hide();
             $summaryLoading.addClass('is-visible');
+            if ($summaryLoading.is(':hidden')) {
+                $summaryLoading.show();
+            }
 
             const requestPayload = {
                 paperIds,
                 keywords,
-                limit
+                limit: opts.limit,
+                mode: opts.mode
             };
+            if (opts.model) {
+                requestPayload.model = opts.model;
+            }
             if (isPerList) {
                 requestPayload.source = 'scholar';
                 if (profileUserId > 0) {
@@ -138,22 +226,28 @@ $(document).ready(function () {
                         if (response.error.includes('quota')) {
                             quotaReached = true;
                             $button.prop('disabled', true).off('click');
+                            $runBtn.prop('disabled', true);
                         }
                         return;
                     }
 
-                    // Store per-instance summary so copy uses the correct text
                     if (!window['originalSummaries']) {
                         window['originalSummaries'] = {};
                     }
                     const key = listId || 'global';
                     window['originalSummaries'][key] = response.plain;
 
-                    $summaryText.html(response.html).show();
-                    $regenerateBox.show();
-                    $copySummaryWrapper.show();
+                    const usedLabel = selectedModelLabel();
+                    if (usedLabel) {
+                        $button.attr('data-ai-model-label', usedLabel);
+                    }
 
-                    // Refresh quota / model display after each summary
+                    hasGenerated = true;
+                    setRunButtonLabel(true);
+                    $summaryText.html(response.html).show();
+                    $copySummaryWrapper.show();
+                    $optionsBox.show();
+
                     $.get(`${appBaseUrl}/site/check-summary-quota`, quotaResp => {
                         if (quotaResp.showQuota === false || (quotaResp.used !== undefined && quotaResp.limit !== undefined)) {
                             updateUsageInfo(quotaResp);
@@ -163,42 +257,32 @@ $(document).ready(function () {
                 .fail(() => {
                     $summaryLoading.removeClass('is-visible');
                     $summaryText.html('Failed to generate summary.').show();
+                })
+                .always(() => {
+                    requestInFlight = false;
+                    setControlsEnabled(true);
                 });
         }
 
+        // Toolbar: open dialog/panel only — wait for Summarize to run.
         $button.on('click', function () {
             if (quotaReached) return;
 
-            const hasSummary = !!$summaryText.html().trim();
             if (isModalMode && $summaryModal.length) {
                 $summaryModal.modal('show');
-            } else {
-                const isCollapsed = !$summaryPanel.hasClass('in') && !$summaryPanel.is(':visible');
-                $summaryPanel.collapse('toggle');
-                if (!isCollapsed) {
-                    return;
-                }
+                return;
             }
-            if (!hasSummary) {
-                generateSummary(defaultLimit || 5);
-            }
+
+            $summaryPanel.collapse('toggle');
         });
 
-        // Regenerate button – global id on Finder/Readings, class+data-list-id for lists
-        const regenerateSelector = isPerList
-            ? `.regenerate-summary-btn[data-list-id="${listId}"]`
-            : '#regenerate-summary-btn';
-
-        $(document).on('click', regenerateSelector, function () {
-            if (quotaReached) return;
-
-            const topN = parseInt(String($summaryCount.val()), 10);
-            if (isNaN(topN) || topN < 1 || topN > 20) return;
-
-            generateSummary(topN);
+        $runBtn.on('click', function () {
+            if (quotaReached || requestInFlight) return;
+            const opts = readOptions();
+            if (!opts.limit || opts.limit < 1 || opts.limit > 20) return;
+            generateSummary(opts);
         });
 
-        // Enter on input – per list or global
         const countSelector = isPerList
             ? `#summary-count-${listId}`
             : '#summary-count';
@@ -206,15 +290,10 @@ $(document).ready(function () {
         $(document).on('keydown', countSelector, function (e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
-                if (isPerList) {
-                    $summaryPanel.find(regenerateSelector).click();
-                } else {
-                    $('#regenerate-summary-btn').click();
-                }
+                $runBtn.trigger('click');
             }
         });
 
-        // Copy summary handler — same feedback as Export search strategy
         $copyBtn.on('click', function () {
             const key = listId || 'global';
             if (!window['originalSummaries'] || !window['originalSummaries'][key]) return;
@@ -225,7 +304,6 @@ $(document).ready(function () {
         });
     }
 
-    // New multi-instance usage for Contributions Lists
     const $multiButtons = $('.summarizeBtn');
     if ($multiButtons.length) {
         $multiButtons.each(function () {
@@ -235,7 +313,6 @@ $(document).ready(function () {
         });
     }
 
-    // Backwards-compatible single-instance usage (Finder / Readings)
     const $legacyButton = $('#summarizeBtn');
     if ($legacyButton.length) {
         initSummaryInstance($legacyButton, null);

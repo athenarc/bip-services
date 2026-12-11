@@ -2436,6 +2436,8 @@ class SiteController extends BaseController {
             $source = Yii::$app->request->post('source', '');
             $profileUserId = (int) Yii::$app->request->post('profileUserId', 0);
             $profileName = trim((string) Yii::$app->request->post('profileName', ''));
+            $mode = trim((string) Yii::$app->request->post('mode', ''));
+            $modelOverride = trim((string) Yii::$app->request->post('model', ''));
 
             if (empty($paperIds)) {
                 throw new \Exception('No papers provided');
@@ -2444,6 +2446,10 @@ class SiteController extends BaseController {
             $paperIds = array_values(array_filter(array_map('intval', (array) $paperIds)));
             $limit = (int) $limit;
             $limitedPaperIds = array_slice($paperIds, 0, max(1, $limit));
+
+            if ($mode !== '' && ! in_array($mode, ['concise', 'lit_review'], true)) {
+                throw new \Exception('Invalid summary mode.');
+            }
 
             $isScholarSummary = ($source === 'scholar');
             $paperSelect = ['id' => 'internal_id', 'doi', 'title', 'abstract', 'journal', 'year'];
@@ -2499,16 +2505,27 @@ class SiteController extends BaseController {
                 }
             }
 
+            $user = Yii::$app->user->identity;
+            $aiModel = $user->getAiModel();
+            if ($modelOverride !== '' && $user->canUseAiModel($modelOverride)) {
+                $aiModel = $modelOverride;
+            }
+
             $summarizePayload = [
                 'papers' => $papers,
                 'topic_name' => $isScholarSummary ? $profileName : $keywords,
-                'model' => Yii::$app->user->identity->getAiModel(),
+                'model' => $aiModel,
             ];
 
             if ($isScholarSummary) {
-                $summarizePayload['prompt_key'] = 'scholar-narrative';
+                // Map UI mode onto scholar-specific prompts; default stays narrative (concise).
+                $summarizePayload['prompt_key'] = ($mode === 'lit_review')
+                    ? 'scholar-overview'
+                    : 'scholar-narrative';
             } elseif ($source === 'readings') {
                 $summarizePayload['prompt_key'] = 'readings';
+            } elseif ($mode === 'lit_review' || $mode === 'concise') {
+                $summarizePayload['prompt_key'] = $mode;
             }
 
             $client = Yii::$app->httpClient;

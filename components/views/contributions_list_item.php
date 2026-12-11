@@ -5,6 +5,7 @@ use app\components\ResultItem;
 use app\models\AdminOptions;
 use app\models\Involvement;
 use app\models\SummaryUsage;
+use Yii;
 use yii\bootstrap\Modal;
 use yii\helpers\Html;
 use yii\widgets\LinkPager;
@@ -22,6 +23,12 @@ $canShowSummaryButton = ! empty($element_config['enable_summary']) &&
 if ($canShowSummaryButton) {
     $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 40;
     $aiModelLabel = SummaryUsage::currentAiModelLabel();
+    $aiModelOptions = [];
+    $defaultAiModel = '';
+    if (! Yii::$app->user->isGuest && Yii::$app->user->identity) {
+        $aiModelOptions = Yii::$app->user->identity->aiModelOptions();
+        $defaultAiModel = Yii::$app->user->identity->getAiModel();
+    }
     // Use all_papers if available (for pagination support), otherwise fall back to current page papers
     $papersForSummary = ! empty($result['all_papers']) ? $result['all_papers'] : $papers;
     $paperIdsForSummary = json_encode(array_map(function ($paper) {
@@ -168,81 +175,20 @@ if ($canShowSummaryButton) {
                 class="summary_panel"
                 data-list-id="<?= $list_id ?>"
             >
-                <div class="grey-text">
-                    <div class="summary-controls">
-                        <div
-                            class="regenerate-summary-box"
-                            id="regenerate-summary-box-<?= $list_id ?>"
-                            style="display: none;"
-                            data-list-id="<?= $list_id ?>"
-                        >
-                            <label for="summary-count-<?= $list_id ?>" class="regenerate-label">Use top</label>
-                            <input
-                                type="number"
-                                id="summary-count-<?= $list_id ?>"
-                                class="regenerate-input summary-count-input"
-                                data-list-id="<?= $list_id ?>"
-                            />
-                            <label for="summary-count-<?= $list_id ?>" class="regenerate-label">results.</label>
-                            <span
-                                role="button"
-                                data-toggle="popover"
-                                data-placement="auto"
-                                title="AI Summary"
-                                data-content="<p>The summary format will change based on the selected number of papers:</p>
-                                <ul>
-                                    <li>1-5 papers: Produces a concise overview.</li>
-                                    <li>6-20 papers: Creates a more detailed, literature review-style summary.</li>
-                                </ul>"
-                                style="cursor: pointer;"
-                            >
-                                <small><i class="fa fa-info-circle light-grey-link" aria-hidden="true"></i></small>
-                            </span>
-
-                            <button
-                                class="btn btn-sm btn-custom-color regenerate-button regenerate-summary-btn"
-                                data-list-id="<?= $list_id ?>"
-                            >
-                                Summarize
-                            </button>
-                        </div>
-                        <div
-                            class="text-right copy-summary-wrapper"
-                            id="copy-summary-wrapper-<?= $list_id ?>"
-                            style="display: none;"
-                            data-list-id="<?= $list_id ?>"
-                        >
-                            <a
-                                class="btn btn-default btn-xs fs-inherit grey-link copy-summary-btn"
-                                role="button"
-                                data-toggle="tooltip"
-                                data-list-id="<?= $list_id ?>"
-                            >
-                                <i class="fa fa-copy" aria-hidden="true"></i> Copy to clipboard
-                            </a>
-                        </div>
-                    </div>
-
-                    <?= $this->render('//common/_bip_loading', [
-                        'id' => 'summaryLoading-' . $list_id,
-                        'extraClass' => 'summary-loading-centered summaryLoading',
-                        'title' => 'Generating summary',
-                        'subtitle' => false,
-                        'compact' => true,
-                        'hidden' => true,
+                <div class="summary-workspace grey-text">
+                    <?= $this->render('_summary_controls', [
+                        'listId' => $list_id,
+                        'aiModelOptions' => $aiModelOptions,
+                        'defaultModel' => $defaultAiModel,
+                        'defaultMode' => 'concise',
+                        'defaultCount' => 5,
+                        'layout' => 'modal',
                     ]) ?>
 
-                    <div
-                        class="summaryText"
-                        id="summaryText-<?= $list_id ?>"
-                        style="text-align: justify; display: none;"
-                        data-list-id="<?= $list_id ?>"
-                    ></div>
-                    <div
-                        class="summary-usage-info summaryUsageInfo"
-                        id="summary-usage-info-<?= $list_id ?>"
-                        data-list-id="<?= $list_id ?>"
-                    ></div>
+                    <?= $this->render('_summary_result', [
+                        'listId' => $list_id,
+                        'layout' => 'modal',
+                    ]) ?>
                 </div>
             </div>
         <?php Modal::end(); ?>
