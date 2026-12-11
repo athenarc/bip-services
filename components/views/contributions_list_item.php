@@ -5,7 +5,6 @@ use app\components\ResultItem;
 use app\models\AdminOptions;
 use app\models\Involvement;
 use app\models\SummaryUsage;
-use Yii;
 use yii\bootstrap\Modal;
 use yii\helpers\Html;
 use yii\widgets\LinkPager;
