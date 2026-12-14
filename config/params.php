@@ -243,11 +243,6 @@ $params = [
      * Keys are the API `model` values; `name` is the UI label; `local` marks on-prem models.
      */
     'aiModels' => [
-        'deepseek-flash' => [
-            'name' => 'DeepSeek Flash',
-            'local' => false,
-            'adminOnly' => true,
-        ],
         'llama3.1:8b' => [
             'name' => 'Llama 3.1 8B',
             'local' => true,
