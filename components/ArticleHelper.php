@@ -31,7 +31,37 @@ class ArticleHelper
 			];
 		}
 
+		$arxiv_id = self::matchArxivId($value);
+		if ($arxiv_id !== null) {
+			return [
+				'label' => 'arXiv',
+				'url'   => 'https://arxiv.org/abs/' . $arxiv_id,
+				'value' => $arxiv_id,
+			];
+		}
+
 		// Anything else, ignore
+		return null;
+	}
+
+	/**
+	 * New-style (1612.03144) and old-style (hep-th/9901001) arXiv ids.
+	 */
+	private static function matchArxivId($value): ?string {
+		if (! is_string($value)) {
+			return null;
+		}
+
+		$value = trim($value);
+
+		if (preg_match('/^(?:arxiv:)?(\d{4}\.\d{4,5})(v\d+)?$/i', $value, $matches)) {
+			return $matches[1] . ($matches[2] ?? '');
+		}
+
+		if (preg_match('/^(?:arxiv:)?([a-z][a-z0-9.-]*\/\d{7})(v\d+)?$/i', $value, $matches)) {
+			return $matches[1] . ($matches[2] ?? '');
+		}
+
 		return null;
 	}
 }

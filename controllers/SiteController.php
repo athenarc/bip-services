@@ -2,6 +2,7 @@
 
 namespace app\controllers;
 
+use app\components\ArticleHelper;
 use app\components\SummaryFormatter;
 use app\models\AdminOptions;
 use app\models\Article;
@@ -850,6 +851,20 @@ class SiteController extends BaseController {
             throw new \yii\web\NotFoundHttpException('Article not found');
         }
 
+        // The URL id may be a non-DOI pid (for example an arXiv id). Use the
+        // paper's DOI for DOI links, BibTeX, and PDF when one exists.
+        $requested_pid = ArticleHelper::resolvePid($doi);
+        if (($requested_pid['label'] ?? null) !== 'DOI') {
+            $article->populateRelation('pids', $article->getPids()->all());
+            $canonical_doi = $article->getDoiFromPids();
+            if ($canonical_doi) {
+                $doi = $canonical_doi;
+            }
+        }
+        if ($requested_pid && ($requested_pid['value'] ?? null) === $doi) {
+            $requested_pid = null;
+        }
+
         $article->doi = $doi;
 
         // properly format article details (authors, journal, abstract etc)
@@ -933,6 +948,7 @@ class SiteController extends BaseController {
             // 'total_likes' => UsersLikes::find()->count(),
             'article_reading_status' => $article_reading_status,
             'space_model' => $space_model,
+            'requested_pid' => $requested_pid,
         ]);
     }
 

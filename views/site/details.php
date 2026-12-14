@@ -211,10 +211,17 @@ if ($space_model->enable_like_dislike_annotations) {
         <?php endif; ?>
 
         <?php $article_pid_info = ArticleHelper::resolvePid($article->doi); ?>
+        <?php $is_doi = ($article_pid_info['label'] ?? null) === 'DOI'; ?>
         <?php if ($article_pid_info !== null): ?>
             <div class='article-info'>
                 <b><?= $article_pid_info['label'] ?>:</b>
                 <a href="<?= $article_pid_info['url'] ?>" target="_blank" class="main-green"><?= $article_pid_info['value'] ?> <i class="fa fa-external-link-square" aria-hidden="true"></i></a>
+            </div>
+        <?php endif; ?>
+        <?php if (! empty($requested_pid)): ?>
+            <div class='article-info'>
+                <b><?= Html::encode($requested_pid['label']) ?>:</b>
+                <a href="<?= Html::encode($requested_pid['url']) ?>" target="_blank" class="main-green"><?= Html::encode($requested_pid['value']) ?> <i class="fa fa-external-link-square" aria-hidden="true"></i></a>
             </div>
         <?php endif; ?>
 
@@ -250,7 +257,7 @@ if ($space_model->enable_like_dislike_annotations) {
                     
                     <!-- <b><?= $article->getAttributeLabel('abstract_score') ?> <i class="fa fa-question-circle" aria-hidden="true" title="Based on the Flesch Reading Ease metric calculated on abstracts"></i>:</b> <?= (empty($article->abstract_score)) ? 'N/A' : $article->abstract_score ?><br/> -->
                     <b>External links:</b>
-                    <?php if (! empty($article->doi) && $article_pid_info['label'] === 'DOI') { ?>
+                    <?php if ($is_doi) { ?>
                         <a href="https://search.crossref.org/search/works?q=<?= $article->doi ?>&from_ui=yes" target='_blank' class="main-green">Crossref <i class="fa fa-external-link-square" aria-hidden="true"></i></a>
                     <?php } ?>
 
@@ -302,10 +309,10 @@ if ($space_model->enable_like_dislike_annotations) {
                     <a href="<?= Url::to(['site/get-citations', 'paper_id' => $article->internal_id]) ?>" modal-title="<i class=&quot;fa-solid fa-down-left-and-up-right-to-center&quot; aria-hidden=&quot;true&quot;></i> Citations (<?= $article->citation_count ?>)" data-remote="false" data-toggle="modal" data-target="#citations-modal" class="btn btn-sm btn-custom-color  <?= ($article->citation_count == 0) ? 'disabled' : '' ?>">
                                 <i class="fa-solid fa-down-left-and-up-right-to-center" aria-hidden="true"></i> Citations (<?= $article->citation_count ?>)
                     </a> -->
-                    <a href="<?= Url::to(['site/download-bibtex', 'doi' => $article->doi]) ?>" modal-title="<i class=&quot;fas fa-quote-right&quot; aria-hidden=&quot;true&quot;></i> BibTex" data-remote="false" data-toggle="modal" data-target="#bibtex-modal" class="btn btn-sm btn-custom-color <?= $article_pid_info['label'] === 'DOI' ? '' : 'disabled' ?>">
+                    <a href="<?= Url::to(['site/download-bibtex', 'doi' => $article->doi]) ?>" modal-title="<i class=&quot;fas fa-quote-right&quot; aria-hidden=&quot;true&quot;></i> BibTex" data-remote="false" data-toggle="modal" data-target="#bibtex-modal" class="btn btn-sm btn-custom-color <?= $is_doi ? '' : 'disabled' ?>">
                             <i class="fas fa-quote-right" aria-hidden="true"></i> BibTex
                     </a>
-                    <a id="pdf_button" href="#" class="btn btn-sm btn-custom-color <?= $article_pid_info['label'] === 'DOI' ? '' : 'disabled' ?>" target='_blank' onclick="return getPDFLink('<?= Url::to(['site/get-pdf-link']) ?>', '<?= $article->doi ?>');">
+                    <a id="pdf_button" href="#" class="btn btn-sm btn-custom-color <?= $is_doi ? '' : 'disabled' ?>" target='_blank' onclick="return getPDFLink('<?= Url::to(['site/get-pdf-link']) ?>', '<?= $article->doi ?>');">
                         <i class="fa fa-download" aria-hidden="true"></i> PDF
                     </a>
                     <span id="pdf_not_found" class="text-muted" style="display:none; margin-left:6px; font-size:12px;">PDF not found</span>

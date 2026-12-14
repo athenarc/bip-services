@@ -919,15 +919,28 @@ namespace app\models;
          * @return string|null The DOI value or null if not found
          */
         public function getDoiFromPids() {
-            if ($this->pids) {
-                foreach ($this->pids as $pid) {
-                    if ($pid->pid_type === 'doi') {
-                        return $pid->doi;
-                    }
+            if (! $this->pids) {
+                return null;
+            }
+
+            $fallback = null;
+
+            foreach ($this->pids as $pid) {
+                if ($pid->pid_type !== 'doi' || $pid->doi === null || $pid->doi === '') {
+                    continue;
+                }
+
+                // Prefer the version-of-record DOI over the DataCite arXiv DOI.
+                if (! preg_match('/^10\.48550\/arxiv\./i', $pid->doi)) {
+                    return $pid->doi;
+                }
+
+                if ($fallback === null) {
+                    $fallback = $pid->doi;
                 }
             }
 
-            return null;
+            return $fallback;
         }
 
         /**
