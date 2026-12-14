@@ -243,8 +243,8 @@ $params = [
      * Keys are the API `model` values; `name` is the UI label; `local` marks on-prem models.
      */
     'aiModels' => [
-        'deepseek-chat' => [
-            'name' => 'DeepSeek Chat',
+        'deepseek-flash' => [
+            'name' => 'DeepSeek Flash',
             'local' => false,
             'adminOnly' => true,
         ],
