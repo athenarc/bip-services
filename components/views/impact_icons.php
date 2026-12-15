@@ -9,9 +9,28 @@
 
 ?>
 
+<?php
+$indirectCcHtml = '';
+if ($indirect_cc_score !== null) {
+    $indirectCcHtml =
+        '<span role="button" class="impact-icon indirect-cc-icon" data-toggle="popover" data-placement="auto" data-html="true"'
+        . ' data-hover-title="Indirect Citation Count" title="<b>Indirect Citation Count</b>"'
+        . ' data-content="' . htmlspecialchars((string) $indirect_cc_popover_content, ENT_QUOTES, 'UTF-8') . '">'
+        . '<span class="indirect-cc-icon-stack" aria-hidden="true">'
+        . '<i class="fa-solid fa-quote-left indirect-cc-icon-base"></i>'
+        . '<i class="fa-solid fa-share-nodes indirect-cc-icon-mark"></i>'
+        . '</span></span>'
+        . '<span class="indirect-cc-value" title="Indirect Citation Count">'
+        . Yii::$app->formatter->asInteger((int) $indirect_cc_score)
+        . '</span>&nbsp;';
+}
+?>
+
 <?php if ($has_scores_classes): ?>
 
     <span <?= ! empty($options['show_score_label']) ? '' : 'class="space-nowrap"' ?>>
+
+        <?= $indirectCcHtml ?>
 
         <span role="button" class="impact-icon popularity-icon impact-icon-<?= $popularity_class ?>" data-toggle="popover" data-placement="auto" data-hover-title = "<?= $popularity_class_message_short ?>" title="<b>Popularity (<?= $popularity_class_perc ?>)</b>" data-content= "<?= $popularity_popover_content ?>"> <i class="fa fa-fire" aria-hidden="true"></i> </span>&nbsp;
         <?php if (! empty($options['show_score_label'])): ?>
@@ -38,6 +57,10 @@
 
 <?php else: ?>
 
-    <span class = "grey-text" title = "Impact scores non applicable"><i class="fa-solid fa-minus"></i></span>
+    <?php if ($indirectCcHtml !== ''): ?>
+        <span class="space-nowrap"><?= $indirectCcHtml ?></span>
+    <?php else: ?>
+        <span class = "grey-text" title = "Impact scores non applicable"><i class="fa-solid fa-minus"></i></span>
+    <?php endif; ?>
 
 <?php endif; ?>

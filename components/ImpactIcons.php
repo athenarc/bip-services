@@ -54,6 +54,13 @@ class ImpactIcons extends Widget {
 
     public $cc_class;
 
+    /**
+     * Optional software Indirect Citation Count (ICC). When set (including 0), shown left of the 4 main icons.
+     *
+     * @var int|null
+     */
+    public $indirect_cc_score;
+
     // Necessary input only for details view
     // options = [mode=>, header=> (optional), css_classes=> (optional)]
     // options = [show_score_label=>]
@@ -94,6 +101,8 @@ class ImpactIcons extends Widget {
 
     public $cc_popover_content;
 
+    public $indirect_cc_popover_content;
+
     public $for_print;
 
     /*
@@ -131,6 +140,7 @@ class ImpactIcons extends Widget {
     public function run() {
         $array_var = [
             'has_scores_classes' => $this->has_scores_classes,
+            'indirect_cc_score' => $this->indirect_cc_score,
         ];
 
         if ($this->has_scores_classes) {
@@ -138,6 +148,9 @@ class ImpactIcons extends Widget {
             $this->influence_popover_content = $this->getPopoverContent($this->influence_class_message_ext, 'Influence', $this->influence_score);
             $this->impulse_popover_content = $this->getPopoverContent($this->impulse_class_message_ext, 'Impulse', $this->impulse_score);
             $this->cc_popover_content = $this->getPopoverContent($this->cc_class_message_ext, 'Influence-alt', $this->cc_score);
+            if ($this->indirect_cc_score !== null) {
+                $this->indirect_cc_popover_content = $this->getPopoverContent('', 'Indirect Citation Count', $this->indirect_cc_score);
+            }
 
             $array_scores_classes = [
                 'impact_indicators' => $this->impact_indicators,
@@ -165,6 +178,7 @@ class ImpactIcons extends Widget {
                 'cc_class_message_short' => $this->cc_class_message_short,
                 'cc_class_message_ext' => $this->cc_class_message_ext,
                 'cc_popover_content' => $this->cc_popover_content,
+                'indirect_cc_popover_content' => $this->indirect_cc_popover_content,
             ];
 
             $array_var = array_merge($array_var, $array_scores_classes);
@@ -201,10 +215,14 @@ class ImpactIcons extends Widget {
     }
 
     private function getPopoverContent($message_ext, $indicator, $score) {
-        $content = "<div><em>{$message_ext}</em></div>";
-        $content .= "<div><span class='green-bip'>Intuition:</span> " . Html::encode($this->impact_indicators[$indicator]) . " <a target='_blank' class='green-bip' href='" . Url::toRoute(['site/indicators', '#' => $indicator]) . "'><i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>";
+        $content = '';
+        if ($message_ext !== null && $message_ext !== '') {
+            $content .= "<div><em>{$message_ext}</em></div>";
+        }
+        $content .= "<div><span class='green-bip'>Intuition:</span> " . Html::encode($this->impact_indicators[$indicator] ?? '') . " <a target='_blank' class='green-bip' href='" . Url::toRoute(['site/indicators', '#' => $indicator]) . "'><i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>";
         $content .= "<div><span class='green-bip'>Score:</span> ";
-        $content .= ($indicator === 'Impulse' or $indicator === 'Influence-alt') ? $score : sprintf('%.2e', $score);
+        $integerScore = in_array($indicator, ['Impulse', 'Influence-alt', 'Indirect Citation Count'], true);
+        $content .= $integerScore ? $score : sprintf('%.2e', $score);
         $content .= '</div>';
 
         return $content;

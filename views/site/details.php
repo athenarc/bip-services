@@ -123,6 +123,9 @@ if ($space_model->enable_like_dislike_annotations) {
                 'impulse_score' => $article->{'3y_cc'},
                 'cc_score' => $article->citation_count,
                 'impact_indicators' => $indicators,
+                'indirect_cc_score' => isset($article->software_metadata['indirect_cc'])
+                    ? (int) $article->software_metadata['indirect_cc']
+                    : null,
                 'options' => ['show_score_label' => true],
             ]) ?>
 

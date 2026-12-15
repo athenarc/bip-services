@@ -52,6 +52,9 @@ $item = $this->context;
                                 'impulse_score' => $item->imp_score,
                                 'cc_score' => $item->cc_score,
                                 'impact_indicators' => $item->impact_indicators,
+                                'indirect_cc_score' => isset($item->software_metadata['indirect_cc'])
+                                    ? (int) $item->software_metadata['indirect_cc']
+                                    : null,
                                 'for_print' => true
                                 ]);?>
         </div>

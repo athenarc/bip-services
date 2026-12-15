@@ -416,6 +416,45 @@ h3{
     content: "\f10d";
 }
 
+/* Software Indirect Citation Count: CC quote + share-nodes mark (no class fill overlay). */
+.indirect-cc-icon {
+    color: var(--main-color);
+    width: 1.15em;
+    height: 1em;
+}
+.indirect-cc-icon:after {
+    content: none;
+}
+.indirect-cc-icon-stack {
+    position: relative;
+    display: inline-block;
+    width: 1.15em;
+    height: 1em;
+    line-height: 1;
+    vertical-align: middle;
+}
+.indirect-cc-icon-base {
+    font-size: 1em;
+}
+.indirect-cc-icon-mark {
+    position: absolute;
+    right: -0.2em;
+    bottom: -0.15em;
+    font-size: 0.55em;
+    background: #fff;
+    border-radius: 50%;
+    padding: 0.05em;
+    line-height: 1;
+}
+.indirect-cc-value {
+    display: inline-block;
+    margin: 0 4px 0 2px;
+    font-size: 12px;
+    line-height: 1;
+    color: #555;
+    vertical-align: middle;
+}
+
 .impact-icon-A:after {
     width: 100%;
 }

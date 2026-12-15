@@ -944,7 +944,7 @@ namespace app\models;
         }
 
         /**
-         * Attaches code_repo, license, version, main_tech and source from software_metadata table to rows.
+         * Attaches code_repo, license, version, main_tech, source and indirect_cc from software_metadata.
          *
          * @param array $rows Array of rows, each row must have an 'internal_id' key
          * @return array The same rows array with software_metadata attached to each row
@@ -961,7 +961,7 @@ namespace app\models;
             }
 
             $metadata_rows = (new \yii\db\Query())
-                ->select(['paper_id', 'code_repo', 'license', 'version', 'main_tech', 'source'])
+                ->select(['paper_id', 'code_repo', 'license', 'version', 'main_tech', 'source', 'indirect_cc'])
                 ->from('software_metadata')
                 ->where(['paper_id' => $internal_ids])
                 ->all();
@@ -976,6 +976,7 @@ namespace app\models;
                     'version' => $metadata['version'] ?? null,
                     'main_tech' => $metadata['main_tech'] ?? null,
                     'source' => $metadata['source'] ?? null,
+                    'indirect_cc' => isset($metadata['indirect_cc']) ? (int) $metadata['indirect_cc'] : 0,
                 ];
             }
 
