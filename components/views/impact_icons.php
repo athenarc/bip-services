@@ -13,9 +13,9 @@
 $indirectCcHtml = '';
 if ($indirect_cc_score !== null) {
     $indirectCcHtml =
-        '<span role="button" class="impact-icon indirect-cc-icon" data-toggle="popover" data-placement="auto" data-html="true"'
+        '<span role="button" class="impact-icon indirect-cc-icon" data-toggle="popover" data-placement="auto"'
         . ' data-hover-title="Indirect Citation Count" title="<b>Indirect Citation Count</b>"'
-        . ' data-content="' . htmlspecialchars((string) $indirect_cc_popover_content, ENT_QUOTES, 'UTF-8') . '">'
+        . ' data-content="' . (string) $indirect_cc_popover_content . '">'
         . '<span class="indirect-cc-icon-stack" aria-hidden="true">'
         . '<i class="fa-solid fa-quote-left indirect-cc-icon-base"></i>'
         . '<i class="fa-solid fa-share-nodes indirect-cc-icon-mark"></i>'
