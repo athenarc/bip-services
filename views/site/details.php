@@ -7,6 +7,7 @@ use app\components\ConceptPopover;
 use app\components\CustomBootstrapModal;
 use app\components\ImpactIcons;
 use app\components\ReproducibilityBadges;
+use app\models\Article;
 use bigpaulie\social\share\Share;
 use yii\helpers\Html;
 use yii\helpers\Url;
@@ -123,9 +124,10 @@ if ($space_model->enable_like_dislike_annotations) {
                 'impulse_score' => $article->{'3y_cc'},
                 'cc_score' => $article->citation_count,
                 'impact_indicators' => $indicators,
-                'indirect_cc_score' => isset($article->software_metadata['indirect_cc'])
-                    ? (int) $article->software_metadata['indirect_cc']
-                    : null,
+                'indirect_cc_score' => Article::resolveIndirectCcScore(
+                    $article->type ?? null,
+                    $article->software_metadata ?? null
+                ),
                 'options' => ['show_score_label' => true],
             ]) ?>
 

@@ -944,7 +944,26 @@ namespace app\models;
         }
 
         /**
+         * ICC score for ImpactIcons: always set for software (0 if no software_metadata); null otherwise.
+         *
+         * @param int|string|null $type Work type (2 = software)
+         * @param array|null $softwareMetadata From software_metadata / getCodeRepoUrls
+         */
+        public static function resolveIndirectCcScore($type, $softwareMetadata = null): ?int {
+            if ((string) $type !== '2') {
+                return null;
+            }
+
+            if (is_array($softwareMetadata) && array_key_exists('indirect_cc', $softwareMetadata)) {
+                return (int) $softwareMetadata['indirect_cc'];
+            }
+
+            return 0;
+        }
+
+        /**
          * Attaches code_repo, license, version, main_tech, source and indirect_cc from software_metadata.
+         * Software works (type 2) without a metadata row still get software_metadata.indirect_cc = 0.
          *
          * @param array $rows Array of rows, each row must have an 'internal_id' key
          * @return array The same rows array with software_metadata attached to each row
@@ -980,12 +999,23 @@ namespace app\models;
                 ];
             }
 
+            $emptySoftwareMetadata = [
+                'code_repo' => null,
+                'license' => null,
+                'version' => null,
+                'main_tech' => null,
+                'source' => null,
+                'indirect_cc' => 0,
+            ];
+
             // Attach metadata to rows
             foreach ($rows as &$row) {
                 $internal_id = $row['internal_id'] ?? null;
 
                 if ($internal_id && isset($metadata_by_id[$internal_id])) {
                     $row['software_metadata'] = $metadata_by_id[$internal_id];
+                } elseif ((string) ($row['type'] ?? '') === '2') {
+                    $row['software_metadata'] = $emptySoftwareMetadata;
                 }
             }
 
