@@ -6,6 +6,7 @@ use app\components\BookmarkIcon;
 use app\components\ConceptPopover;
 use app\components\ImpactIcons;
 use app\components\ReproducibilityBadges;
+use app\models\Article;
 use app\models\Involvement;
 use app\models\Notes;
 use yii\helpers\Html;
@@ -120,9 +121,10 @@ $item = $this->context;
                                             'impulse_score' => $item->imp_score,
                                             'cc_score' => $item->cc_score,
                                             'impact_indicators' => $item->impact_indicators,
-                                            'indirect_cc_score' => isset($item->software_metadata['indirect_cc'])
-                                                ? (int) $item->software_metadata['indirect_cc']
-                                                : null,
+                                            'indirect_cc_score' => Article::resolveIndirectCcScore(
+                                                $item->type ?? null,
+                                                $item->software_metadata ?? null
+                                            ),
                                             ]);?>
                     </span>
                 </div>

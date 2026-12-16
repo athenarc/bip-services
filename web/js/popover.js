@@ -8,7 +8,7 @@ function StartPopover() {
     });
 
     // set a different title when hovering on the element
-    $('.impact-icon, .reproducibility-badge').each(function () {
+    $('.impact-icon, .impact-icon-expand-wrap, .reproducibility-badge').each(function () {
         const hoverTitle = $(this).attr('data-hover-title');
         if (hoverTitle) {
             $(this).on('mouseenter', function() {
@@ -21,8 +21,33 @@ function StartPopover() {
     });
 }
 
+/**
+ * Hide other impact-icon popovers and drop their focus so only one wrap
+ * stays expanded / open at a time.
+ */
+function closeOtherImpactIconWraps($keep) {
+    $('.impact-icon-expand-wrap').not($keep).each(function () {
+        const $other = $(this);
+        if (this.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+        if ($other.data('bs.popover')) {
+            $other.popover('hide');
+            (($other.data('bs.popover') || {}).inState || {}).click = false; // fix for BS 3.3.6
+        }
+    });
+}
+
 $(() => {
     StartPopover();
+
+    $(document).on('mouseenter', '.impact-icon-expand-wrap', function () {
+        closeOtherImpactIconWraps($(this));
+    });
+
+    $(document).on('show.bs.popover', '.impact-icon-expand-wrap', function () {
+        closeOtherImpactIconWraps($(this));
+    });
 
     $(document).on('click', e => {
         $('[data-toggle="popover"],[data-original-title]').each(function () {

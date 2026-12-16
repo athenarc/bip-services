@@ -391,6 +391,96 @@ h3{
     line-height: 1;
 }
 
+/* Icon-only by default; expand score + (Top X%) on hover — same idea as finder toolbar, not a button. */
+.impact-icons-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    vertical-align: middle;
+}
+
+.impact-icon-expand-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    line-height: 1;
+    vertical-align: middle;
+    cursor: pointer;
+    box-sizing: border-box;
+    padding: 0.2em 0.35em;
+    margin: -0.2em -0.15em;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    transition:
+        gap 0.8s ease,
+        border-color 0.35s ease,
+        padding 0.8s ease;
+}
+
+.impact-icon-expand-wrap:hover,
+.impact-icon-expand-wrap:focus-within,
+.impact-icon-expand-wrap.is-expanded:hover,
+.impact-icon-expand-wrap.is-expanded:focus-within {
+    border-color: var(--main-color);
+}
+
+.impact-icon-expand-label {
+    display: inline-block;
+    max-width: 0;
+    opacity: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    color: #555;
+    vertical-align: middle;
+    pointer-events: none; /* clicks go to the wrap — whole box opens the popover */
+    transition:
+        max-width 0.8s ease,
+        opacity 0.65s ease,
+        color 0.2s ease;
+}
+
+.impact-icon-expand-wrap:hover .impact-icon-expand-label,
+.impact-icon-expand-wrap:focus-within .impact-icon-expand-label {
+    color: var(--main-color);
+}
+
+.impact-icon-expand-wrap:hover,
+.impact-icon-expand-wrap:focus-within,
+.impact-icon-expand-wrap.is-expanded {
+    gap: 4px;
+}
+
+.impact-icon-expand-wrap:hover .impact-icon-expand-label,
+.impact-icon-expand-wrap:focus-within .impact-icon-expand-label,
+.impact-icon-expand-wrap.is-expanded .impact-icon-expand-label {
+    max-width: 22em;
+    opacity: 1;
+}
+
+.impact-icon-expand-wrap .impact-icon {
+    pointer-events: none; /* whole wrap is the hit target */
+}
+
+.impact-icon-expand-label b {
+    font-weight: 600;
+}
+
+@media (hover: none) {
+    .impact-icon-expand-wrap:not(.is-expanded):hover,
+    .impact-icon-expand-wrap:not(.is-expanded):focus-within {
+        gap: 0;
+    }
+
+    .impact-icon-expand-wrap:not(.is-expanded):hover .impact-icon-expand-label,
+    .impact-icon-expand-wrap:not(.is-expanded):focus-within .impact-icon-expand-label {
+        max-width: 0;
+        opacity: 0;
+    }
+}
+
 .impact-icon:after {
     font-family: FontAwesome;
     position: absolute;
