@@ -8,7 +8,7 @@ function StartPopover() {
     });
 
     // set a different title when hovering on the element
-    $('.impact-icon, .reproducibility-badge').each(function () {
+    $('.impact-icon, .impact-icon-expand-wrap, .reproducibility-badge').each(function () {
         const hoverTitle = $(this).attr('data-hover-title');
         if (hoverTitle) {
             $(this).on('mouseenter', function() {
