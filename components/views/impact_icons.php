@@ -17,8 +17,8 @@ if ($indirect_cc_score !== null) {
         . ' data-hover-title="Indirect Citation Count" title="<b>Indirect Citation Count</b>"'
         . ' data-content="' . (string) $indirect_cc_popover_content . '">'
         . '<span class="indirect-cc-icon-stack" aria-hidden="true">'
-        . '<i class="fa-solid fa-quote-left indirect-cc-icon-base"></i>'
-        . '<i class="fa-solid fa-share-nodes indirect-cc-icon-mark"></i>'
+        . '<i class="fa-solid fa-share indirect-cc-icon-base"></i>'
+        . '<i class="fa-solid fa-quote-left indirect-cc-icon-mark"></i>'
         . '</span></span>'
         . '<span class="indirect-cc-value" title="Indirect Citation Count">'
         . Yii::$app->formatter->asInteger((int) $indirect_cc_score)

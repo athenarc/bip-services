@@ -416,7 +416,7 @@ h3{
     content: "\f10d";
 }
 
-/* Software Indirect Citation Count: CC quote + share-nodes mark (no class fill overlay). */
+/* Software Indirect Citation Count: share (large) + CC quote mark (no class fill overlay). */
 .indirect-cc-icon {
     color: var(--main-color);
     width: 1.15em;
@@ -438,13 +438,15 @@ h3{
 }
 .indirect-cc-icon-mark {
     position: absolute;
-    right: -0.2em;
-    bottom: -0.15em;
-    font-size: 0.55em;
-    background: #fff;
-    border-radius: 50%;
-    padding: 0.05em;
+    right: -0.15em;
+    bottom: -0.12em;
+    font-size: 0.52em;
     line-height: 1;
+    /* Soft halo so the quote stays readable over the share arrow — no hard white disc. */
+    text-shadow:
+        0 0 0.12em #fff,
+        0 0 0.18em #fff,
+        0 0 0.22em var(--lighter-color);
 }
 .indirect-cc-value {
     display: inline-block;

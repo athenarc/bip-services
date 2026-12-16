@@ -16,8 +16,8 @@
         <?php if ($indirect_cc_score !== null): ?>
             <span class="impact-icon indirect-cc-icon" title="Indirect Citation Count: <?= (int) $indirect_cc_score ?>">
                 <span class="indirect-cc-icon-stack" aria-hidden="true">
-                    <i class="fa-solid fa-quote-left indirect-cc-icon-base"></i>
-                    <i class="fa-solid fa-share-nodes indirect-cc-icon-mark"></i>
+                    <i class="fa-solid fa-share indirect-cc-icon-base"></i>
+                    <i class="fa-solid fa-quote-left indirect-cc-icon-mark"></i>
                 </span>
             </span>
             <span class="indirect-cc-value"><?= (int) $indirect_cc_score ?></span>&nbsp;
