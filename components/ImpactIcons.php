@@ -22,6 +22,7 @@ namespace app\components;
 /*
  * Includes
  */
+use app\models\SearchForm;
 use Yii;
 use yii\base\Widget;
 use yii\helpers\Html;
@@ -60,6 +61,13 @@ class ImpactIcons extends Widget {
      * @var int|null
      */
     public $indirect_cc_score;
+
+    /**
+     * Optional A–E class for ICC. When omitted and a score is set, derived from low_category_scores_view.
+     *
+     * @var string|null
+     */
+    public $indirect_cc_class;
 
     // Necessary input only for details view
     // options = [mode=>, header=> (optional), css_classes=> (optional)]
@@ -101,6 +109,12 @@ class ImpactIcons extends Widget {
 
     public $cc_popover_content;
 
+    public $indirect_cc_class_perc;
+
+    public $indirect_cc_class_message_short;
+
+    public $indirect_cc_class_message_ext;
+
     public $indirect_cc_popover_content;
 
     public $for_print;
@@ -115,6 +129,10 @@ class ImpactIcons extends Widget {
         // class : 'A','B',..,'F' or null
         $has_classes = (isset($this->popularity_class) && isset($this->influence_class) && isset($this->impulse_class) && isset($this->cc_class)) ? true : false;
         $this->has_scores_classes = $has_scores && $has_classes;
+
+        if ($this->indirect_cc_score !== null && $this->indirect_cc_class === null) {
+            $this->indirect_cc_class = $this->resolveIndirectCcClass((int) $this->indirect_cc_score);
+        }
 
         if ($this->has_scores_classes) {
             $this->popularity_class_perc = $this->getClassTitle($this->popularity_class, 'title');
@@ -131,6 +149,12 @@ class ImpactIcons extends Widget {
             $this->influence_class_message_ext = $this->getClassTitle($this->influence_class, 'ext') . ', in terms of influence';
             $this->impulse_class_message_ext = $this->getClassTitle($this->impulse_class, 'ext') . ', in terms of impulse (momentum directly after publication)';
             $this->cc_class_message_ext = $this->getClassTitle($this->cc_class, 'ext') . ', in terms of citation count';
+        }
+
+        if ($this->indirect_cc_class !== null) {
+            $this->indirect_cc_class_perc = $this->getClassTitle($this->indirect_cc_class, 'title');
+            $this->indirect_cc_class_message_short = $this->getClassTitle($this->indirect_cc_class, 'short') . ', in terms of indirect citation count';
+            $this->indirect_cc_class_message_ext = $this->getClassTitle($this->indirect_cc_class, 'ext') . ', in terms of indirect citation count';
         }
     }
 
@@ -149,7 +173,11 @@ class ImpactIcons extends Widget {
             $this->impulse_popover_content = $this->getPopoverContent($this->impulse_class_message_ext, 'Impulse', $this->impulse_score);
             $this->cc_popover_content = $this->getPopoverContent($this->cc_class_message_ext, 'Influence-alt', $this->cc_score);
             if ($this->indirect_cc_score !== null) {
-                $this->indirect_cc_popover_content = $this->getPopoverContent('', 'Indirect Citation Count', $this->indirect_cc_score);
+                $this->indirect_cc_popover_content = $this->getPopoverContent(
+                    $this->indirect_cc_class_message_ext ?? '',
+                    'Indirect Citation Count',
+                    $this->indirect_cc_score
+                );
             }
 
             $array_scores_classes = [
@@ -178,6 +206,11 @@ class ImpactIcons extends Widget {
                 'cc_class_message_short' => $this->cc_class_message_short,
                 'cc_class_message_ext' => $this->cc_class_message_ext,
                 'cc_popover_content' => $this->cc_popover_content,
+                'indirect_cc_score' => $this->indirect_cc_score,
+                'indirect_cc_class' => $this->indirect_cc_class,
+                'indirect_cc_class_perc' => $this->indirect_cc_class_perc,
+                'indirect_cc_class_message_short' => $this->indirect_cc_class_message_short,
+                'indirect_cc_class_message_ext' => $this->indirect_cc_class_message_ext,
                 'indirect_cc_popover_content' => $this->indirect_cc_popover_content,
             ];
 
@@ -197,6 +230,23 @@ class ImpactIcons extends Widget {
         }
 
         return $this->render('impact_icons', array_merge($array_var, $array_options));
+    }
+
+    /**
+     * Map an ICC score to A–E using low_category_scores_view thresholds.
+     */
+    private function resolveIndirectCcClass(int $score): ?string {
+        $levels = SearchForm::getLowCategoryScores();
+        if (! isset($levels['indirect_cc_top001'], $levels['indirect_cc_top01'], $levels['indirect_cc_top1'], $levels['indirect_cc_top10'])) {
+            return null;
+        }
+
+        return SearchForm::assignClass(
+            ['indirect_cc' => $score],
+            'indirect_cc',
+            $levels,
+            'indirect_cc'
+        );
     }
 
     private function getClassTitle($class, $message) {

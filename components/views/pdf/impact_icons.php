@@ -13,14 +13,11 @@
 
     <span style="white-space:nowrap;">
 
-        <?php if ($indirect_cc_score !== null): ?>
-            <span class="impact-icon indirect-cc-icon" title="Indirect Citation Count: <?= (int) $indirect_cc_score ?>">
-                <span class="indirect-cc-icon-stack" aria-hidden="true">
-                    <i class="fa-solid fa-share indirect-cc-icon-base"></i>
-                    <i class="fa-solid fa-quote-left indirect-cc-icon-mark"></i>
-                </span>
-            </span>
-            <span class="indirect-cc-value"><?= (int) $indirect_cc_score ?></span>&nbsp;
+        <?php if ($indirect_cc_score !== null && $indirect_cc_class !== null): ?>
+            <span class="impact-icon indirect-cc-icon impact-icon-<?= $indirect_cc_class ?>" title="Indirect Citation Count (<?= $indirect_cc_class_perc ?>)">
+                <i class="fa-solid fa-share" aria-hidden="true"></i>
+                <i class="fa-solid fa-quote-left indirect-cc-icon-mark" aria-hidden="true"></i>
+            </span>&nbsp;
         <?php endif; ?>
 
         <span role="button" class="impact-icon popularity-icon impact-icon-<?= $popularity_class ?>" data-toggle="popover" data-placement="auto" data-hover-title = "<?= $popularity_class_message_short ?>" title="<b>Popularity (<?= $popularity_class_perc ?>)</b>" data-content= "<?= $popularity_popover_content ?>"> <i class="fa fa-fire" aria-hidden="true"></i> </span>&nbsp;
