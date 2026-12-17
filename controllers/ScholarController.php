@@ -187,6 +187,71 @@ class ScholarController extends BaseController {
         ]);
     }
 
+    /**
+     * Read-only template definition demo: metadata + profile-shaped element wireframe.
+     *
+     * @param string $url_name Templates.url_name (e.g. Inclusive_Profile)
+     */
+    public function actionTemplate($url_name) {
+        $template = Templates::find()
+            ->where(['url_name' => $url_name])
+            ->with([
+                'profileTemplateCategory',
+                'elements' => static function ($query) {
+                    $query->orderBy(['order' => SORT_ASC])
+                        ->with([
+                            'elementFacets',
+                            'elementIndicators',
+                            'elementContributions',
+                            'elementDividers',
+                            'elementNarratives',
+                            'elementDropdown',
+                            'elementBulletedList',
+                            'elementTable',
+                        ]);
+                },
+            ])
+            ->one();
+
+        if ($template === null) {
+            throw new \yii\web\NotFoundHttpException('BIP! Scholar Template Not Found');
+        }
+
+        if ($template->isHidden() && ! AdminAccess::canPreviewTemplateOnScholar($template)) {
+            throw new \yii\web\NotFoundHttpException('BIP! Scholar Template Not Found');
+        }
+
+        $elements = $template->elements;
+        $mainElements = [];
+        $sidebarElements = [];
+
+        foreach ($elements as $element) {
+            $inSidebar = false;
+            if ($element->type === 'Facets') {
+                $firstFacet = $element->elementFacets[0] ?? null;
+                $inSidebar = $firstFacet !== null
+                    && $firstFacet->hasAttribute('placement')
+                    && $firstFacet->placement === ElementFacets::PLACEMENT_SIDEBAR;
+            }
+
+            if ($inSidebar) {
+                $sidebarElements[] = $element;
+            } else {
+                $mainElements[] = $element;
+            }
+        }
+
+        $previewOrcid = Yii::$app->params['defaultTemplatePreviewOrcid'];
+        $liveExampleUrl = Url::to(['scholar/profile/' . $previewOrcid . '/' . $template->url_name]);
+
+        return $this->render('template', [
+            'template' => $template,
+            'mainElements' => $mainElements,
+            'sidebarElements' => $sidebarElements,
+            'liveExampleUrl' => $liveExampleUrl,
+        ]);
+    }
+
     public function actionMyprofile($template_url_name = null) {
         $user_id = Yii::$app->user->id;
 

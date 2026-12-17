@@ -72,6 +72,15 @@ $this->registerJsFile('@web/js/admin-template-editor.js', ['position' => View::P
                         'target' => '_blank',
                         'rel' => 'noopener',
                     ]) ?>
+                    <?= Html::a(
+                        '<i class="fa-solid fa-table-columns" aria-hidden="true"></i> View definition',
+                        ['scholar/template/' . $templateModel->url_name],
+                        [
+                            'class' => 'btn btn-default btn-sm',
+                            'target' => '_blank',
+                            'rel' => 'noopener',
+                        ]
+                    ) ?>
                 <?php endif; ?>
                 <?php if ($canEditTemplate): ?>
                     <span class="dropdown">
