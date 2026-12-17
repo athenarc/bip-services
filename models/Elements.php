@@ -197,4 +197,61 @@ class Elements extends \yii\db\ActiveRecord {
 
         return null;
     }
+
+    /**
+     * Type-specific config row that carries profile title/description, if any.
+     *
+     * @return \yii\db\ActiveRecord|null
+     */
+    public function getTypeConfig() {
+        switch ($this->type) {
+            case 'Section Divider':
+                return $this->elementDividers;
+            case 'Narrative':
+                return $this->elementNarratives;
+            case 'Dropdown':
+                return $this->elementDropdown;
+            case 'Bulleted List':
+                return $this->elementBulletedList;
+            case 'Table':
+                return $this->elementTable;
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * Heading shown on a researcher profile for this element (config title).
+     * Empty when the profile does not show a title (no admin name / id fallback).
+     * Contributions lists use the same fixed header as the live profile when enabled.
+     */
+    public function getDisplayTitle(): string {
+        if ($this->type === 'Contributions List') {
+            $contrib = $this->elementContributions;
+            if ($contrib !== null && ! empty($contrib->show_header)) {
+                return 'List of works';
+            }
+
+            return '';
+        }
+
+        $config = $this->getTypeConfig();
+        if ($config !== null) {
+            return trim((string) ($config->title ?? ''));
+        }
+
+        return '';
+    }
+
+    /**
+     * Profile description configured for this element, or empty when none / N/A.
+     */
+    public function getDisplayDescription(): string {
+        $config = $this->getTypeConfig();
+        if ($config === null) {
+            return '';
+        }
+
+        return trim((string) ($config->description ?? ''));
+    }
 }

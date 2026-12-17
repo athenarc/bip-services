@@ -120,6 +120,7 @@ $config = [
 
                 // scholar pages
                 'scholar' => 'scholar/index',
+                'scholar/template/<url_name:[^/]+>' => 'scholar/template',
                 'scholar/profile/<orcid>' => 'scholar/profile',
                 'scholar/profile/<orcid>/<template_url_name>' => 'scholar/profile',
 

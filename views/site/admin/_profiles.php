@@ -329,6 +329,11 @@ $categoryUrl = static function (?int $categoryId) use ($filters): array {
                                                 <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Preview on Scholar
                                             </a>
                                         </li>
+                                        <li>
+                                            <a href="<?= Url::to(['scholar/template/' . $template->url_name]) ?>" target="_blank" rel="noopener">
+                                                <i class="fa-solid fa-table-columns" aria-hidden="true"></i> View definition
+                                            </a>
+                                        </li>
                                         <?php if ($canEdit): ?>
                                             <li role="separator" class="divider"></li>
                                             <li>
