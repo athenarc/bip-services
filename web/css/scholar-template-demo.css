@@ -5,76 +5,17 @@
     padding: 24px 15px 48px;
 }
 
-.scholar-template-demo__top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    margin-bottom: 8px;
-}
-
-.scholar-template-demo__eyebrow {
-    margin: 0;
-    font-size: 13px;
-    color: #777;
-}
-
-.scholar-template-demo__eyebrow span {
-    margin: 0 6px;
-    color: #ccc;
-}
-
-.scholar-template-demo__live {
-    flex-shrink: 0;
-    white-space: nowrap;
-}
-
-.scholar-template-demo__title-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
+#scholar-template-demo .admin-page-header {
     margin-bottom: 16px;
 }
 
-.scholar-template-demo__title {
-    margin: 0;
+#scholar-template-demo .admin-page-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
     font-size: 28px;
     font-weight: 600;
-    color: #333;
-}
-
-.scholar-template-demo__status {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.4;
-    border: 1px solid #ddd;
-    background: #f7f7f7;
-    color: #555;
-}
-
-.scholar-template-demo__status--listed {
-    border-color: #b7e0b8;
-    background: #eef8ee;
-    color: #2f6b30;
-}
-
-.scholar-template-demo__status--pending {
-    border-color: #f0d9a8;
-    background: #fff8eb;
-    color: #8a6d1d;
-}
-
-.scholar-template-demo__status--unlisted {
-    border-color: #ddd;
-    background: #f5f5f5;
-    color: #666;
 }
 
 .scholar-template-demo__meta {

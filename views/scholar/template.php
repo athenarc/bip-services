@@ -11,55 +11,44 @@
  */
 
 use app\components\HtmlContentSanitizer;
-use app\models\Templates;
 use yii\helpers\Html;
 
 $this->title = 'BIP! Scholar — ' . $template->name;
 
+$this->registerCssFile('@web/css/admin-scholar.css', ['depends' => [\app\assets\AppAsset::class]]);
 $this->registerCssFile('@web/css/scholar-template-demo.css', ['depends' => [\app\assets\AppAsset::class]]);
 
-$categoryName = $template->profileTemplateCategory->name ?? null;
+$category = $template->profileTemplateCategory;
 $languageLabel = ! empty($template->language)
     ? (Yii::$app->params['languages'][$template->language] ?? $template->language)
     : null;
 $hasDescription = trim(strip_tags((string) $template->description)) !== '';
-$status = $template->getListingStatus();
-$statusLabels = Templates::listingStatusLabels();
-$statusIcons = [
-    Templates::STATUS_LISTED => 'fa-circle-check',
-    Templates::STATUS_PENDING => 'fa-clock',
-    Templates::STATUS_UNLISTED => 'fa-pen-to-square',
-];
 ?>
 
 <div id="scholar-template-demo" class="container">
     <header class="scholar-template-demo__header">
-        <div class="scholar-template-demo__top">
-            <p class="scholar-template-demo__eyebrow">
-                <?= Html::a('BIP! Scholar', ['scholar/index'], ['class' => 'main-green']) ?>
-                <span aria-hidden="true">/</span>
-                Template definition
-            </p>
-            <?= Html::a(
-                '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> See live example',
-                $liveExampleUrl,
-                ['class' => 'btn btn-custom-color btn-sm scholar-template-demo__live', 'target' => '_blank', 'rel' => 'noopener']
-            ) ?>
-        </div>
-        <div class="scholar-template-demo__title-row">
-            <h1 class="scholar-template-demo__title"><?= Html::encode($template->name) ?></h1>
-            <span class="scholar-template-demo__status scholar-template-demo__status--<?= Html::encode($status) ?>">
-                <i class="fa-solid <?= $statusIcons[$status] ?? 'fa-circle' ?>" aria-hidden="true"></i>
-                <?= Html::encode($statusLabels[$status] ?? $status) ?>
-            </span>
+        <div class="admin-page-header">
+            <div>
+                <ol class="admin-breadcrumb">
+                    <li><?= Html::a('BIP! Scholar', ['scholar/index']) ?></li>
+                    <?php if ($category !== null): ?>
+                        <li><?= Html::encode($category->name) ?></li>
+                    <?php endif; ?>
+                </ol>
+                <h1 class="admin-page-title">
+                    <?= Html::encode($template->name) ?>
+                    <?= $this->render('/site/admin/profiles/_template_status_chip', ['model' => $template]) ?>
+                </h1>
+            </div>
+            <div class="admin-page-actions">
+                <?= Html::a(
+                    '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> See live example',
+                    $liveExampleUrl,
+                    ['class' => 'btn btn-default btn-sm', 'target' => '_blank', 'rel' => 'noopener']
+                ) ?>
+            </div>
         </div>
         <dl class="scholar-template-demo__meta">
-            <?php if ($categoryName !== null): ?>
-                <div>
-                    <dt>Category</dt>
-                    <dd><?= Html::encode($categoryName) ?></dd>
-                </div>
-            <?php endif; ?>
             <?php if ($languageLabel !== null): ?>
                 <div>
                     <dt>Language</dt>
