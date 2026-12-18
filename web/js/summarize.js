@@ -20,9 +20,6 @@ $(document).ready(function () {
         const $summaryMode = isPerList
             ? $(`#summary-mode-${listId}`)
             : $('#summary-mode');
-        const $summaryModel = isPerList
-            ? $(`#summary-model-${listId}`)
-            : $('#summary-model');
         const $summaryText = isPerList
             ? $(`#summaryText-${listId}`)
             : $('#summaryText');
@@ -111,9 +108,6 @@ $(document).ready(function () {
         }
 
         function selectedModelLabel() {
-            if ($summaryModel.length && $summaryModel.val()) {
-                return String($summaryModel.find('option:selected').text() || '').trim();
-            }
             return String($button.attr('data-ai-model-label') || '').trim();
         }
 
@@ -158,9 +152,7 @@ $(document).ready(function () {
                 mode = 'concise';
             }
 
-            const model = $summaryModel.length ? String($summaryModel.val() || '') : '';
-
-            return { limit, mode, model };
+            return { limit, mode };
         }
 
         function setControlsEnabled(enabled) {
@@ -169,9 +161,6 @@ $(document).ready(function () {
             $summaryCount.prop('disabled', !on);
             $summaryMode.find('input[type="radio"]').prop('disabled', !on);
             $summaryMode.find('label.btn').toggleClass('disabled', !on);
-            if ($summaryModel.length) {
-                $summaryModel.prop('disabled', !on);
-            }
         }
 
         function setRunButtonLabel(again) {
@@ -204,9 +193,6 @@ $(document).ready(function () {
                 limit: opts.limit,
                 mode: opts.mode
             };
-            if (opts.model) {
-                requestPayload.model = opts.model;
-            }
             if (isPerList) {
                 requestPayload.source = 'scholar';
                 if (profileUserId > 0) {

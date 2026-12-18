@@ -22,12 +22,6 @@ $canShowSummaryButton = ! empty($element_config['enable_summary']) &&
 if ($canShowSummaryButton) {
     $threshold = AdminOptions::getValue('summarize_button_threshold') ?? 40;
     $aiModelLabel = SummaryUsage::currentAiModelLabel();
-    $aiModelOptions = [];
-    $defaultAiModel = '';
-    if (! Yii::$app->user->isGuest && Yii::$app->user->identity) {
-        $aiModelOptions = Yii::$app->user->identity->aiModelOptions();
-        $defaultAiModel = Yii::$app->user->identity->getAiModel();
-    }
     // Use all_papers if available (for pagination support), otherwise fall back to current page papers
     $papersForSummary = ! empty($result['all_papers']) ? $result['all_papers'] : $papers;
     $paperIdsForSummary = json_encode(array_map(function ($paper) {
@@ -177,8 +171,6 @@ if ($canShowSummaryButton) {
                 <div class="summary-workspace grey-text">
                     <?= $this->render('_summary_controls', [
                         'listId' => $list_id,
-                        'aiModelOptions' => $aiModelOptions,
-                        'defaultModel' => $defaultAiModel,
                         'defaultMode' => 'concise',
                         'defaultCount' => 5,
                         'layout' => 'modal',

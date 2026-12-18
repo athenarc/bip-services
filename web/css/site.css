@@ -1244,22 +1244,6 @@ body {
     box-shadow: none;
 }
 
-.summary-option-field--model {
-    flex: 1 1 200px;
-    max-width: 300px;
-}
-
-.summary-model-select {
-    width: 100%;
-    max-width: 300px;
-    height: 36px;
-    padding: 4px 8px;
-    font-size: 13px;
-    line-height: 1.4;
-    border-color: #c9d0c9;
-    background: #fff;
-}
-
 .regenerate-button {
     height: 36px;
     min-width: 132px;
@@ -1382,15 +1366,6 @@ body {
 
     .summary-options-fields {
         width: 100%;
-    }
-
-    .summary-option-field--model {
-        flex: 1 1 100%;
-        max-width: none;
-    }
-
-    .summary-model-select {
-        max-width: none;
     }
 
     .summary-options-run {
