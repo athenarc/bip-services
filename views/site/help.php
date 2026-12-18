@@ -399,7 +399,7 @@ $this->title = 'BIP! Services - Help';
 	<a href="#bip-spaces-ai-summaries" class="no-underline"><h4 id="bip-spaces-ai-summaries">AI-generated summaries (for registered users)</h4></a>
 
 	<p class='help-text'>
-		Registered BIP! Space end-users have also the option to ask for AI-generated summaries of the top search results via the “Summarize top results” toolbar button. Open the dialog, adjust papers / style / model if needed (defaults: top 5, concise, account AI model), then click Summarize. A daily quota limits usage.    
+		Registered BIP! Space end-users have also the option to ask for AI-generated summaries of the top search results via the “Summarize top results” toolbar button. Open the dialog, adjust papers / style if needed (defaults: top 5, concise; AI model from account Settings), then click Summarize. A daily quota limits usage.
 	</p>
 	<p class='help-text'>
 		This feature offers an interesting use case: comparing summaries generated using different ranking schemes. For example, a substantial difference in the narrative between summaries based on <?= Html::a('popularity', Url::to(['site/indicators']) . '#Popularity', ['class' => 'main-green', 'target' => '_blank']) ?> versus <?= Html::a('influence', Url::to(['site/indicators']) . '#Influence', ['class' => 'main-green', 'target' => '_blank']) ?> ranking could indicate a shift in the prevailing literature's focus over time.

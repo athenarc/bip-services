@@ -1,13 +1,12 @@
 <?php
 
 /**
- * Shared summarize options: top-N, mode, model, run button.
+ * Shared summarize options: top-N, mode, run button.
  *
  * Defaults are pre-filled; generation starts only when the user clicks Summarize.
+ * AI model comes from the user's Settings (AI assistant), not from this form.
  *
  * @var string|null $listId         Per-list id (Scholar), or null for Finder/global
- * @var array       $aiModelOptions id => label
- * @var string      $defaultModel
  * @var string      $defaultMode    concise|lit_review
  * @var int         $defaultCount
  * @var string      $layout         'inline' (collapse) or 'modal'
@@ -16,8 +15,6 @@
 use yii\helpers\Html;
 
 $listId = $listId ?? null;
-$aiModelOptions = $aiModelOptions ?? [];
-$defaultModel = (string) ($defaultModel ?? '');
 $defaultMode = (string) ($defaultMode ?? 'concise');
 if (! in_array($defaultMode, ['concise', 'lit_review'], true)) {
     $defaultMode = 'concise';
@@ -30,21 +27,16 @@ $isPerList = $idSuffix !== '';
 
 $countId = 'summary-count' . $idSuffix;
 $modeId = 'summary-mode' . $idSuffix;
-$modelId = 'summary-model' . $idSuffix;
 $boxId = 'regenerate-summary-box' . $idSuffix;
 $btnId = $isPerList ? null : 'regenerate-summary-btn';
 $modeName = $isPerList ? 'summary-mode-' . $listId : 'summary-mode';
-
-$selectedModel = $defaultModel !== '' && isset($aiModelOptions[$defaultModel])
-    ? $defaultModel
-    : (string) key($aiModelOptions);
 
 $popoverContent = '<p>Pick how many papers to include and the summary style, then click Summarize.</p>
 <ul>
     <li><b>Concise</b>: a short overview.</li>
     <li><b>Literature review</b>: a longer, more detailed synthesis.</li>
 </ul>
-<p>The model defaults to your account setting; you can override it for this run only.</p>';
+<p>The AI model is the one selected in your account Settings.</p>';
 ?>
 <div class="summary-setup">
     <p class="summary-options-intro">
@@ -115,22 +107,6 @@ $popoverContent = '<p>Pick how many papers to include and the summary style, the
                     </label>
                 </div>
             </div>
-
-            <?php if (! empty($aiModelOptions)): ?>
-                <div class="summary-option-field summary-option-field--model">
-                    <label for="<?= Html::encode($modelId) ?>" class="summary-option-label">Model</label>
-                    <?= Html::dropDownList(
-                        $isPerList ? 'summary-model-' . $listId : 'summary-model',
-                        $selectedModel,
-                        $aiModelOptions,
-                        [
-                            'id' => $modelId,
-                            'class' => 'form-control summary-model-select',
-                            'aria-label' => 'AI model',
-                        ] + ($isPerList ? ['data-list-id' => $listId] : [])
-                    ) ?>
-                </div>
-            <?php endif; ?>
         </div>
 
         <div class="summary-options-run">

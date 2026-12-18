@@ -2453,7 +2453,6 @@ class SiteController extends BaseController {
             $profileUserId = (int) Yii::$app->request->post('profileUserId', 0);
             $profileName = trim((string) Yii::$app->request->post('profileName', ''));
             $mode = trim((string) Yii::$app->request->post('mode', ''));
-            $modelOverride = trim((string) Yii::$app->request->post('model', ''));
 
             if (empty($paperIds)) {
                 throw new \Exception('No papers provided');
@@ -2523,9 +2522,6 @@ class SiteController extends BaseController {
 
             $user = Yii::$app->user->identity;
             $aiModel = $user->getAiModel();
-            if ($modelOverride !== '' && $user->canUseAiModel($modelOverride)) {
-                $aiModel = $modelOverride;
-            }
 
             $summarizePayload = [
                 'papers' => $papers,

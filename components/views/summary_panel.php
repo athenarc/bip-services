@@ -4,14 +4,10 @@
  * AI summary content. Rendered as an inline collapse panel or inside a Bootstrap modal.
  *
  * @var string $mode 'collapse' (default) or 'modal'
- * @var array  $aiModelOptions
- * @var string $defaultModel
  */
 
 $mode = $mode ?? 'collapse';
 $isModal = $mode === 'modal';
-$aiModelOptions = $aiModelOptions ?? [];
-$defaultModel = $defaultModel ?? '';
 $layout = $isModal ? 'modal' : 'inline';
 ?>
 <?php if ($isModal): ?>
@@ -31,8 +27,6 @@ $layout = $isModal ? 'modal' : 'inline';
                     <div id="summaryContent" class="summary-workspace grey-text">
                         <?= $this->render('_summary_controls', [
                             'listId' => null,
-                            'aiModelOptions' => $aiModelOptions,
-                            'defaultModel' => $defaultModel,
                             'defaultMode' => 'concise',
                             'defaultCount' => 5,
                             'layout' => $layout,
@@ -61,8 +55,6 @@ $layout = $isModal ? 'modal' : 'inline';
                 <div id="summaryContent" class="summary-workspace grey-text">
                     <?= $this->render('_summary_controls', [
                         'listId' => null,
-                        'aiModelOptions' => $aiModelOptions,
-                        'defaultModel' => $defaultModel,
                         'defaultMode' => 'concise',
                         'defaultCount' => 5,
                         'layout' => $layout,
