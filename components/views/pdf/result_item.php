@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ArticleHelper;
 use app\components\HtmlContentSanitizer;
 use app\components\ConceptPopover;
 use app\components\ImpactIcons;
@@ -21,7 +22,7 @@ $item = $this->context;
 
             <?php if (strlen($item->title) > 90) { ?> title="<?= $item->title ?>" <?php } ?>>
             <?php
-                $params = ['id' => $item->doi];
+                $params = ['id' => ArticleHelper::detailsId($item->doi, $item->openaire_id)];
 
                 if (isset($item) && isset($item->space_url_suffix)) {
                     $params['space_url_suffix'] = $item->space_url_suffix;

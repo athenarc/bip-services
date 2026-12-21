@@ -1,5 +1,6 @@
 <?php
 
+use app\components\ArticleHelper;
 use app\components\BookmarkIcon;
 use app\components\ImpactIcons;
 use app\models\Article;
@@ -27,7 +28,7 @@ $item = $this->context;
                 </span>
             <?php endif; ?>
             <?php
-                $params = ['id' => $item->doi];
+                $params = ['id' => ArticleHelper::detailsId($item->doi, $item->openaire_id)];
 
                 if (isset($item) && isset($item->space_url_suffix)) {
                     $params['space_url_suffix'] = $item->space_url_suffix;

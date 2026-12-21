@@ -44,7 +44,7 @@ class Readings extends Model {
             ->select('pmc_paper.*, pmc_paper_pids.doi, notes_to_papers.notes, users_likes.reading_status, GROUP_CONCAT(DISTINCT tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags')
             ->from('users_likes')
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                 AND tags_to_papers.user_id = ' . $this->user->id)
             ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -122,7 +122,7 @@ class Readings extends Model {
 
         if (! $compact) {
             $papersQuery
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->leftJoin('users_likes', 'users_likes.paper_id = rlp.paper_id AND users_likes.user_id = ' . $ownerId . ' AND users_likes.showit = true')
                 ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id AND tags_to_papers.user_id = ' . $ownerId)
                 ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -195,7 +195,7 @@ class Readings extends Model {
             ->select('concepts.id, concepts.display_name, COUNT(DISTINCT users_likes.paper_id) as count')
             ->from('users_likes')
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
             ->innerJoin('concepts_to_papers', 'users_likes.paper_id = concepts_to_papers.paper_id')
             ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
             ->where(['users_likes.user_id' => $this->user->id])
@@ -235,7 +235,7 @@ class Readings extends Model {
             ->select('tags.id, tags.name, COUNT(DISTINCT users_likes.paper_id) as count')
             ->from('users_likes')
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
             ->innerJoin('tags_to_papers', 'users_likes.paper_id = tags_to_papers.paper_id
                     AND tags_to_papers.user_id = ' . $this->user->id)
             ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -275,7 +275,7 @@ class Readings extends Model {
             ->select('reading_status, COUNT(DISTINCT users_likes.paper_id) as count')
             ->from('users_likes')
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
 
@@ -322,7 +322,7 @@ class Readings extends Model {
             ->select('pmc_paper.is_oa, COUNT(DISTINCT users_likes.paper_id) as count')
             ->from('users_likes')
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
 
@@ -369,7 +369,7 @@ class Readings extends Model {
             ->select('pmc_paper.type, COUNT(DISTINCT users_likes.paper_id) as count')
             ->from('users_likes')
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
 
@@ -444,7 +444,7 @@ class Readings extends Model {
 
     /**
      * Base query of distinct paper_ids in the user's library after filters.
-     * Only papers that still exist in the corpus (pmc_paper + pids) are included,
+     * Only papers that still exist in the corpus (pmc_paper) are included,
      * matching what the results list can actually render.
      */
     private function libraryFilteredPaperIdsQuery($topics, $tags, $rd_status, $accesses, $types) {
@@ -452,7 +452,7 @@ class Readings extends Model {
             ->select('users_likes.paper_id')
             ->from('users_likes')
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = users_likes.paper_id')
             ->where(['users_likes.user_id' => $this->user->id])
             ->andWhere(['users_likes.showit' => true]);
 
@@ -489,7 +489,7 @@ class Readings extends Model {
             ->select('rlp.paper_id')
             ->from(['rlp' => 'reading_list_papers'])
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = rlp.paper_id')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = rlp.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper_pids.paper_id = rlp.paper_id')
             ->where(['rlp.reading_list_id' => $readingListId]);
 
         if (! empty($topics) && $excludeFacet !== 'topic') {

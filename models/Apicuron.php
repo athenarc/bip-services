@@ -231,21 +231,47 @@ class Apicuron
                 continue;
             }
 
-            $codeRepo = $paper['software_metadata']['code_repo'] ?? null;
-            $repoKey = self::normalizeRepoUrl($codeRepo);
+            $prs = [];
+            $seenPrs = [];
+            $resourceId = null;
 
-            if ($repoKey === null || ! isset($prDataByRepo[$repoKey])) {
+            foreach (Article::softwareCodeRepos($paper['software_metadata'] ?? null) as $codeRepo) {
+                $repoKey = self::normalizeRepoUrl($codeRepo);
+
+                if ($repoKey === null || ! isset($prDataByRepo[$repoKey])) {
+                    continue;
+                }
+
+                $entry = $prDataByRepo[$repoKey];
+
+                if ($resourceId === null && ! empty($entry['resource_id'])) {
+                    $resourceId = $entry['resource_id'];
+                }
+
+                // Keep only activities whose entity URL is under this software's code_repo.
+                foreach ($entry['prs'] ?? [] as $pr) {
+                    $entityUri = (string) ($pr['entity_uri'] ?? '');
+
+                    if ($entityUri === '' || isset($seenPrs[$entityUri])) {
+                        continue;
+                    }
+
+                    if (self::repoUrlFromEntityUri($entityUri) !== $repoKey) {
+                        continue;
+                    }
+
+                    $seenPrs[$entityUri] = true;
+                    $prs[] = $pr;
+                }
+            }
+
+            if (empty($prs)) {
                 continue;
             }
 
-            $entry = $prDataByRepo[$repoKey];
-            // Keep only activities whose entity URL is under this software's code_repo.
-            $prs = array_values(array_filter($entry['prs'] ?? [], static function ($pr) use ($repoKey) {
-                return self::repoUrlFromEntityUri((string) ($pr['entity_uri'] ?? '')) === $repoKey;
-            }));
             $paper['apicuron_prs'] = $prs;
             $paper['apicuron_pr_count'] = count($prs);
-            $paper['apicuron_resource_id'] = $entry['resource_id'] ?? null;
+            $paper['apicuron_resource_id'] = $resourceId;
         }
         unset($paper);
 
@@ -280,16 +306,17 @@ class Apicuron
                 continue;
             }
 
-            $codeRepo = $paper['software_metadata']['code_repo'] ?? null;
-            $repoKey = self::normalizeRepoUrl($codeRepo);
+            foreach (Article::softwareCodeRepos($paper['software_metadata'] ?? null) as $codeRepo) {
+                $repoKey = self::normalizeRepoUrl($codeRepo);
 
-            if ($repoKey === null || isset($seenRepos[$repoKey]) || ! isset($prDataByRepo[$repoKey])) {
-                continue;
+                if ($repoKey === null || isset($seenRepos[$repoKey]) || ! isset($prDataByRepo[$repoKey])) {
+                    continue;
+                }
+
+                $seenRepos[$repoKey] = true;
+                $entry = $prDataByRepo[$repoKey];
+                $total += is_array($entry) ? (int) ($entry['count'] ?? 0) : (int) $entry;
             }
-
-            $seenRepos[$repoKey] = true;
-            $entry = $prDataByRepo[$repoKey];
-            $total += is_array($entry) ? (int) ($entry['count'] ?? 0) : (int) $entry;
         }
 
         return $total;

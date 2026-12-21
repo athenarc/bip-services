@@ -14,7 +14,7 @@ class Orcid extends Model {
 
     private static $token_url = 'https://orcid.org/oauth/token';
 
-    private static $works_url = 'https://pub.orcid.org/v2.1/%orcid%/works';
+    private static $works_url = 'https://pub.orcid.org/v3.0/%orcid%/works';
 
     public static function authorize($orcid_code, $redirect_uri) {
         //The data you want to send via POST
@@ -109,6 +109,11 @@ class Orcid extends Model {
                 $paper['type'] = $metadata['type'] ?? null;
                 $paper['journal'] = $metadata['journal-title']['value'] ?? null;
 
+                $summaryUrl = $metadata['url']['value'] ?? null;
+                if (is_string($summaryUrl) && trim($summaryUrl) !== '') {
+                    $paper['repo_urls'][] = trim($summaryUrl);
+                }
+
                 if (! isset($metadata['publication-date']['year']['value'])) {
                     continue;
                 }
@@ -119,11 +124,25 @@ class Orcid extends Model {
             // check if external-id data exist (works without a DOI are still returned)
             if (isset($work['external-ids']['external-id'])) {
                 foreach ($work['external-ids']['external-id'] as $external_id) {
-                    if ($external_id['external-id-type'] == 'doi') {
+                    if (($external_id['external-id-type'] ?? null) == 'doi' && empty($paper['doi'])) {
                         $paper['doi'] = strtolower($external_id['external-id-value']);
-                        break;
+                    }
+
+                    $externalValue = $external_id['external-id-value'] ?? null;
+                    $externalUrl = $external_id['external-id-url']['value'] ?? null;
+
+                    if (is_string($externalValue) && trim($externalValue) !== '') {
+                        $paper['repo_urls'][] = trim($externalValue);
+                    }
+
+                    if (is_string($externalUrl) && trim($externalUrl) !== '') {
+                        $paper['repo_urls'][] = trim($externalUrl);
                     }
                 }
+            }
+
+            if (! empty($paper['repo_urls'])) {
+                $paper['repo_urls'] = array_values(array_unique($paper['repo_urls']));
             }
 
             // nothing useful could be extracted from this group

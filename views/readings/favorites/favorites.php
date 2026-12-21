@@ -108,7 +108,8 @@ $this->registerCssFile('@web/css/full-screen.css');
                                     echo BookmarkedPaper::widget([
                                         'internal_id' => $cur_contents['internal_id'],
                                         'bookmark_id' => $cur_contents['id'],
-                                        'doi' => $cur_contents['doi'],
+                                        'doi' => $cur_contents['doi'] ?? null,
+                                        'openaire_id' => $cur_contents['openaire_id'] ?? null,
                                         'title' => $cur_contents['title'],
                                         'authors' => $cur_contents['authors'],
                                         'journal' => $cur_contents['journal'],

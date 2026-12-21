@@ -230,12 +230,16 @@ if ($space_model->enable_like_dislike_annotations) {
             </div>
         <?php endif; ?>
 
-        <?php if (! empty($article->software_metadata['code_repo'])): ?>
+        <?php $codeRepos = Article::softwareCodeRepos($article->software_metadata ?? null); ?>
+        <?php if (! empty($codeRepos)): ?>
             <div class='article-info'>
-                <b>Code Repository:</b>
-                <a href="<?= Html::encode($article->software_metadata['code_repo']) ?>" target='_blank' class="main-green">
-                    <?= Html::encode($article->software_metadata['code_repo']) ?> <i class="fa fa-external-link-square" aria-hidden="true"></i>
-                </a>
+                <b><?= count($codeRepos) === 1 ? 'Code Repository:' : 'Code Repositories:' ?></b>
+                <?php foreach ($codeRepos as $i => $codeRepo): ?>
+                    <?php if ($i > 0): ?><br><?php endif; ?>
+                    <a href="<?= Html::encode($codeRepo) ?>" target='_blank' class="main-green">
+                        <?= Html::encode($codeRepo) ?> <i class="fa fa-external-link-square" aria-hidden="true"></i>
+                    </a>
+                <?php endforeach; ?>
             </div>
         <?php endif; ?>
         <?php if (! empty($article->software_metadata['version'])): ?>
@@ -269,6 +273,14 @@ if ($space_model->enable_like_dislike_annotations) {
 
                     <?php if (! empty($article->doi)) { ?>
                         <a href="https://explore.openaire.eu/search/advanced/research-outcomes?f0=pid&fv0=<?= $article->doi?>" target='_blank' class="main-green">OpenAIRE <i class="fa fa-external-link-square" aria-hidden="true"></i></a>
+                    <?php } elseif (! empty($article->openaire_id)) { ?>
+                        <?php
+                            $oaArticleId = $article->openaire_id;
+                            if (str_contains($oaArticleId, '::')) {
+                                $oaArticleId = substr($oaArticleId, strpos($oaArticleId, '::') + 2);
+                            }
+                        ?>
+                        <a href="https://explore.openaire.eu/search/publication?articleId=<?= Html::encode($oaArticleId) ?>" target='_blank' class="main-green">OpenAIRE <i class="fa fa-external-link-square" aria-hidden="true"></i></a>
                     <?php } ?>
 
                     <!-- Similar Articles -->

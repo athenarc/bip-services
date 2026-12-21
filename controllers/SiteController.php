@@ -847,22 +847,37 @@ class SiteController extends BaseController {
             ->where(['p.doi' => $doi])
             ->one();
 
+        $foundByPid = $article !== null;
+
+        if (! $article) {
+            $article = Article::find()
+                ->where(['openaire_id' => $id])
+                ->one();
+        }
+
         if (! $article) {
             throw new \yii\web\NotFoundHttpException('Article not found');
         }
 
-        // The URL id may be a non-DOI pid (for example an arXiv id). Use the
-        // paper's DOI for DOI links, BibTeX, and PDF when one exists.
-        $requested_pid = ArticleHelper::resolvePid($doi);
-        if (($requested_pid['label'] ?? null) !== 'DOI') {
-            $article->populateRelation('pids', $article->getPids()->all());
-            $canonical_doi = $article->getDoiFromPids();
-            if ($canonical_doi) {
-                $doi = $canonical_doi;
+        $requested_pid = null;
+
+        if ($foundByPid) {
+            // The URL id may be a non-DOI pid (for example an arXiv id). Use the
+            // paper's DOI for DOI links, BibTeX, and PDF when one exists.
+            $requested_pid = ArticleHelper::resolvePid($doi);
+            if (($requested_pid['label'] ?? null) !== 'DOI') {
+                $article->populateRelation('pids', $article->getPids()->all());
+                $canonical_doi = $article->getDoiFromPids();
+                if ($canonical_doi) {
+                    $doi = $canonical_doi;
+                }
             }
-        }
-        if ($requested_pid && ($requested_pid['value'] ?? null) === $doi) {
-            $requested_pid = null;
+            if ($requested_pid && ($requested_pid['value'] ?? null) === $doi) {
+                $requested_pid = null;
+            }
+        } else {
+            $article->populateRelation('pids', $article->getPids()->all());
+            $doi = $article->getDoiFromPids() ?: '';
         }
 
         $article->doi = $doi;
@@ -1003,7 +1018,6 @@ class SiteController extends BaseController {
     public function actionDetailsByLocalId($local_identifier) {
         // Find article by local identifier
         $article = Article::find()
-            ->joinWith('pids p', true, 'INNER JOIN')
             ->where(['internal_id' => $local_identifier])
             ->one();
 
@@ -1011,15 +1025,14 @@ class SiteController extends BaseController {
             throw new \yii\web\NotFoundHttpException('Article not found');
         }
 
-        // Get the DOI from pids
-        $doi = $article->getDoiFromPids();
+        $article->populateRelation('pids', $article->getPids()->all());
+        $detailsId = ArticleHelper::detailsId($article->getDoiFromPids(), $article->openaire_id);
 
-        if (! $doi) {
-            throw new \yii\web\NotFoundHttpException('DOI not found for this article');
+        if ($detailsId === '') {
+            throw new \yii\web\NotFoundHttpException('Article not found');
         }
 
-        // Redirect to actionDetails with the DOI
-        return $this->redirect(['details', 'id' => $doi]);
+        return $this->redirect(['details', 'id' => $detailsId]);
     }
 
     /**
@@ -2467,7 +2480,7 @@ class SiteController extends BaseController {
             }
 
             $isScholarSummary = ($source === 'scholar');
-            $paperSelect = ['id' => 'internal_id', 'doi', 'title', 'abstract', 'journal', 'year'];
+            $paperSelect = ['id' => 'internal_id', 'doi', 'pmc_paper.openaire_id', 'title', 'abstract', 'journal', 'year'];
 
             if ($isScholarSummary) {
                 $paperSelect['authors'] = 'authors';
@@ -2476,7 +2489,7 @@ class SiteController extends BaseController {
             $papers = (new \yii\db\Query())
                 ->select($paperSelect)
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->where(['in', 'internal_id', $limitedPaperIds])
                 ->groupBy('internal_id')
                 ->orderBy(new \yii\db\Expression('FIELD(internal_id, ' . implode(',', $limitedPaperIds) . ')'))

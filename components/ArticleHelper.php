@@ -13,6 +13,10 @@ class ArticleHelper
  * @return array|null
  */
 	public static function resolvePid($value) {
+		if ($value === null || $value === '') {
+			return null;
+		}
+
 		// rule for Doi
 		if (str_starts_with($value, '10.')) {
 			return [
@@ -42,6 +46,18 @@ class ArticleHelper
 
 		// Anything else, ignore
 		return null;
+	}
+
+	/**
+	 * Details page id: DOI/pid when present, otherwise the OpenAIRE id.
+	 */
+	public static function detailsId($doi, $openaireId): string {
+		$doi = trim((string) $doi);
+		if ($doi !== '') {
+			return $doi;
+		}
+
+		return trim((string) $openaireId);
 	}
 
 	/**

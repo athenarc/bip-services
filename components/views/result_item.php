@@ -1,6 +1,7 @@
 <?php
 
 use app\components\Annotations;
+use app\components\ArticleHelper;
 use app\components\HtmlContentSanitizer;
 use app\components\BookmarkIcon;
 use app\components\ConceptPopover;
@@ -83,7 +84,7 @@ $item = $this->context;
                        aria-label="Remove from this list"><i class="fa-solid fa-square-minus" aria-hidden="true"></i></a>
                 <?php endif; ?>
                 <?php
-                    $params = ['id' => $item->doi];
+                    $params = ['id' => ArticleHelper::detailsId($item->doi, $item->openaire_id)];
 
                     if (isset($item) && isset($item->space_url_suffix)) {
                         $params['space_url_suffix'] = $item->space_url_suffix;
@@ -206,16 +207,23 @@ $item = $this->context;
             // Software metadata row: code repo, version, license, workflow class, PR count
             // PR counts only when a code_repo URL is available (matching requires it).
             $software_segments = [];
-            $hasCodeRepo = ! empty($item->software_metadata['code_repo']);
+            $codeRepos = Article::softwareCodeRepos($item->software_metadata);
+            $hasCodeRepo = ! empty($codeRepos);
 
             if ($hasCodeRepo) {
-                $software_segments[] =
-                    '<i class="fa fa-code-branch fa-fw" aria-hidden="true" title="Code Repository"></i> '
-                    . Html::a(
-                        Html::encode($item->software_metadata['code_repo']),
-                        $item->software_metadata['code_repo'],
+                $repoLinks = [];
+
+                foreach ($codeRepos as $codeRepo) {
+                    $repoLinks[] = Html::a(
+                        Html::encode($codeRepo),
+                        $codeRepo,
                         ['target' => '_blank', 'class' => 'grey-link version-code-repo']
                     );
+                }
+
+                $software_segments[] =
+                    '<i class="fa fa-code-branch fa-fw" aria-hidden="true" title="Code Repository"></i> '
+                    . implode(', ', $repoLinks);
 
                 if (! empty($item->software_metadata['version'])) {
                     $software_segments[] = '<span>'

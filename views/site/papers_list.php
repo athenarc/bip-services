@@ -24,7 +24,7 @@ use app\components\ArticleHelper;
             <td style="width:83%">
               <div>
                 <b>
-                  <a href="<?= yii\helpers\Url::to(['site/details', 'id' => $paper['doi']]) ?>" target="_blank" class='main-green' title = 'Show details'>
+                  <a href="<?= yii\helpers\Url::to(['site/details', 'id' => ArticleHelper::detailsId($paper['doi'] ?? '', $paper['openaire_id'] ?? '')]) ?>" target="_blank" class='main-green' title = 'Show details'>
                   <?= empty(trim($paper['title'])) ? 'N/A' : trim($paper['title']) ?> <i class="fa fa-info-circle" aria-hidden="true"></i></a>
                 </b>
               </div>
