@@ -188,6 +188,7 @@ if ($in_space) {
                         'internal_id' => $result['internal_id'],
                         'doi' => $result['doi'],
                         'dois_num' => $result['dois_num'],
+                        'openaire_id' => $result['openaire_id'] ?? null,
                         'title' => $result['title'],
                         'authors' => $result['authors'],
                         'journal' => $result['journal'],

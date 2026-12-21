@@ -366,7 +366,10 @@ class Spaces extends \yii\db\ActiveRecord {
         } elseif (strpos($query, '$ids') !== false) {
             $pids = [
                 'ids' => array_map(function ($id) {
-                    return substr(strrchr($id, '|'), 1); // Get part after "|"
+                    $id = (string) $id;
+                    $pipePos = strrchr($id, '|');
+
+                    return $pipePos !== false ? substr($pipePos, 1) : $id;
                 }, array_column($papers, 'openaire_id'))
             ];
         } else {
@@ -420,8 +423,10 @@ class Spaces extends \yii\db\ActiveRecord {
         }
 
         foreach ($papers as $paper => $paper_data) {
-            $doi = $paper_data['doi'];
-            $openaire_id = substr(strrchr($paper_data['openaire_id'], '|'), 1); // openaire id in our db have an extra prefix "|"
+            $doi = $paper_data['doi'] ?? null;
+            $rawOpenaireId = (string) ($paper_data['openaire_id'] ?? '');
+            $pipePos = strrchr($rawOpenaireId, '|');
+            $openaire_id = $pipePos !== false ? substr($pipePos, 1) : $rawOpenaireId;
 
             $annotations = [];
 

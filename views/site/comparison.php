@@ -1,4 +1,5 @@
 <?php
+use app\components\ArticleHelper;
 use app\components\BookmarkIcon;
 use app\components\ImpactIcons;
 use yii\helpers\Html;
@@ -54,7 +55,7 @@ $this->registerJsFile('@web/js/radarChart.js', ['position' => View::POS_HEAD]);
 
                         <!-- title -->
                         <td id="res_<?= $row['internal_id'] ?>_t" <?php if (strlen($row['title']) > 80) { ?> title="<?= $row['title'] ?>" <?php } ?>>
-                            <?= Html::a(Yii::$app->bipstring->shortenString($row['title'], 80) . ' <i class="fa fa-info-circle" aria-hidden="true"></i>', Url::to(['site/details', 'id' => $row['doi']]), ['class' => 'grey-link', 'title' => 'Show details', 'target' => '_blank']); ?>
+                            <?= Html::a(Yii::$app->bipstring->shortenString($row['title'], 80) . ' <i class="fa fa-info-circle" aria-hidden="true"></i>', Url::to(['site/details', 'id' => ArticleHelper::detailsId($row['doi'] ?? '', $row['openaire_id'] ?? '')]), ['class' => 'grey-link', 'title' => 'Show details', 'target' => '_blank']); ?>
                         </td>
 
                         <!-- venue -->

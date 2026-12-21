@@ -39,7 +39,7 @@ class Scholar extends Model {
         $this->found_ids_dois = (new \yii\db\Query())
             ->select('p.internal_id, pd.doi')
             ->from('pmc_paper p')
-            ->innerJoin('pmc_paper_pids pd', 'p.internal_id = pd.paper_id')
+            ->leftJoin('pmc_paper_pids pd', 'p.internal_id = pd.paper_id')
             ->where(['doi' => $all_orcid_dois])
             ->all();
 
@@ -50,7 +50,7 @@ class Scholar extends Model {
         $dois_query = (new \yii\db\Query())
             ->select('pmc_paper_pids.doi')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->where(['doi' => $all_orcid_dois])
             ->groupBy('internal_id');
 
@@ -157,7 +157,7 @@ class Scholar extends Model {
         $papers = (new \yii\db\Query())
             ->select('internal_id, doi, year, title, journal')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->where(['doi' => $found_dois])
             ->groupBy('internal_id')
             ->all();
@@ -176,7 +176,7 @@ class Scholar extends Model {
         $base_query = (new \yii\db\Query())
             ->select('internal_id')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->where(['doi' => $this->dois]);
 
         // add applied filters
@@ -237,7 +237,7 @@ class Scholar extends Model {
         $impact_data = (new \yii\db\Query())
             ->select($select_clause)
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->where(['internal_id' => $ids_subquery])
             ->groupBy('internal_id')
             ->all();
@@ -295,7 +295,7 @@ class Scholar extends Model {
         $papers_query = (new \yii\db\Query())
             ->select('pmc_paper.*, pmc_paper_pids.doi, notes_to_papers.notes, GROUP_CONCAT(tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                 AND tags_to_papers.user_id = ' . $this->researcher->user_id)
             ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -339,7 +339,7 @@ class Scholar extends Model {
         $topics_query = (new \yii\db\Query())
             ->select('concepts.id, concepts.display_name, COUNT(concepts.id) as count')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
             ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
             ->where(['doi' => $this->dois]);
@@ -355,7 +355,7 @@ class Scholar extends Model {
             $tags_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                             AND tags_to_papers.user_id = ' . $this->researcher->user_id)
                 ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -369,7 +369,7 @@ class Scholar extends Model {
             $roles_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                             AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
                 ->where(['doi' => $this->dois])
@@ -435,7 +435,7 @@ class Scholar extends Model {
         $tags_query = (new \yii\db\Query())
             ->select('tags.id, tags.name, COUNT(tags.id) as count')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                     AND tags_to_papers.user_id = ' . $this->researcher->user_id)
             ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -449,7 +449,7 @@ class Scholar extends Model {
             $topics_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
                 ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
                 ->where(['doi' => $this->dois])
@@ -462,7 +462,7 @@ class Scholar extends Model {
             $roles_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                             AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
                 ->where(['doi' => $this->dois])
@@ -486,7 +486,7 @@ class Scholar extends Model {
         $roles_query = (new \yii\db\Query())
             ->select('involvement, COUNT(involvement) as count')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                     AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
             ->where(['doi' => $this->dois]);
@@ -499,7 +499,7 @@ class Scholar extends Model {
             $topics_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
                 ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
                 ->where(['doi' => $this->dois])
@@ -512,7 +512,7 @@ class Scholar extends Model {
             $tags_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                         AND tags_to_papers.user_id = ' . $this->researcher->user_id)
                 ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -537,7 +537,7 @@ class Scholar extends Model {
         $accesses_query = (new \yii\db\Query())
             ->select('is_oa, COUNT(*) as count')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->where(['doi' => $this->dois]);
 
         if (! empty($accesses) && ! in_array($facet_field, ['access', 'accesses', 'availability', 'open_access', 'oa'], true)) {
@@ -548,7 +548,7 @@ class Scholar extends Model {
             $topics_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
                 ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
                 ->where(['doi' => $this->dois])
@@ -561,7 +561,7 @@ class Scholar extends Model {
             $tags_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                         AND tags_to_papers.user_id = ' . $this->researcher->user_id)
                 ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -575,7 +575,7 @@ class Scholar extends Model {
             $roles_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                         AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
                 ->where(['doi' => $this->dois])
@@ -595,7 +595,7 @@ class Scholar extends Model {
         $types_query = (new \yii\db\Query())
             ->select('type, COUNT(*) as count')
             ->from('pmc_paper')
-            ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->where(['doi' => $this->dois]);
 
         if (! empty($types) && ! in_array($facet_field, ['type', 'types', 'work_type', 'work', 'publication', 'publications'], true)) {
@@ -610,7 +610,7 @@ class Scholar extends Model {
             $topics_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
                 ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
                 ->where(['doi' => $this->dois])
@@ -623,7 +623,7 @@ class Scholar extends Model {
             $tags_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                         AND tags_to_papers.user_id = ' . $this->researcher->user_id)
                 ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
@@ -637,7 +637,7 @@ class Scholar extends Model {
             $roles_subquery = (new \yii\db\Query())
                 ->select('internal_id')
                 ->from('pmc_paper')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                         AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
                 ->where(['doi' => $this->dois])

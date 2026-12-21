@@ -112,9 +112,10 @@ class UsersLikes extends \yii\db\ActiveRecord {
 
     public static function getUserPapersInFolder($user_id, $folder_id) {
         return (new \yii\db\Query())
-            ->select(['users_likes.*', 'pmc_paper.*', 'GROUP_CONCAT(tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags'])
+            ->select(['users_likes.*', 'pmc_paper.*', 'pmc_paper_pids.doi', 'GROUP_CONCAT(tags.name ORDER BY tags_to_papers.timestamp ASC) AS tags'])
             ->from('users_likes')
             ->innerJoin('pmc_paper', 'pmc_paper.internal_id = users_likes.paper_id')
+            ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->leftJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id 
                         AND tags_to_papers.user_id = ' . $user_id)
             ->leftJoin('tags', 'tags.id = tags_to_papers.tag_id')

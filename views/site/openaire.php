@@ -124,6 +124,7 @@ $edit_perm = isset($userid);
                     'edit_perm' => true,
                     'user_id' => $paper['user_id'],
                     'doi' => $paper['doi'],
+                    'openaire_id' => $paper['openaire_id'] ?? null,
                     'title' => $paper['title'],
                     'authors' => $paper['authors'],
                     'journal' => $paper['journal'],

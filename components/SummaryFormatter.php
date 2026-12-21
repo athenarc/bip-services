@@ -19,7 +19,7 @@ class SummaryFormatter {
             }
 
             $index = $i + 1;
-            $url = (string) Url::to(['site/details', 'id' => $paper['doi']], true);
+            $url = (string) Url::to(['site/details', 'id' => ArticleHelper::detailsId($paper['doi'] ?? '', $paper['openaire_id'] ?? '')], true);
             $plainSummary = str_replace($id, "[${index}]", $plainSummary);
             $referenceUrlByIndex[(string) $index] = $url;
 

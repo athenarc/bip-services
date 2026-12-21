@@ -475,10 +475,10 @@ class ReadingsController extends BaseController {
         $list_id = (int) $reading_list->id;
 
         $rows = (new \yii\db\Query())
-            ->select(['rlp.paper_id', 'rlp.added_at', 'p.title', 'p.authors', 'p.journal', 'p.year', 'ids.doi'])
+            ->select(['rlp.paper_id', 'rlp.added_at', 'p.title', 'p.authors', 'p.journal', 'p.year', 'p.openaire_id', 'ids.doi'])
             ->from(['rlp' => 'reading_list_papers'])
             ->innerJoin(['p' => 'pmc_paper'], 'p.internal_id = rlp.paper_id')
-            ->innerJoin(['ids' => 'pmc_paper_pids'], 'ids.paper_id = p.internal_id')
+            ->leftJoin(['ids' => 'pmc_paper_pids'], 'ids.paper_id = p.internal_id')
             ->where(['rlp.reading_list_id' => $list_id])
             ->orderBy(['rlp.added_at' => SORT_DESC, 'rlp.id' => SORT_DESC])
             ->limit(100)
@@ -550,7 +550,7 @@ class ReadingsController extends BaseController {
         $feed->appendChild($author);
 
         foreach ($entries as $pid => $row) {
-            $details_url = Url::to(['/site/details', 'id' => $row['doi']], true);
+            $details_url = Url::to(['/site/details', 'id' => \app\components\ArticleHelper::detailsId($row['doi'] ?? '', $row['openaire_id'] ?? '')], true);
 
             $entry = $dom->createElement('entry');
             $addText($entry, 'id', 'urn:bip:reading-list:' . $list_id . ':paper:' . $pid);

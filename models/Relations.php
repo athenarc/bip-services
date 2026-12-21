@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use app\components\ArticleHelper;
 use Yii;
 
 /**
@@ -45,10 +46,10 @@ class Relations extends \yii\db\ActiveRecord {
         $internal_ids_target = array_unique(array_column($papers_relations, 'target'));
 
         $targets_data = (new \yii\db\Query())
-            ->select(['r.target', 'pid.doi', 'p.type'])
+            ->select(['r.target', 'pid.doi', 'p.openaire_id', 'p.type'])
             ->from(['r' => 'relations'])
             ->innerJoin(['p' => 'pmc_paper'], 'p.internal_id = r.target')
-            ->innerJoin(['pid' => 'pmc_paper_pids'], 'p.internal_id = pid.paper_id')
+            ->leftJoin(['pid' => 'pmc_paper_pids'], 'p.internal_id = pid.paper_id')
             ->where(['p.internal_id' => $internal_ids_target])
             ->all();
 
@@ -65,8 +66,14 @@ class Relations extends \yii\db\ActiveRecord {
             $target = $item1['target'];
 
             if (isset($targetLookup[$target])) {
+                $detailsId = ArticleHelper::detailsId($targetLookup[$target]['doi'] ?? '', $targetLookup[$target]['openaire_id'] ?? '');
+
+                if ($detailsId === '') {
+                    continue;
+                }
+
                 $papers_relations_targets[] = array_merge($item1, [
-                    'doi' => $targetLookup[$target]['doi'],
+                    'doi' => $detailsId,
                     // 'type' => $targetLookup[$target]['type'],
                     'type' => Yii::$app->params['work_types'][$targetLookup[$target]['type']]['name']
                 ]);

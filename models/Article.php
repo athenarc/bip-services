@@ -258,11 +258,11 @@ namespace app\models;
             $current_user = (Yii::$app->user->id ? Yii::$app->user->id : 0);
 
             return (new \yii\db\Query())
-                ->select('internal_id, doi, title, authors, journal, year, user_id, attrank, pagerank, 3y_cc, citation_count')
+                ->select('internal_id, doi, pmc_paper.openaire_id, title, authors, journal, year, user_id, attrank, pagerank, 3y_cc, citation_count')
                 ->from('pmc_paper')
             // needed to show if already bookmarked
                 ->leftJoin('users_likes', 'users_likes.paper_id = pmc_paper.internal_id AND users_likes.user_id = ' . addslashes($current_user) . ' AND showit = true')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->where(['internal_id' => $cited])
                 ->groupBy('internal_id')
                 ->all();
@@ -272,11 +272,11 @@ namespace app\models;
             $current_user = (Yii::$app->user->id ? Yii::$app->user->id : 0);
 
             return (new \yii\db\Query())
-                ->select('internal_id, pmc_paper_pids.doi, title, authors, journal, year, user_id, attrank, pagerank, 3y_cc, citation_count')
+                ->select('internal_id, pmc_paper_pids.doi, pmc_paper.openaire_id, title, authors, journal, year, user_id, attrank, pagerank, 3y_cc, citation_count')
                 ->from('pmc_paper')
             // needed to show if already bookmarked
                 ->leftJoin('users_likes', 'users_likes.paper_id = pmc_paper.internal_id AND users_likes.user_id = ' . addslashes($current_user) . ' AND showit = true')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->where(['pmc_paper.openaire_id' => $openaire_id])
                 ->orderBy(['internal_id' => SORT_ASC])
                 ->all();
@@ -286,13 +286,13 @@ namespace app\models;
             $current_user = (Yii::$app->user->id ? Yii::$app->user->id : 0);
 
             return (new \yii\db\Query())
-                ->select('internal_id, pmc_paper_pids.doi, title, authors, journal, year, user_id, attrank, pagerank, 3y_cc, citation_count, relations.relation_name')
+                ->select('internal_id, pmc_paper_pids.doi, pmc_paper.openaire_id, title, authors, journal, year, user_id, attrank, pagerank, 3y_cc, citation_count, relations.relation_name')
                 ->from('pmc_paper')
             // needed to show if already bookmarked
                 ->leftJoin('users_likes', 'users_likes.paper_id = pmc_paper.internal_id AND users_likes.user_id = ' . addslashes($current_user) . ' AND showit = true')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('relations', 'relations.target = pmc_paper.internal_id')
-                ->where(['doi' => $target_dois])
+                ->where(['or', ['pmc_paper_pids.doi' => $target_dois], ['pmc_paper.openaire_id' => $target_dois]])
                 ->andWhere(['relations.source' => $source_internal_id])
                 ->groupBy('internal_id')
                 ->orderBy(['internal_id' => SORT_ASC])
@@ -313,11 +313,11 @@ namespace app\models;
             $current_user = (Yii::$app->user->id ? Yii::$app->user->id : 0);
 
             return (new \yii\db\Query())
-                ->select('internal_id, doi, title, authors, journal, year, user_id, attrank, pagerank, 3y_cc, citation_count')
+                ->select('internal_id, doi, pmc_paper.openaire_id, title, authors, journal, year, user_id, attrank, pagerank, 3y_cc, citation_count')
                 ->from('pmc_paper')
             // needed to show if already bookmarked
                 ->leftJoin('users_likes', 'users_likes.paper_id = pmc_paper.internal_id AND users_likes.user_id = ' . addslashes($current_user) . ' AND showit = true')
-                ->innerJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
+                ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->where(['internal_id' => $citations])
                 ->groupBy('internal_id')
                 ->all();
@@ -502,7 +502,10 @@ namespace app\models;
             if (trim($this->abstract) == '') {
                 $this->abstract = 'N/A';
             } elseif (strlen($this->abstract) > 550) {
-                $this->abstract = substr($this->abstract, 0, 550) . '... <a href="https://doi.org/' . $this->doi . '" target="_blank" class="text-custom-color">(read more)</a>';
+                $more = ! empty($this->doi)
+                    ? '... <a href="https://doi.org/' . $this->doi . '" target="_blank" class="text-custom-color">(read more)</a>'
+                    : '...';
+                $this->abstract = substr($this->abstract, 0, 550) . $more;
             }
         }
 
@@ -962,7 +965,86 @@ namespace app\models;
         }
 
         /**
+         * Distinct code-repository URLs from attached software metadata.
+         *
+         * @param array|null $softwareMetadata
+         * @return string[]
+         */
+        public static function softwareCodeRepos($softwareMetadata): array {
+            if (! is_array($softwareMetadata)) {
+                return [];
+            }
+
+            if (! empty($softwareMetadata['code_repos']) && is_array($softwareMetadata['code_repos'])) {
+                return array_values(array_filter(array_map('strval', $softwareMetadata['code_repos'])));
+            }
+
+            $codeRepo = trim((string) ($softwareMetadata['code_repo'] ?? ''));
+
+            return $codeRepo !== '' ? [$codeRepo] : [];
+        }
+
+        /**
+         * Identity of a software repository URL. Versioned browse paths such as
+         * /tree/v1.0 collapse to the same repository.
+         */
+        public static function canonicalSoftwareRepoKey($url): ?string {
+            $url = trim((string) $url);
+
+            if ($url === '') {
+                return null;
+            }
+
+            $normalized = Apicuron::normalizeRepoUrl($url);
+
+            if ($normalized === null) {
+                return strtolower($url);
+            }
+
+            $normalized = preg_replace(
+                '~/(?:-/)?(?:tree|blob|raw|commit|commits|releases|tags|archive|src)/.*$~i',
+                '',
+                $normalized
+            );
+
+            return rtrim((string) $normalized, '/');
+        }
+
+        /**
+         * Display URL for a software repository: the canonical repo root when the
+         * value is a URL, otherwise the original text.
+         */
+        public static function canonicalSoftwareRepoUrl($url): ?string {
+            $url = trim((string) $url);
+
+            if ($url === '') {
+                return null;
+            }
+
+            if (preg_match('~^git@([^:]+):(.+)$~i', $url, $m)) {
+                $url = 'https://' . $m[1] . '/' . $m[2];
+            }
+
+            $url = preg_replace('~\.git$~i', '', $url);
+            $url = preg_replace('~[?#].*$~', '', (string) $url);
+            $url = rtrim((string) $url, '/');
+            $url = preg_replace(
+                '~/(?:-/)?(?:tree|blob|raw|commit|commits|releases|tags|archive|src)/.*$~i',
+                '',
+                $url
+            );
+            $url = rtrim((string) $url, '/');
+
+            if (preg_match('~^https?://~i', $url)) {
+                return $url;
+            }
+
+            return $url !== '' ? $url : null;
+        }
+
+        /**
          * Attaches code_repo, license, version, main_tech, source and indirect_cc from software_metadata.
+         * When a paper has several metadata rows, every distinct repository is kept.
          * Software works (type 2) without a metadata row still get software_metadata.indirect_cc = 0.
          *
          * @param array $rows Array of rows, each row must have an 'internal_id' key
@@ -983,24 +1065,68 @@ namespace app\models;
                 ->select(['paper_id', 'code_repo', 'license', 'version', 'main_tech', 'source', 'indirect_cc'])
                 ->from('software_metadata')
                 ->where(['paper_id' => $internal_ids])
+                ->orderBy(['id' => SORT_ASC])
                 ->all();
 
             // Create a single mapping indexed by paper_id containing all fields
             $metadata_by_id = [];
+            $seen_repo_keys = [];
 
             foreach ($metadata_rows as $metadata) {
-                $metadata_by_id[$metadata['paper_id']] = [
-                    'code_repo' => $metadata['code_repo'] ?? null,
-                    'license' => $metadata['license'] ?? null,
-                    'version' => $metadata['version'] ?? null,
-                    'main_tech' => $metadata['main_tech'] ?? null,
-                    'source' => $metadata['source'] ?? null,
-                    'indirect_cc' => isset($metadata['indirect_cc']) ? (int) $metadata['indirect_cc'] : 0,
-                ];
+                $paper_id = $metadata['paper_id'];
+
+                if (! isset($metadata_by_id[$paper_id])) {
+                    $metadata_by_id[$paper_id] = [
+                        'code_repo' => null,
+                        'code_repos' => [],
+                        'license' => null,
+                        'version' => null,
+                        'main_tech' => null,
+                        'source' => null,
+                        'indirect_cc' => 0,
+                    ];
+                    $seen_repo_keys[$paper_id] = [];
+                }
+
+                $repoUrl = self::canonicalSoftwareRepoUrl($metadata['code_repo'] ?? null);
+                $repoKey = self::canonicalSoftwareRepoKey($metadata['code_repo'] ?? null);
+
+                if ($repoUrl !== null && $repoKey !== null && ! isset($seen_repo_keys[$paper_id][$repoKey])) {
+                    $seen_repo_keys[$paper_id][$repoKey] = true;
+                    $metadata_by_id[$paper_id]['code_repos'][] = $repoUrl;
+                }
+
+                if ($metadata_by_id[$paper_id]['code_repo'] === null && $repoUrl !== null) {
+                    $metadata_by_id[$paper_id]['code_repo'] = $repoUrl;
+                }
+
+                if (! empty($metadata['license'])) {
+                    $metadata_by_id[$paper_id]['license'] = $metadata['license'];
+                }
+
+                if (! empty($metadata['version'])) {
+                    $metadata_by_id[$paper_id]['version'] = $metadata['version'];
+                }
+
+                if (! empty($metadata['main_tech'])) {
+                    $metadata_by_id[$paper_id]['main_tech'] = $metadata['main_tech'];
+                }
+
+                if (! empty($metadata['source'])) {
+                    $metadata_by_id[$paper_id]['source'] = $metadata['source'];
+                }
+
+                if (isset($metadata['indirect_cc'])) {
+                    $metadata_by_id[$paper_id]['indirect_cc'] = max(
+                        (int) $metadata_by_id[$paper_id]['indirect_cc'],
+                        (int) $metadata['indirect_cc']
+                    );
+                }
             }
 
             $emptySoftwareMetadata = [
                 'code_repo' => null,
+                'code_repos' => [],
                 'license' => null,
                 'version' => null,
                 'main_tech' => null,
