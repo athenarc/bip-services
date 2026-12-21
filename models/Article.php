@@ -1064,17 +1064,17 @@ namespace app\models;
             }
 
             $rows = (new \yii\db\Query())
-                ->select(['sm.paper_id', 'sm.repo_key', 'p.dois_num', 'p.type'])
+                ->select(['sm.paper_id', 'sm.code_repo', 'p.dois_num', 'p.type'])
                 ->from(['sm' => 'software_metadata'])
                 ->innerJoin(['p' => 'pmc_paper'], 'p.internal_id = sm.paper_id')
-                ->where(['sm.repo_key' => array_keys($keys)])
+                ->where(['sm.code_repo' => array_keys($keys)])
                 ->andWhere(['p.type' => 2])
                 ->all();
 
             $papersByKey = [];
 
             foreach ($rows as $row) {
-                $key = $row['repo_key'] ?? null;
+                $key = $row['code_repo'] ?? null;
 
                 if ($key === null || ! isset($keys[$key])) {
                     continue;
