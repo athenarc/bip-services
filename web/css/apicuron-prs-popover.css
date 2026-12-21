@@ -19,6 +19,16 @@
     margin-bottom: 10px;
 }
 
+.apicuron-prs-zero-warning {
+    margin: 8px 0 4px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #6b4e16;
+    background: #fff6e0;
+    border-left: 3px solid #d9a441;
+}
+
 .apicuron-prs-chart {
     margin-bottom: 12px;
 }

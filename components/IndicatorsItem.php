@@ -267,9 +267,13 @@ class IndicatorsItem extends Widget {
                     $item['value'] = $this->other_num;
                     break;
                 case 'Software Pull Requests':
-                    $item['value'] = (int) ($this->apicuron_prs_total ?? 0);
+                    $prTotal = (int) ($this->apicuron_prs_total ?? 0);
+                    $item['value'] = $prTotal;
                     $item['icon'] = 'fa-solid fa-code-pull-request';
                     $item['note'] = '<div><em>Software pull requests of this researcher recorded in <a href="https://apicuron.org" target="_blank" rel="noopener" class="main-green">APICURON</a>.</em></div>';
+                    if ($prTotal === 0) {
+                        $item['note'] .= '<div class="apicuron-prs-zero-warning">Those works may have no recorded pull requests, or they may not yet be tracked by APICURON. To ask for a specific resource to be tracked, contact APICURON support at <a href="mailto:info@apicuron.org" class="main-green">info@apicuron.org</a>.</div>';
+                    }
                     // Same footer chrome as the software PR popover; Open goes to contributor profile.
                     $openUrl = Apicuron::contributorUrl($this->apicuron_orcid) ?: 'https://apicuron.org';
                     $logoUrl = Html::encode(Url::to('@web/img/apicuron-logo.png'));
