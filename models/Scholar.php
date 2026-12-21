@@ -12,6 +12,9 @@ class Scholar extends Model {
 
     public $dois;
 
+    /** BIP paper ids matched to the ORCID profile, including software matched by repository URL. */
+    public $paper_ids = [];
+
     public $found_ids_dois;
 
     public $indicators;
@@ -62,13 +65,147 @@ class Scholar extends Model {
         }
 
         $this->dois = array_column($dois_query->all(), 'doi');
+        $this->paper_ids = array_values(array_unique(array_map('intval', array_column($this->found_ids_dois, 'internal_id'))));
 
-        // ORCID works that could not be matched to a BIP! entry (works without a DOI are always missing)
-        $found_dois_lower = array_flip(array_map('strtolower', array_column($this->found_ids_dois, 'doi')));
+        // ORCID works that could not be matched to a BIP! entry by DOI
+        $found_dois_lower = array_flip(array_map('strtolower', array_filter(array_column($this->found_ids_dois, 'doi'))));
 
-        $this->missing_papers = array_values(array_filter($orcid_works, function ($w) use ($found_dois_lower) {
-            return empty($w['doi']) || ! isset($found_dois_lower[strtolower($w['doi'])]);
+        $unmatched = [];
+        $matchedPutCodes = [];
+
+        foreach ($orcid_works as $work) {
+            $doi = strtolower((string) ($work['doi'] ?? ''));
+
+            if ($doi !== '' && isset($found_dois_lower[$doi])) {
+                if (isset($work['put_code'])) {
+                    $matchedPutCodes[(int) $work['put_code']] = true;
+                }
+                continue;
+            }
+
+            $unmatched[] = $work;
+        }
+
+        $repoMatchedIds = $this->matchSoftwareWorksByRepo($unmatched);
+
+        if (! empty($repoMatchedIds)) {
+            $this->paper_ids = array_values(array_unique(array_merge($this->paper_ids, $repoMatchedIds['paper_ids'])));
+            $matchedPutCodes += $repoMatchedIds['put_codes'];
+
+            $repoDois = (new \yii\db\Query())
+                ->select('doi')
+                ->from('pmc_paper_pids')
+                ->where(['paper_id' => $repoMatchedIds['paper_ids']])
+                ->column();
+
+            if (! empty($repoDois)) {
+                $this->dois = array_values(array_unique(array_merge($this->dois, array_filter($repoDois))));
+            }
+        }
+
+        if ($top_k !== null && ! empty($this->paper_ids)) {
+            $this->paper_ids = array_map('intval', (new \yii\db\Query())
+                ->select('internal_id')
+                ->from('pmc_paper')
+                ->where(['internal_id' => $this->paper_ids])
+                ->orderBy([Yii::$app->params['impact_fields'][$sort_field] => SORT_DESC])
+                ->limit($top_k)
+                ->column());
+        }
+
+        $this->missing_papers = array_values(array_filter($orcid_works, function ($w) use ($matchedPutCodes) {
+            $putCode = isset($w['put_code']) ? (int) $w['put_code'] : null;
+
+            return $putCode === null || ! isset($matchedPutCodes[$putCode]);
         }));
+    }
+
+    /**
+     * Match software works that had no DOI join to BIP software records by repository URL.
+     * The repository may be the ORCID work URL or an external identifier.
+     *
+     * @param array $works
+     * @return array{paper_ids: int[], put_codes: array<int, true>}
+     */
+    private function matchSoftwareWorksByRepo(array $works): array {
+        $repoUrls = [];
+        $softwareWorks = [];
+
+        foreach ($works as $work) {
+            if (($work['type'] ?? null) !== 'software' || empty($work['repo_urls']) || ! is_array($work['repo_urls'])) {
+                continue;
+            }
+
+            $softwareWorks[] = $work;
+
+            foreach ($work['repo_urls'] as $repoUrl) {
+                $repoUrls[] = $repoUrl;
+            }
+        }
+
+        if (empty($softwareWorks)) {
+            return ['paper_ids' => [], 'put_codes' => []];
+        }
+
+        $papersByKey = Article::softwarePapersByRepoUrls($repoUrls);
+        $paperIds = [];
+        $putCodes = [];
+
+        foreach ($softwareWorks as $work) {
+            $matchedIds = [];
+
+            foreach ($work['repo_urls'] as $repoUrl) {
+                $key = Article::repositoryMatchKey($repoUrl);
+
+                if ($key === null || empty($papersByKey[$key])) {
+                    continue;
+                }
+
+                foreach ($this->selectRepoMatches($papersByKey[$key]) as $paperId) {
+                    $matchedIds[$paperId] = true;
+                }
+            }
+
+            if (empty($matchedIds)) {
+                continue;
+            }
+
+            foreach (array_keys($matchedIds) as $paperId) {
+                $paperIds[] = (int) $paperId;
+            }
+
+            if (isset($work['put_code'])) {
+                $putCodes[(int) $work['put_code']] = true;
+            }
+        }
+
+        return [
+            'paper_ids' => array_values(array_unique($paperIds)),
+            'put_codes' => $putCodes,
+        ];
+    }
+
+    /**
+     * Prefer a single repository match. When several BIP software records share
+     * the repository, keep the records that have no PID.
+     *
+     * @param array<int, array{internal_id:int, dois_num:int}> $papers
+     * @return int[]
+     */
+    private function selectRepoMatches(array $papers): array {
+        if (count($papers) === 1) {
+            return [(int) $papers[0]['internal_id']];
+        }
+
+        $pidless = [];
+
+        foreach ($papers as $paper) {
+            if ((int) ($paper['dois_num'] ?? 0) === 0) {
+                $pidless[] = (int) $paper['internal_id'];
+            }
+        }
+
+        return $pidless;
     }
 
     /**
@@ -124,6 +261,8 @@ class Scholar extends Model {
             if (! empty($forwarded_dois)) {
                 $this->dois = array_unique(array_merge($this->dois, array_filter($forwarded_dois)));
             }
+
+            $this->paper_ids = array_values(array_unique(array_merge($this->paper_ids, $forwarded_ids)));
         }
 
         // hidden works, or forwarded works, are never counted as missing
@@ -138,27 +277,28 @@ class Scholar extends Model {
     }
 
     public function fetchCvNarrativeDois($cv_narrative_ids) {
-        $found_ids = array_column($this->found_ids_dois, 'internal_id');
-        $matching_ids = array_intersect($found_ids, $cv_narrative_ids);
+        $matching_ids = array_values(array_intersect($this->paper_ids, $cv_narrative_ids));
+        $this->paper_ids = array_map('intval', $matching_ids);
 
+        $found_ids = array_column($this->found_ids_dois, 'internal_id');
         $array_tmp = [];
 
         foreach ($matching_ids as $id) {
             $key = array_search($id, $found_ids);
-            $array_tmp[] = $this->found_ids_dois[$key]['doi'];
+            if ($key !== false && ! empty($this->found_ids_dois[$key]['doi'])) {
+                $array_tmp[] = $this->found_ids_dois[$key]['doi'];
+            }
         }
         $this->dois = $array_tmp;
     }
 
     public function getOnlyAllArticlesInPage() {
-        $found_dois = array_column($this->found_ids_dois, 'doi');
-
         // fetch all papers in current page
         $papers = (new \yii\db\Query())
             ->select('internal_id, doi, year, title, journal')
             ->from('pmc_paper')
             ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
-            ->where(['doi' => $found_dois])
+            ->where(['pmc_paper.internal_id' => $this->paper_ids])
             ->groupBy('internal_id')
             ->all();
 
@@ -177,7 +317,7 @@ class Scholar extends Model {
             ->select('internal_id')
             ->from('pmc_paper')
             ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
-            ->where(['doi' => $this->dois]);
+            ->where(['pmc_paper.internal_id' => $this->paper_ids]);
 
         // add applied filters
         if (! empty($topics)) {
@@ -342,7 +482,7 @@ class Scholar extends Model {
             ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
             ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
-            ->where(['doi' => $this->dois]);
+            ->where(['pmc_paper.internal_id' => $this->paper_ids]);
 
         // if (!empty($topics) && strcmp($facet_field, "topic")) {
         //     $topics_query->andWhere([ 'concepts.id' => $topics]);
@@ -359,7 +499,7 @@ class Scholar extends Model {
                 ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                             AND tags_to_papers.user_id = ' . $this->researcher->user_id)
                 ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['tags.id' => $tags]);
 
             $topics_query->andWhere(['internal_id' => $tags_subquery]);
@@ -372,7 +512,7 @@ class Scholar extends Model {
                 ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                             AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['involvement' => $roles]);
 
             $topics_query->andWhere(['internal_id' => $roles_subquery]);
@@ -439,7 +579,7 @@ class Scholar extends Model {
             ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                     AND tags_to_papers.user_id = ' . $this->researcher->user_id)
             ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
-            ->where(['doi' => $this->dois]);
+            ->where(['pmc_paper.internal_id' => $this->paper_ids]);
 
         if (! empty($tags) && ! in_array($facet_field, ['tag', 'tags'], true)) {
             $tags_query->andWhere(['tags.id' => $tags]);
@@ -452,7 +592,7 @@ class Scholar extends Model {
                 ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
                 ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['concepts.id' => $topics]);
 
             $tags_query->andWhere(['internal_id' => $topics_subquery]);
@@ -465,7 +605,7 @@ class Scholar extends Model {
                 ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                             AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['involvement' => $roles]);
 
             $tags_query->andWhere(['internal_id' => $roles_subquery]);
@@ -489,7 +629,7 @@ class Scholar extends Model {
             ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
             ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                     AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
-            ->where(['doi' => $this->dois]);
+            ->where(['pmc_paper.internal_id' => $this->paper_ids]);
 
         if (! empty($roles) && ! in_array($facet_field, ['role', 'roles', 'credit', 'credit_roles'], true)) {
             $roles_query->andWhere(['involvement' => $roles]);
@@ -502,7 +642,7 @@ class Scholar extends Model {
                 ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
                 ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['concepts.id' => $topics]);
 
             $roles_query->andWhere(['internal_id' => $topics_subquery]);
@@ -516,7 +656,7 @@ class Scholar extends Model {
                 ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                         AND tags_to_papers.user_id = ' . $this->researcher->user_id)
                 ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['tags.id' => $tags]);
 
             $roles_query->andWhere(['internal_id' => $tags_subquery]);
@@ -538,7 +678,7 @@ class Scholar extends Model {
             ->select('is_oa, COUNT(*) as count')
             ->from('pmc_paper')
             ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
-            ->where(['doi' => $this->dois]);
+            ->where(['pmc_paper.internal_id' => $this->paper_ids]);
 
         if (! empty($accesses) && ! in_array($facet_field, ['access', 'accesses', 'availability', 'open_access', 'oa'], true)) {
             $accesses_query->andWhere(['is_oa' => $accesses]);
@@ -551,7 +691,7 @@ class Scholar extends Model {
                 ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
                 ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['concepts.id' => $topics]);
 
             $accesses_query->andWhere(['internal_id' => $topics_subquery]);
@@ -565,7 +705,7 @@ class Scholar extends Model {
                 ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                         AND tags_to_papers.user_id = ' . $this->researcher->user_id)
                 ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['tags.id' => $tags]);
 
             $accesses_query->andWhere(['internal_id' => $tags_subquery]);
@@ -578,7 +718,7 @@ class Scholar extends Model {
                 ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                         AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['involvement' => $roles]);
 
             $accesses_query->andWhere(['internal_id' => $roles_subquery]);
@@ -596,7 +736,7 @@ class Scholar extends Model {
             ->select('type, COUNT(*) as count')
             ->from('pmc_paper')
             ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
-            ->where(['doi' => $this->dois]);
+            ->where(['pmc_paper.internal_id' => $this->paper_ids]);
 
         if (! empty($types) && ! in_array($facet_field, ['type', 'types', 'work_type', 'work', 'publication', 'publications'], true)) {
             $types_query->andWhere(['type' => $types]);
@@ -613,7 +753,7 @@ class Scholar extends Model {
                 ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('concepts_to_papers', 'pmc_paper.internal_id = concepts_to_papers.paper_id')
                 ->innerJoin('concepts', 'concepts.id = concepts_to_papers.concept_id')
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['concepts.id' => $topics]);
 
             $types_query->andWhere(['internal_id' => $topics_subquery]);
@@ -627,7 +767,7 @@ class Scholar extends Model {
                 ->innerJoin('tags_to_papers', 'pmc_paper.internal_id = tags_to_papers.paper_id
                         AND tags_to_papers.user_id = ' . $this->researcher->user_id)
                 ->innerJoin('tags', 'tags.id = tags_to_papers.tag_id')
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['tags.id' => $tags]);
 
             $types_query->andWhere(['internal_id' => $tags_subquery]);
@@ -640,7 +780,7 @@ class Scholar extends Model {
                 ->leftJoin('pmc_paper_pids', 'pmc_paper.internal_id = pmc_paper_pids.paper_id')
                 ->innerJoin('involvement_to_papers', 'pmc_paper.internal_id = involvement_to_papers.paper_id
                         AND involvement_to_papers.user_id = ' . $this->researcher->user_id)
-                ->where(['doi' => $this->dois])
+                ->where(['pmc_paper.internal_id' => $this->paper_ids])
                 ->andWhere(['involvement' => $roles]);
 
             $types_query->andWhere(['internal_id' => $roles_subquery]);

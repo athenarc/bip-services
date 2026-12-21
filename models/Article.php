@@ -1043,6 +1043,102 @@ namespace app\models;
         }
 
         /**
+         * Software papers whose code repository matches one of the given URLs.
+         *
+         * @param string[] $repoUrls
+         * @return array<string, array<int, array{internal_id:int, dois_num:int}>> canonical repo key => papers
+         */
+        public static function softwarePapersByRepoUrls(array $repoUrls): array {
+            $keys = [];
+
+            foreach ($repoUrls as $repoUrl) {
+                $key = self::repositoryMatchKey($repoUrl);
+
+                if ($key !== null) {
+                    $keys[$key] = true;
+                }
+            }
+
+            if (empty($keys)) {
+                return [];
+            }
+
+            $rows = (new \yii\db\Query())
+                ->select(['sm.paper_id', 'sm.repo_key', 'p.dois_num', 'p.type'])
+                ->from(['sm' => 'software_metadata'])
+                ->innerJoin(['p' => 'pmc_paper'], 'p.internal_id = sm.paper_id')
+                ->where(['sm.repo_key' => array_keys($keys)])
+                ->andWhere(['p.type' => 2])
+                ->all();
+
+            $papersByKey = [];
+
+            foreach ($rows as $row) {
+                $key = $row['repo_key'] ?? null;
+
+                if ($key === null || ! isset($keys[$key])) {
+                    continue;
+                }
+
+                $paperId = (int) $row['paper_id'];
+                $papersByKey[$key][$paperId] = [
+                    'internal_id' => $paperId,
+                    'dois_num' => (int) ($row['dois_num'] ?? 0),
+                ];
+            }
+
+            foreach ($papersByKey as $key => $papers) {
+                $papersByKey[$key] = array_values($papers);
+            }
+
+            return $papersByKey;
+        }
+
+        /**
+         * Canonical repository key used for ORCID matching. Non-repository URLs are ignored.
+         */
+        public static function repositoryMatchKey($url): ?string {
+            $url = trim((string) $url);
+
+            if ($url === '' || ! preg_match('~^https?://~i', $url)) {
+                if (preg_match('~^(github\.com|gitlab\.com|bitbucket\.org|codeberg\.org)/~i', $url)) {
+                    $url = 'https://' . $url;
+                } else {
+                    return null;
+                }
+            }
+
+            $key = self::canonicalSoftwareRepoKey($url);
+
+            if ($key === null || ! preg_match('~^https?://([^/]+)/([^/]+)/([^/]+)~i', $key, $m)) {
+                return null;
+            }
+
+            $host = strtolower($m[1]);
+
+            if (str_starts_with($host, 'www.')) {
+                $host = substr($host, 4);
+            }
+
+            $ignoredHosts = [
+                'doi.org',
+                'dx.doi.org',
+                'zenodo.org',
+                'orcid.org',
+                'hdl.handle.net',
+                'pubmed.ncbi.nlm.nih.gov',
+                'www.ncbi.nlm.nih.gov',
+                'apicuron.org',
+            ];
+
+            if (in_array($host, $ignoredHosts, true)) {
+                return null;
+            }
+
+            return $key;
+        }
+
+        /**
          * Attaches code_repo, license, version, main_tech, source and indirect_cc from software_metadata.
          * When a paper has several metadata rows, every distinct repository is kept.
          * Software works (type 2) without a metadata row still get software_metadata.indirect_cc = 0.

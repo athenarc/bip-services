@@ -364,9 +364,24 @@ $this->title = 'BIP! Services - Help';
 	<a href="#missing-works" class="no-underline"><h4 id="missing-works">Missing works</h4></a>
 
 	<p class='help-text'>
-		BIP! Scholar collects your works from the public items listed in your ORCID profile and matches them to OpenAIRE Graph nodes using their PIDs. If a work is missing from your 
-		BIP! Scholar profile, please make sure that: it is listed in your ORCID profile; it is marked as a public item in ORCID; and its ORCID metadata include a DOI. If all of these 
+		BIP! Scholar collects your works from the public items listed in your ORCID profile. Most works are matched to OpenAIRE Graph nodes using their PIDs. If a work is missing from your
+		BIP! Scholar profile, please make sure that: it is listed in your ORCID profile; it is marked as a public item in ORCID; and its ORCID metadata include a DOI. If all of these
 		conditions are met, the work may simply not have been indexed by the OpenAIRE Graph yet.
+	</p>
+
+	<p class='help-text'>
+		Software without a DOI can still appear in your BIP! Scholar profile when BIP! can match its code repository. If a software work is missing, add or edit it in the Works section of your ORCID record as follows:
+	</p>
+	<ul class="help-text">
+		<li>Log in at <a href="https://orcid.org/my-orcid" class="main-green" target="_blank" rel="noopener">orcid.org</a>, open <strong>Works</strong>, and choose <strong>+ Add</strong> then <strong>Add work manually</strong>. To update an existing entry, open that work and edit it.</li>
+		<li>Set the work type to <strong>Software</strong>. BIP! Scholar uses the repository only for works of this type.</li>
+		<li>Enter a title, and set the visibility to public.</li>
+		<li>Put the code repository URL in the work <strong>Link</strong> field; the same URL can also be added as a work identifier: choose identifier type <strong>URL</strong>, enter the repository URL as the identifier value or identifier URL, and set the relationship to <strong>Self</strong>.</li>
+		<li>If the software has a DOI, include that DOI as well. BIP! Scholar matches the DOI first, and uses the repository URL only when the DOI does not match a BIP! record.</li>
+		<li>Click <strong>Save changes</strong>, then reopen your BIP! Scholar profile so the works are collected again.</li>
+	</ul>
+	<p class='help-text'>
+		The repository URL has to belong to a software record already stored in BIP!. A link to a project page, a DOI page, or another website is not used for this match.
 	</p>
 
 
