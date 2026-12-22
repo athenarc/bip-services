@@ -30,6 +30,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libfreetype6-dev libjpeg62-turbo-dev libpng-dev libicu-dev libpq-dev libxml2-dev libzip-dev \
     && apt-get install -y --no-install-recommends \
         libfreetype6 libjpeg62-turbo libpng16-16t64 libicu76 libpq5 libzip5 \
+        python3 python3-venv libmariadb3 \
     && rm -rf /var/lib/apt/lists/*
 
 # Listen defaults overridden at runtime by zz-listen.conf (127.0.0.1:9008)

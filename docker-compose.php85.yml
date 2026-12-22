@@ -17,7 +17,11 @@ services:
     network_mode: host
     volumes:
       - /data/www/bip:/data/www/bip
+      - /data/www/sbip:/data/www/sbip
+      - /data/www/vbip:/data/www/vbip
       - /data/www/inspired:/data/www/inspired
+      - /data/www/arc_registry:/data/www/arc_registry
+      - /data/www/arc_registry_test:/data/www/arc_registry_test
       - /data/www/bip-covid-19:/data/www/bip-covid-19
       # PDO mysql:host=localhost uses the unix socket (not TCP).
       - /run/mysqld:/run/mysqld
