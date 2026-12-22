@@ -7,6 +7,7 @@ use app\models\Involvement;
 use app\models\SummaryUsage;
 use yii\bootstrap\Modal;
 use yii\helpers\Html;
+use yii\helpers\Url;
 use yii\widgets\LinkPager;
 
 // Register compact views CSS
@@ -255,6 +256,9 @@ $this->registerCssFile('@web/css/apicuron-prs-popover.css', ['depends' => [\yii\
 <?php elseif ($works_num === 0): ?>
     <div class="alert alert-warning text-center" role="alert">
         No research products of this type were found in the public works of the respective ORCID profile.
+        If a work is missing from this profile, see
+        <?= Html::a('Missing works', Url::to(['/site/help', '#' => 'missing-works']), ['class' => 'main-green']) ?>
+        in the help page.
     </div>
 <?php endif; ?>
 

@@ -2,6 +2,8 @@
 
 use app\components\ResultItem;
 use app\models\Involvement;
+use yii\helpers\Html;
+use yii\helpers\Url;
 
 
 ?>
@@ -60,7 +62,12 @@ use app\models\Involvement;
         </div>
     </div>
 <?php else: ?>
-    <div>No research products of this type were found in the public works of the respective ORCID profile.</div>
+    <div>
+        No research products of this type were found in the public works of the respective ORCID profile.
+        If a work is missing from this profile, see
+        <?= Html::a('Missing works', Url::to(['/site/help', '#' => 'missing-works'], true)) ?>
+        in the help page.
+    </div>
 <?php endif; ?>
 
 
