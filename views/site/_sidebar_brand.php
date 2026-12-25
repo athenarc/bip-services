@@ -5,12 +5,13 @@
  * Finder, Library and Scholar sidebars. Styles: css/library-sidebar-toggle.css.
  *
  * @var string $service Service name shown in emphasis (e.g. "Library").
- * @var string|null $logoHtml Optional custom logo markup; defaults to the BIP! flame logo.
+ * @var string|null $logoHtml Optional custom logo markup; defaults to the displayed BIP! logo.
  * @var string|null $label Optional plain label replacing service name + tagline (e.g. a space name).
  * @var string $extraClass Optional extra CSS classes for the wrapper.
  * @var array|string|null $url Optional link for the logo and name; Scholar defaults to its home page.
  */
 
+use app\components\LogoWidget;
 use yii\helpers\Html;
 
 $service = $service ?? '';
@@ -23,7 +24,7 @@ $tag = $url !== null ? 'a' : 'div';
 $linkAttrs = $url !== null ? ' href="' . Html::encode(\yii\helpers\Url::to($url)) . '" title="' . Html::encode(($service ?: 'BIP!') . ' home') . '"' : '';
 ?>
 <<?= $tag ?> class="finder-sidebar-brand<?= $url !== null ? ' finder-sidebar-brand-link' : '' ?><?= $extraClass !== '' ? ' ' . Html::encode($extraClass) : '' ?>"<?= $linkAttrs ?>>
-    <?= $logoHtml ?? $this->render('/site/_logo-flame') ?>
+    <?= $logoHtml ?? LogoWidget::widget() ?>
     <p class="finder-sidebar-quote grey-text">
         <?php if ($label !== null): ?>
             <?= Html::encode($label) ?>

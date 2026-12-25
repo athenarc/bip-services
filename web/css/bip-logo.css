@@ -1,0 +1,7 @@
+/* BIP! logo (app\components\LogoWidget) */
+.bip-logo {
+    display: block;
+    width: 240px;
+    max-width: 100%;
+    margin: 0 auto;
+}

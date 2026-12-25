@@ -28,6 +28,14 @@ $this->registerJsFile('https://cdn.jsdelivr.net/gh/athenarc/bip-plugin@main/embe
         </p>
     </div>
 
+    <h3 id="visual-identity">Visual identity</h3>
+    <div class="help-text">
+        <p>
+            See how the BIP! logo has evolved, its special editions and our colours on the
+            <?= Html::a('Visual identity', ['site/identity'], ['class' => 'main-green']) ?> page.
+        </p>
+    </div>
+
     <h3>Our team</h3>
 
     <div class="help-text-left team-members-section">
