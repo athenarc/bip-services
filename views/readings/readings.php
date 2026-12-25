@@ -394,7 +394,7 @@ $renderFacetSection = static function (
                                 'fa-solid fa-atom',
                                 $result['facets']['topics'] ?? [],
                                 $selected_topics ?? [],
-                                "<div><span class='green-bip'></span> Topics are abstract concepts that works are about. In particular, we use the (L2) topics from OpenAlex. <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/concepts'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>",
+                                "<div><span class='green-bip'></span> Topics are the research themes that works are about. In particular, we use OpenAlex Topics, i.e., the fourth and most specific level of the OpenAlex topic hierarchy (domain, field, subfield, topic). <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/topics'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>",
                                 '#topics-stats-modal',
                                 'viz-topics',
                                 $facetPreviewLimit
