@@ -394,7 +394,7 @@ $renderFacetSection = static function (
                                 'fa-solid fa-atom',
                                 $result['facets']['topics'] ?? [],
                                 $selected_topics ?? [],
-                                "<div><span class='green-bip'></span> Topics are abstract concepts that works are about. In particular, we use the (L2) topics from OpenAlex. <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/concepts'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>",
+                                "<div><span class='green-bip'></span> Topics are the research themes that works are about. In particular, we use OpenAlex Topics, i.e., the fourth and most specific level of the OpenAlex topic hierarchy (domain, field, subfield, topic). <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/topics'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>",
                                 '#topics-stats-modal',
                                 'viz-topics',
                                 $facetPreviewLimit
@@ -585,6 +585,21 @@ $renderFacetSection = static function (
                                     </span>
                                 <?php endif; ?>
                             <?php endif; ?>
+                            <?php if (! empty($can_save_current_list)): ?>
+                                <span class="bip-toolbar-btn-wrap">
+                                    <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-list-toolbar-form">
+                                        <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
+                                        <button type="submit"
+                                                id="reading-list-add-to-saved-btn"
+                                                class="btn btn-default export-search-strategy-btn finder-toolbar-expand-btn"
+                                                title="Add this list to your saved lists"
+                                                aria-label="Add this list to your saved lists">
+                                            <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+                                            <span class="finder-toolbar-btn-label">Add to saved</span>
+                                        </button>
+                                    </form>
+                                </span>
+                            <?php endif; ?>
                             <?php
                                 $bibtexFilename = (! empty($current_reading_list->slug) ? $current_reading_list->slug : 'reading-list-' . (int) $current_reading_list->id) . '.bib';
                                 $bibtexTooLarge = $papers_num > 300;
@@ -595,7 +610,7 @@ $renderFacetSection = static function (
                                     ? $bibtexDisabledReason
                                     : 'Export list papers to BibTeX format';
                                 $showMoreExport = $papers_num > 0 || $readingListFeedUrl !== null;
-                                $showMoreSave = ! empty($can_save_current_list) || ! empty($is_current_list_saved);
+                                $showMoreSave = ! empty($is_current_list_saved);
                                 $showMoreList = $showMoreSave || ! empty($can_duplicate_list) || ! empty($can_delete_list);
                                 $showMoreMenu = $showMoreExport || $showMoreList;
                             ?>
@@ -660,17 +675,7 @@ $renderFacetSection = static function (
                                         <?php endif; ?>
                                         <?php if ($showMoreList): ?>
                                             <li class="dropdown-header">List</li>
-                                            <?php if (! empty($can_save_current_list)): ?>
-                                                <li>
-                                                    <form method="POST" action="<?= Url::to(['/library/save-shared-reading-list']) ?>" class="reading-list-more-form">
-                                                        <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">
-                                                        <button type="submit" title="Add this list to your saved lists" aria-label="Add this list to your saved lists">
-                                                            <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
-                                                            Add to saved
-                                                        </button>
-                                                    </form>
-                                                </li>
-                                            <?php elseif (! empty($is_current_list_saved)): ?>
+                                            <?php if (! empty($is_current_list_saved)): ?>
                                                 <li>
                                                     <form method="POST" action="<?= Url::to(['/library/remove-saved-reading-list']) ?>" class="reading-list-more-form">
                                                         <input type="hidden" name="reading_list_id" value="<?= (int) $current_reading_list->id ?>">

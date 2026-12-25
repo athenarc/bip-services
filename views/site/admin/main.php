@@ -21,6 +21,9 @@ $this->title = 'BIP! Services - Admin';
 <?php elseif ($section === 'profiles') : ?>
     <?= $this->render('_profiles', $profiles_data) ?>
 
+<?php elseif ($section === 'logos') : ?>
+    <?= $this->render($logos_data['mode'] === 'edit' ? '_logo_editor' : '_logos', $logos_data) ?>
+
 <?php elseif ($section === 'options') : ?>
     <?= $this->render('_options', $options_data) ?>
 

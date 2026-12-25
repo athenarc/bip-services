@@ -17,6 +17,7 @@ use app\models\Involvement;
 use app\models\LikeDislikeAnnotations;
 use app\models\LikeDislikeRecords;
 use app\models\LoginForm;
+use app\models\LogoVersion;
 use app\models\OpenaireArticle;
 use app\models\Orcid;
 use app\models\PassresetForm;
@@ -1293,6 +1294,17 @@ class SiteController extends BaseController {
      */
     public function actionAbout() {
         return $this->render('about');
+    }
+
+    /**
+     * Visual identity of BIP! Services: logo evolution, colours and special editions.
+     */
+    public function actionIdentity() {
+        return $this->render('identity', [
+            'mainLogos' => LogoVersion::findGallery(LogoVersion::TYPE_MAIN),
+            'specialEditions' => LogoVersion::findGallery(LogoVersion::TYPE_SPECIAL),
+            'palette' => require(Yii::getAlias('@app/config/palette.php')),
+        ]);
     }
 
     /**

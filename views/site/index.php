@@ -2,6 +2,7 @@
 
 use app\assets\TinyColorAsset;
 use app\components\CustomBootstrapModal;
+use app\components\LogoWidget;
 use app\components\SummaryPanel;
 use app\components\Synonyms;
 use app\models\SearchForm;
@@ -136,9 +137,7 @@ if ($in_space) {
                 <?php if (isset($space_model->logo)): ?>
                     <?= Html::img($space_model->uploadLogoPath() . $space_model->logo, ['class' => '', 'style' => 'max-height: 150px;max-width: 80%;']) ?>
                 <?php else: ?>
-                    <a href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
-                    <?= $this->render('_logo-flame') ?>
-                    </a>
+                    <?= LogoWidget::widget(['link' => true]) ?>
                 <?php endif; ?>
             </h1>
             <p style="margin-top:-10px;">

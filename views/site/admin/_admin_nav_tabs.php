@@ -10,6 +10,7 @@ $tabs = [
     'indicators' => ['label' => 'Indicators', 'route' => ['admin/indicators'], 'adminOnly' => true],
     'spaces' => ['label' => 'Spaces', 'route' => ['admin/spaces'], 'adminOnly' => true],
     'profiles' => ['label' => 'Profile Templates', 'route' => ['admin/profiles']],
+    'logos' => ['label' => 'Logos', 'route' => ['admin-logos/index'], 'adminOnly' => true],
     'options' => ['label' => 'Options', 'route' => ['admin/options'], 'adminOnly' => true],
 ];
 
