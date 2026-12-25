@@ -69,6 +69,7 @@ $this->title = 'BIP! Services - Help';
 						<li class="toc-item"><a href="#bip-scholar-templates" class="toc-link">Profile templates</a></li>
 						<li class="toc-item"><a href="#bip-scholar-academic-age" class="toc-link">Gap-adjusted academic age</a></li>
 						<li class="toc-item"><a href="#bip-scholar-visibility" class="toc-link">Visibility, export &amp; reporting</a></li>
+						<li class="toc-item"><a href="#bip-scholar-search" class="toc-link">Search public profiles</a></li>
 						<li class="toc-item"><a href="#missing-works" class="toc-link">Missing works</a></li>
 					</ul>
 					<h5 class="toc-heading"><a href="#bip-spaces" class="green-bip">BIP! Spaces</a></h5>
@@ -453,13 +454,24 @@ $this->title = 'BIP! Services - Help';
 		The toolbar at the top of a profile (hover over a button to see its label) offers the following actions:
 	</p>
 	<ul class="help-text">
-		<li><strong>Profile visibility (<i class="fa-solid fa-lock" aria-hidden="true"></i> / <i class="fa-solid fa-lock-open" aria-hidden="true"></i>, profile owner only):</strong> Click <em>Make public</em> to let everyone see your profile, or <em>Make private</em> to make it visible only to you again. Visibility can also be changed in your <a href="#customise-bip-services-account" class="main-green">account settings</a>. Only public profiles can be found through the BIP! Scholar search.</li>
+		<li><strong>Profile visibility (<i class="fa-solid fa-lock" aria-hidden="true"></i> / <i class="fa-solid fa-lock-open" aria-hidden="true"></i>, profile owner only):</strong> Click <em>Make public</em> to let everyone see your profile, or <em>Make private</em> to make it visible only to you again. Visibility can also be changed in your <a href="#customise-bip-services-account" class="main-green">account settings</a>. Only public profiles can be found through the <a href="#bip-scholar-search" class="main-green">BIP! Scholar search</a>.</li>
 		<li><strong>Exporting to PDF (<i class="fa-solid fa-file-pdf" aria-hidden="true"></i>, profile owner only):</strong> Select <em>More</em> (<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>) &rarr; <em>Export PDF</em> to download your profile, as displayed by the current template, as a PDF document (e.g., to attach it to an application).</li>
 		<li><strong>Viewing the ORCID record (<i class="fa-brands fa-orcid" aria-hidden="true"></i>):</strong> Opens the researcher's record on ORCID in a new tab.</li>
 		<li><strong>Reporting a profile (<i class="fa-solid fa-flag" aria-hidden="true"></i>, signed-in users):</strong> If a profile you are viewing seems inappropriate, fake, misleading, or otherwise problematic, click <em>Report</em>, select a reason, optionally add further details, and click <em>Submit Report</em>. Reports are reviewed by the BIP! Services team.</li>
 	</ul>
+
+	<a href="#bip-scholar-search" class="no-underline"><h4 id="bip-scholar-search">Search public profiles</h4></a>
+
 	<p class='help-text'>
-		To find the public profile of a researcher, enter their name or ORCID iD in the search box of the main <?= Html::a('BIP! Scholar', Url::to(['scholar/index']), ['class' => 'main-green']) ?> page.
+		BIP! Scholar lets anyone, with or without an account, find the public profiles of researchers. Enter a researcher's name or ORCID iD in the search box of the main <?= Html::a('BIP! Scholar', Url::to(['scholar/index']), ['class' => 'main-green']) ?> page and press Enter; the search box remains available above the results for further searches.
+	</p>
+	<ul class="help-text">
+		<li><strong>What is searched:</strong> Only <a href="#bip-scholar-visibility" class="main-green">public profiles</a> can be found; private profiles never appear in the results. Each word of your query is matched against the researcher's name (as retrieved from ORCID) and ORCID iD, including partial matches (e.g., <code>Vergou</code> matches <em>Vergoulis</em>, and <code>0555-4128</code> matches the ORCID iD <code>0000-0003-0555-4128</code>).</li>
+		<li><strong>How words are combined:</strong> A profile is returned if <em>any</em> of the words of your query matches it, so a query with several words (e.g., a first and last name) may also return researchers who share only one of them. Words shorter than 3 characters are ignored, and the query must contain at least 3 characters. To find a specific researcher, searching by ORCID iD is the most precise option.</li>
+		<li><strong>Results:</strong> Each result shows the researcher's name, which links to their BIP! Scholar profile, and their ORCID iD, which links to their ORCID record. Results are split into pages and can be ordered alphabetically by name. If no profile is found, check the spelling, try the ORCID iD, or keep in mind that the researcher may not have a public profile.</li>
+	</ul>
+	<p class='help-text'>
+		Researcher profiles are also suggested in <a href="#bip-finder-search" class="main-green">BIP! Finder</a>: when your keywords match one or more public BIP! Scholar profiles, a recommendation banner above the search results links directly to them.
 	</p>
 
 	<a href="#missing-works" class="no-underline"><h4 id="missing-works">Missing works</h4></a>
