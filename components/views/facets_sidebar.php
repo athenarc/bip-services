@@ -42,7 +42,7 @@ $sections = [];
 if (isset($element_config['Topics'])) {
     $sections[] = [
         'field' => 'topics', 'prefix' => 'topic', 'title' => 'Topics', 'icon' => 'fa-solid fa-atom',
-        'info' => "<div>Topics are abstract concepts that works are about. In particular, we use the (L2) topics from OpenAlex. <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/concepts'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>",
+        'info' => "<div>Topics are the research themes that works are about. In particular, we use OpenAlex Topics, i.e., the fourth and most specific level of the OpenAlex topic hierarchy (domain, field, subfield, topic). <a target='_blank' class='green-bip' href='https://docs.openalex.org/api-entities/topics'><br/>see more <i class='fa fa-external-link-square' aria-hidden='true'></i></a></div>",
         'chart' => $element_config['Topics']['visualize_opt'] === 1 ? 'topics-stats-modal-' . $elementId : null,
     ];
 }

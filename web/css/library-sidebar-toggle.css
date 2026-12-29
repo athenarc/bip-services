@@ -20,11 +20,11 @@
     width: 100%;
 }
 
-.finder-sidebar-brand #bip-logo-flame {
+.finder-sidebar-brand .bip-logo {
     flex: 0 0 auto;
-    width: 64px !important;
+    width: 64px;
     max-width: 40%;
-    margin: 0 !important;
+    margin: 0;
 }
 
 .finder-sidebar-brand .finder-brand-logo-img {
@@ -239,8 +239,8 @@ html.lib-collapse-spaces #admin-spaces #admin-spaces-panel .library-panel-header
         margin-bottom: 2px;
     }
 
-    .finder-sidebar-brand #bip-logo-flame {
-        width: 56px !important;
+    .finder-sidebar-brand .bip-logo {
+        width: 56px;
     }
 
     .finder-sidebar-quote {

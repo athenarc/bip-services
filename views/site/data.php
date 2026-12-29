@@ -33,10 +33,10 @@ $this->registerJsFile('@web/js/scrollToAnchor.js', ['depends' => [\yii\web\Jquer
                 <a href='<?= Url::to(['site/indicators']) ?>' class="main-green">citation-based impact indicators</a> are 
                 calculated. The majority of the metadata collected for each work (including the citations) are collected from the 
                 <a href="https://graph.openaire.eu/" class="main-green" target="_blank">
-                OpenAIRE Graph <i class="fa fa-external-link-square" aria-hidden="true"></i></a>; currently, the second level
-                topics from <a href="https://openalex.org/" class="main-green" target="_blank">OpenAlex
-                <i class="fa fa-external-link-square" aria-hidden="true"></i></a> are used for discipline classification of 
-                research works. 
+                OpenAIRE Graph <i class="fa fa-external-link-square" aria-hidden="true"></i></a>; currently, the 
+                <a href="https://docs.openalex.org/api-entities/topics" class="main-green" target="_blank">OpenAlex Topics
+                <i class="fa fa-external-link-square" aria-hidden="true"></i></a>, i.e., the fourth and most specific level of the 
+                OpenAlex topic hierarchy (domain, field, subfield, topic), are used for the topic classification of research works. 
             </p>
 
 

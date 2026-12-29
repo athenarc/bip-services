@@ -1,5 +1,6 @@
 <?php
 
+use app\components\LogoWidget;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -42,9 +43,7 @@ $renderCard = static function ($service, $extraClass = '') {
 <div class="site-index site-home">
     <div class="jumbotron home-hero">
         <h1>
-            <a href="<?= Url::to(['blog/default/view', 'id' => 1]) ?>">
-                <?= $this->render('_logo-flame') ?>
-            </a>
+            <?= LogoWidget::widget(['link' => true]) ?>
         </h1>
         <p class="home-tagline">Amplifying valuable research</p>
 

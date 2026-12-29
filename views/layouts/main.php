@@ -103,7 +103,7 @@ AppAsset::register($this);
                 'url' => Yii::$app->user->isGuest || Yii::$app->user->identity->hasAdminPanelAccess()
                     ? ['/admin/overview']
                     : ['/admin/profiles'],
-                'active' => Yii::$app->controller->id === 'admin',
+                'active' => in_array(Yii::$app->controller->id, ['admin', 'admin-logos'], true),
                 'visible' => ! Yii::$app->user->isGuest && Yii::$app->user->identity->canAccessAdminArea(),
             ]
         ];

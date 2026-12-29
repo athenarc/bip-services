@@ -72,7 +72,7 @@ class MethodsRecordSerializer
 
         if (!empty($context['topics']) && is_array($context['topics']) && count($context['topics']) > 0) {
             $filterCount++;
-            $lines[] = '- Topics / Concepts:     ' . implode(', ', $context['topics']);
+            $lines[] = '- OpenAlex Topics:       ' . implode(', ', $context['topics']);
         }
 
         if (!empty($context['influence']) && $context['influence'] !== 'all') {

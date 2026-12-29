@@ -21,6 +21,7 @@ class AppAsset extends AssetBundle {
 
     public $css = [
         'css/site.css',
+        'css/bip-logo.css',
         'css/bip-search-box.css',
         'css/radarChart.css',
         'css/third-party/fontawesome-free-6.7.1-web/css/all.min.css',
@@ -43,6 +44,7 @@ class AppAsset extends AssetBundle {
         // ['js/warnMobile.js', "position" => View::POS_BEGIN, "charset"=>"utf-8"],
         ['js/popover.js', 'position' => View::POS_END, 'charset' => 'utf-8'],
         ['js/bipClipboard.js', 'position' => View::POS_END, 'charset' => 'utf-8'],
+        ['js/bipLogo.js', 'position' => View::POS_END, 'charset' => 'utf-8'],
         ['js/logoPhysics.js', 'position' => View::POS_END, 'charset' => 'utf-8'],
 
         //Xgraph function - MOVE these to the view that requires them

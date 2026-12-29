@@ -294,6 +294,12 @@
     margin: 0;
 }
 
+/* Form-wrapped toolbar button (e.g. "Add to saved") laid out like the other toolbar buttons */
+.reading-list-toolbar-form {
+    display: inline-flex;
+    margin: 0;
+}
+
 :is(.reading-list-more-menu, .bip-toolbar-more-menu) > li > a > i,
 .reading-list-more-form > button > i {
     width: 1em;
